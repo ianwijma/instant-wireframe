@@ -1,0 +1,37 @@
+[package]
+name = "wf-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "instant-wireframe for the browser (wasm-bindgen)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wf-core = { path = "../wf-core", default-features = false }
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+
+[features]
+default = []
+png = ["wf-core/png"]
+all-styles = ["wf-core/all-styles"]
+style-clean = ["wf-core/style-clean"]
+style-sketch = ["wf-core/style-sketch"]
+style-drawn = ["wf-core/style-drawn"]
+style-blueprint = ["wf-core/style-blueprint"]
+style-dark = ["wf-core/style-dark"]
+style-whiteboard = ["wf-core/style-whiteboard"]
+style-notebook = ["wf-core/style-notebook"]
+style-terminal = ["wf-core/style-terminal"]
+style-blocks = ["wf-core/style-blocks"]
+style-spec = ["wf-core/style-spec"]
+style-bold = ["wf-core/style-bold"]
+all-fonts = ["wf-core/all-fonts"]
+font-sans = ["wf-core/font-sans"]
+font-mono = ["wf-core/font-mono"]
+font-patrick-hand = ["wf-core/font-patrick-hand"]
+font-indie-flower = ["wf-core/font-indie-flower"]
+font-kalam = ["wf-core/font-kalam"]
+font-permanent-marker = ["wf-core/font-permanent-marker"]
