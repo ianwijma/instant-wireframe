@@ -1,0 +1,24 @@
+# Login screen with an error state. Phone, 24 px side margins, 48 px tall fields.
+# The error: a red outline on the field plus a red note under it (colour is never the only signal).
+phone
+status
+ico 171 90 219 138
+h 195 160 Welcome back .c
+t 195 198 Sign in to continue .c .m
+
+in 24 250 366 298 Email
+in 24 314 366 362 Password .red
+n 24 365 At least 8 characters .11 .red
+chk 24 390 200 410 Remember me
+t 366 392 Forgot password? .r .m .13
+
+btn 24 430 366 478 Sign in
+
+l 24 520 165 520
+t 195 512 or .c .m
+l 225 520 366 520
+
+btn 24 548 366 596 Continue with Google .s
+btn 24 612 366 660 Continue with Apple .s
+
+t 195 700 No account yet? Sign up .c .b

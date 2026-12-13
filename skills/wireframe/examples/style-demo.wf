@@ -1,0 +1,11 @@
+# Small screen used to compare styles: render with -s all.
+s 300 380
+nav Inbox | Back | Edit
+search 16 64 284 100 Search
+seg 16 112 284 144 *All|Unread
+av 16 160 56 200 AB
+t 68 162 Anna Bakker .b
+t 68 184 Hello there .m .12
+btn 16 220 284 262 Send
+chk 16 282 200 302 *Remember me
+tog 16 314 284 346 *Notifications

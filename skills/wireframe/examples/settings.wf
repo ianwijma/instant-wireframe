@@ -1,0 +1,28 @@
+# Settings: grouped rows of controls, 48 px per row, small muted section titles.
+phone
+status
+nav Settings | Back
+
+av 16 112 64 160 AS
+t 80 116 Alex Smith .b
+t 80 140 alex@example.com .m .13
+btn 270 120 374 152 Edit .s
+
+t 16 188 NOTIFICATIONS .m .12
+tog 16 212 374 260 *Push notifications
+l 16 260 374 260
+tog 16 260 374 308 Email digest
+l 16 308 374 308
+tog 16 308 374 356 *Sound
+
+t 16 384 APPEARANCE .m .12
+seg 16 408 374 444 *Light|Dark|Auto
+t 16 468 Text size
+slider 16 496 374 516 .p60
+sel 16 536 374 580 Language: English
+
+t 16 608 PRIVACY .m .12
+chk 16 632 374 656 *Share usage data
+chk 16 668 374 692 Personalised tips
+
+btn 16 736 374 784 Sign out .s .red

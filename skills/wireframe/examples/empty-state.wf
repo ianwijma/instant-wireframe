@@ -1,0 +1,13 @@
+# Empty state: icon, headline, one line of help, one clear action. Centred on x = 195.
+phone
+status
+nav Messages | | Edit
+search 16 108 374 148 Search messages
+
+ico 145 250 245 350
+h 195 386 No messages yet .c
+t 195 430 When you get a message it will show up here. .c .m .14
+btn 85 480 305 528 Write a message
+btn 85 544 305 592 Invite friends .s
+
+tabs *Inbox|Sent|Drafts|More

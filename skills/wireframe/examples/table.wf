@@ -1,0 +1,18 @@
+# Admin table on a laptop screen: sidebar, toolbar (filters left, action right), table, pagination.
+laptop
+side 0 0 220 800 *Users|Teams|Roles|Audit log|Settings
+
+h 252 28 Users
+btn 1072 24 1248 68 Add user
+in 252 92 612 136 Search by name or email
+sel 628 92 808 136 Role: All
+sel 824 92 1004 136 Status: Any
+chip 252 156 332 184 Admins .f
+chip 342 156 422 184 Staff
+chip 432 156 532 184 Guests
+
+table 252 204 1248 660 Name|Email|Role|Status|Last active .n8
+
+t 252 690 Showing 1 to 8 of 42 .m
+btn 1000 676 1112 720 Previous .s
+btn 1136 676 1248 720 Next .s

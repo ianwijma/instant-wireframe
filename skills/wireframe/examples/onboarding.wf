@@ -1,0 +1,18 @@
+# Onboarding page 1 of 3: one illustration, one message, page dots, one primary action.
+phone
+status
+t 366 60 Skip .r .m
+
+i 40 110 350 430 Illustration
+
+h 195 470 Plan trips together .c
+t 195 516 Share a list of places with friends .c .m .14
+t 195 538 and vote on where to go next. .c .m .14
+
+# page dots: active one is a wide badge, others are small ellipses
+badge 168 600 192 608
+o 202 600 210 608 .f
+o 220 600 228 608 .f
+
+btn 24 700 366 748 Next
+btn 24 760 366 800 Sign in .s
