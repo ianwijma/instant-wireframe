@@ -117,6 +117,12 @@ styles = "all"
 ["s9-tabs/tabs"]
 styles = "all"
 
+["s9-menu/menu"]
+styles = "all"
+
+["s9-tip/tip"]
+styles = "all"
+
 ["s9-toast/toast"]
 styles = "all"
 

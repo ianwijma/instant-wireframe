@@ -3,7 +3,7 @@ use wf_core::{parse, render, style_by_name, style_names, Opts};
 const BOX_OPS: &[&str] = &[
     "b", "i", "o", "av", "p", "l", "a", "btn", "in", "search", "chk", "radio", "tog", "slider", "prog", "list", "card",
     "video", "seg", "sel", "chip", "badge", "modal", "sheet", "toast", "table", "side", "ico", "chart", "kbd", "nav",
-    "tabs", "status",
+    "tabs", "status", "menu", "tip",
 ];
 const POINT_OPS: &[&str] = &["t", "n", "h"];
 const COLORS: &[&str] = &["red", "green", "blue", "orange", "gray"];

@@ -17,7 +17,7 @@ pub const PRESETS: &[(&str, f64, f64)] = &[
 pub const BOX: &[&str] = &[
     "b", "i", "o", "av", "p", "l", "a", "btn", "in", "search", "chk", "radio", "tog", "slider",
     "prog", "list", "card", "video", "seg", "sel", "chip", "badge", "modal", "sheet", "toast",
-    "table", "side", "ico", "chart", "kbd", "nav", "tabs", "status",
+    "table", "side", "ico", "chart", "kbd", "nav", "tabs", "status", "menu", "tip",
 ];
 /// Ops that take a point.
 pub const POINT: &[&str] = &["t", "n", "h"];
@@ -27,7 +27,7 @@ const DOCKABLE: &[&str] = &["nav", "status", "tabs", "kbd", "modal", "sheet", "t
 pub const COLORS: &[&str] = &["red", "green", "blue", "orange", "gray"];
 /// Named flags that are not colours.
 const NAMED: &[&str] = &["b", "c", "r", "m", "f", "o", "d", "s", "n", "on", "x"];
-const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet"];
+const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet", "menu"];
 
 /// Commands that draw nothing themselves: `(name, how many leading numbers)`.
 /// The parser recognises these (and `BOX`, `POINT`) from this table.
@@ -385,7 +385,7 @@ pub fn flags_for(op: &str) -> Vec<String> {
     if matches!(op, "slider" | "prog") {
         v.push(".pN".to_string());
     }
-    if matches!(op, "list" | "table" | "chart") {
+    if matches!(op, "list" | "table" | "chart" | "menu") {
         v.push(".nN".to_string());
     }
     if takes_size(op) {
@@ -433,7 +433,7 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
                 'p' if matches!(op.as_str(), "slider" | "prog") => {
                     it.pct = Some(limits::clamp(v, 0.0, limits::PCT_MAX, "percent", digits, at, warns))
                 }
-                'n' if matches!(op.as_str(), "list" | "table" | "chart") => {
+                'n' if matches!(op.as_str(), "list" | "table" | "chart" | "menu") => {
                     it.count = Some(limits::clamp(v, 0.0, limits::COUNT_MAX, "count", digits, at, warns))
                 }
                 _ => no_effect(warns),
@@ -443,7 +443,7 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
                 it.size = Some(limits::clamp(digits_value(f), limits::TEXT_MIN, limits::TEXT_MAX, "text size", f, at, warns));
             } else if matches!(op.as_str(), "slider" | "prog") {
                 warn(warns, at, format!("\"{}\" is a text size; use .p{}", w, f));
-            } else if matches!(op.as_str(), "list" | "table" | "chart") {
+            } else if matches!(op.as_str(), "list" | "table" | "chart" | "menu") {
                 warn(warns, at, format!("\"{}\" is a text size; use .n{}", w, f));
             } else {
                 no_effect(warns);

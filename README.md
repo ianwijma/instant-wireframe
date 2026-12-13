@@ -136,6 +136,7 @@ The full language specification is in [docs/wf-language.md](docs/wf-language.md)
 | `list` `card` `video` `seg` `sel` `chip` `badge` `table` `chart` `ico` `side` | content widgets (coordinates required) |
 | `nav` `tabs` `status` `kbd` | bars, docked when no coordinates are given |
 | `modal` `sheet` `toast` | overlays, docked when no coordinates are given |
+| `menu` `tip` | overlays with coordinates: dropdown panel (`-` divider) and tooltip (pointer at the bottom centre) |
 | `dim` `blur` `z` | layering effects, `.zN` per item |
 
 Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (accent outline, no fill), `.on` switched on, `.n` accent arrow, `.rN` radius, `.zN` layer.

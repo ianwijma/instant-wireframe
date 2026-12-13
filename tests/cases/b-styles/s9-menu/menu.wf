@@ -1,0 +1,4 @@
+s 260 200
+menu 10 10 140 110 Profile | *Settings | - | Sign out
+menu 150 10 250 110 .n3
+menu 10 120 140 190 Cut | Copy .r4

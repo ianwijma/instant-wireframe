@@ -58,6 +58,11 @@ svg = false
 text = true
 args = ["--check"]
 
+["s12.2-check-kinds/overlay-menu-tip-not-reported"]
+svg = false
+text = true
+args = ["--check"]
+
 ["s12.2-check-kinds/overlap-other-layer"]
 svg = false
 text = true

@@ -332,6 +332,12 @@ impl Ctx {
         self.out.push(format!("<path d=\"{}\" {}/>", d, stroke_attr(stroke, sw, None)));
     }
 
+    /// A filled triangle or polygon with no outline.
+    fn poly(&mut self, pts: &[(f64, f64)], fill: &str) {
+        let p: Vec<String> = pts.iter().map(|p| format!("{},{}", f(p.0), f(p.1))).collect();
+        self.out.push(format!("<polygon points=\"{}\" fill=\"{}\"/>", p.join(" "), fill));
+    }
+
     /// A named icon: the glyph strokes scaled to the box (a small inset, centred).
     fn icon(&mut self, prims: &[icons::P], x1: f64, y1: f64, w: f64, h: f64, ink: &str) {
         let s = f64::min(w, h) * 0.92;
@@ -1069,6 +1075,38 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             "toast" => {
                 c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(st.ink), stroke: Some("none"), solid: true, ..O::default() });
                 c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(13.0), color: Some(if colored { st.btn_text } else { st.bg }), ..O::default() });
+            }
+            "menu" => {
+                c.r(x1, y1, x2, y2, O { fill: Some(st.surface), r: Some(r.unwrap_or(st.radius * 1.5)), solid: true, ..O::default() });
+                // a part that is exactly `-` is a divider: no row of its own
+                let rows: Vec<&Part> = parts.iter().filter(|p| p.on || p.t != "-").collect();
+                let cnt = if parts.is_empty() { it.count.unwrap_or(4.0) as usize } else { rows.len() };
+                let rh = if cnt > 0 { h / cnt as f64 } else { 0.0 };
+                for i in 0..cnt {
+                    let ry = y1 + rh * i as f64;
+                    match rows.get(i) {
+                        Some(p) => c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, ..O::default() }),
+                        None => c.greek(x1 + 14.0, ry + rh / 2.0 - 12.0, x2 - 14.0, ry + rh / 2.0 + 12.0, Some(12.0)),
+                    }
+                }
+                let mut seen = 0usize;
+                let mut last = 0usize;
+                for p in &parts {
+                    if p.on || p.t != "-" {
+                        seen += 1;
+                    } else if seen > 0 && seen < cnt && seen != last {
+                        last = seen;
+                        let dy = y1 + rh * seen as f64;
+                        c.l(x1 + 8.0, dy, x2 - 8.0, dy, O { stroke: Some(st.mute), sw: Some(1.0), ..O::default() });
+                    }
+                }
+            }
+            "tip" => {
+                let by = f64::max(y1, y2 - 7.0);
+                c.r(x1, y1, x2, by, O { r: Some(4.0), fill: Some(st.ink), stroke: Some("none"), solid: true, ..O::default() });
+                let tw = f64::min(5.0, (x2 - x1) / 2.0);
+                c.poly(&[(cx - tw, by - 0.5), (cx + tw, by - 0.5), (cx, y2)], st.ink);
+                c.t(cx, (y1 + by) / 2.0, label, O { anchor: Some("middle"), size: Some(13.0), color: Some(if colored { st.btn_text } else { st.bg }), ..O::default() });
             }
             "table" => {
                 let cols = if parts.is_empty() { 3 } else { parts.len() };

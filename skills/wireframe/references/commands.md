@@ -51,6 +51,8 @@ Every command that makes an item also takes the layer flag `.zN`. Every box comm
 | `modal Title \| Body \| Btn \| *Btn` | centred 340 x 190 | buttons are parts 3 and up |
 | `sheet Title` | lower 45 percent | content after it, same layer |
 | `toast Text` | above the lowest bar | write it after `tabs` and `kbd` |
+| `menu x1 y1 x2 y2 A \| *B \| - \| C` | none, needs all four numbers | dropdown panel, equal rows, `*` bold, `-` divider (no row height), empty label = `.nN` placeholder rows (default 4), flags `.rN .nN .zN`, colours; overlay |
+| `tip x1 y1 x2 y2 Text` | none, needs all four numbers | tooltip bubble (box minus 7 px at the bottom) with a pointer at bottom centre, tip at `y2`: put the box above its target; one line, no `\|` split; flags `.zN`, colours; overlay |
 
 Docking follows paint order (layer, then source order), not plain source order. Docked rectangles ignore the grid. With 1 to 3 numbers a bar still docks and warns; other box commands are skipped with a warning.
 

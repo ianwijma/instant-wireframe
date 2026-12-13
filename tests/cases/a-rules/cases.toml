@@ -346,6 +346,12 @@ text = true
 text = true
 ["s9-list/radius-no-effect"]
 text = true
+["s9-menu/bold-flag-warns"]
+text = true
+["s9-menu/chevron-never"]
+text = true
+["s9-tip/radius-flag-warns"]
+text = true
 ["s9-n/muted-flag-warns"]
 text = true
 ["s9-n/needs-xy"]

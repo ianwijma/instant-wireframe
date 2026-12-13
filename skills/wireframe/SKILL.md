@@ -52,9 +52,9 @@ Options: `-f FILE` (else text arguments, else stdin), `-s STYLE|a,b,c|all`, `-o 
 - **Boxes**: `cmd x1 y1 x2 y2 label`. Two opposite corners, never width and height. All four numbers or none.
 - **Text points**: `t x y text`, `h` heading, `n` note. `y` is the top of the line.
 - **Flags** are trailing `.words`: `.o` outline fill, `.f` filled, `.d` dashed, `.s` secondary button, `.b` bold, `.m` muted, `.c` centre, `.r` right, `.on` checked, `.r8` radius, `.z3` layer.
-- **Amounts have a letter**: `.14` is a text size only (`t n h b`). `.p60` is a percent (`slider`, `prog`). `.n5` is a count (`list`, `table`, `chart`). A plain number on those warns.
+- **Amounts have a letter**: `.14` is a text size only (`t n h b`). `.p60` is a percent (`slider`, `prog`). `.n5` is a count (`list`, `table`, `chart`, `menu`). A plain number on those warns.
 - **Colour flags**: `.red .green .blue .orange .gray` on any box command and on `t n h`. Same shade rules in every style. Use them for error and status states, never as the only signal.
-- **Parts**: `A | B | C` splits a label on `list seg side table nav tabs modal`. A part starting with `*` is active.
+- **Parts**: `A | B | C` splits a label on `list seg side table nav tabs modal menu`. A part starting with `*` is active.
 - **Docked** without numbers: `status` (44), `nav` (52), `tabs` (72 at bottom), `kbd`, `sheet`, `modal`, `toast`.
 - **Paint order**: later lines cover earlier ones. `z N` or `.zN` changes the layer. Fills hide what is under them.
 - **Escapes**: `;` ends a statement. `#` starts a comment at the start of a statement or before a space (`Issue #42` is text). Write `\;` `\#` `\"` `\|` `\*` to draw them. Quotes `"a; b"` protect `;` and `#` but end at the end of the line.
@@ -74,7 +74,7 @@ Aliases: `box` b, `img` i, `text` t, `line` l, `arrow` a, `note` n, `input` in, 
 | Controls | `btn in search sel chk radio tog slider prog seg chip badge` |
 | Content | `list card table chart side` |
 | Docked bars | `status nav tabs kbd` |
-| Overlays | `modal sheet toast` and `dim [percent]` `blur [radius]` |
+| Overlays | `modal sheet toast` `menu x1 y1 x2 y2 A \| *B \| - \| C` (dropdown, `-` divider) `tip x1 y1 x2 y2 Text` (tooltip, pointer at bottom centre: put it above its target) and `dim [percent]` `blur [radius]` |
 
 Per command flags and arguments: [references/commands.md](references/commands.md).
 

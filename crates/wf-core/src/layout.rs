@@ -38,7 +38,7 @@ pub struct Entry {
     /// A bar (`status nav tabs kbd`) without a rectangle: it takes the next free slot
     /// at the top or the bottom.
     pub docked: bool,
-    /// `dim`/`blur`, anything painted after one, and `modal`/`sheet`/`toast`.
+    /// `dim`/`blur`, anything painted after one, and `modal`/`sheet`/`toast`/`menu`/`tip`.
     pub overlay: bool,
     /// Could not be placed (missing numbers); not drawn.
     pub skipped: bool,
@@ -166,7 +166,7 @@ pub(crate) fn layout_with(doc: &Doc, name: &'static str, st: &Style, measure: Op
             entries.push(e);
             continue;
         }
-        e.overlay = after_dim || matches!(it.op.as_str(), "modal" | "sheet" | "toast");
+        e.overlay = after_dim || matches!(it.op.as_str(), "modal" | "sheet" | "toast" | "menu" | "tip");
         if POINT.contains(&it.op.as_str()) {
             if it.nums.len() < 2 {
                 warn(&mut warns, &at, "needs x y");

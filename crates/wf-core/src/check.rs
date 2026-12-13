@@ -182,6 +182,8 @@ fn fits(doc: &Doc, e: &Entry) -> Vec<Fit> {
         }
         "sheet" => one(16.0, true, w - 32.0),
         "toast" => one(13.0, false, w - 24.0),
+        "menu" => parts.iter().filter(|p| p.on || p.t != "-").map(|p| (p.t.clone(), 14.0, p.on, w - 28.0)).collect(),
+        "tip" => one(13.0, false, w - 16.0),
         "table" => parts.iter().map(|p| (p.t.clone(), 12.0, true, w / parts.len().max(1) as f64 - 20.0)).collect(),
         "side" => cells(13.0, w - 44.0 - 8.0),
         "nav" => {

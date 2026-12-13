@@ -47,6 +47,8 @@ export const COMMANDS = [
   ["modal", "dialog", "[x1 y1 x2 y2]", ".rN", "centred", true, "modal Title | Body | Cancel | OK"],
   ["sheet", "bottom sheet", "[x1 y1 x2 y2]", ".rN", "bottom 45%", false, "sheet Share"],
   ["toast", "toast", "[x1 y1 x2 y2]", "", "above bottom", false, "toast Saved"],
+  ["menu", "dropdown menu (- = divider)", "x1 y1 x2 y2", ".rN .nN", "", true, "menu 10 10 170 150 Profile | *Settings | - | Sign out"],
+  ["tip", "tooltip (pointer bottom centre)", "x1 y1 x2 y2", "", "", false, "tip 40 10 160 50 Save your work"],
 ];
 
 export const FLAGS = [
