@@ -1427,9 +1427,9 @@ The grey bars in the body cells of a `table` are random filler ([`table`](#table
 A warning never stops rendering and never changes the exit code. The `Then` column says what happens to the statement. Warnings go to stderr, one per line:
 
 ```text
-warning: line 3: "btn Go": needs x1 y1 x2 y2
-warning: line 4: "t 10": needs x y
 warning: -x scale: you entered 99, using 16
+warning: line 4: "t 10": needs x y
+warning: line 3: "btn Go": needs x1 y1 x2 y2
 ```
 
 - A warning with a source position is `warning: line N: "STATEMENT": MESSAGE`. `N` is the 1-based line where the statement starts. `STATEMENT` is the trimmed statement as written (case, flags and escapes kept), cut to 77 characters plus `...` when longer than 80. An alias is not resolved: `text 5` warns with `text`.

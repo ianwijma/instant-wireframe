@@ -39,6 +39,8 @@ pub struct Case {
     pub styles: Vec<String>,
     pub svg: bool,
     pub png: bool,
+    /// Some(list): the png is made only for these styles (default: all of `styles`).
+    pub png_styles: Option<Vec<String>>,
     pub scale: Option<f64>,
     pub args: Vec<String>,
     pub exit: i32,
@@ -73,6 +75,10 @@ impl Case {
             None => base.join(format!("{}.{}", self.name, ext)),
         }
     }
+    /// Is the png made for this style?
+    pub fn png_for(&self, style: &str) -> bool {
+        self.png_styles.as_ref().map_or(true, |l| l.iter().any(|x| x == style))
+    }
     /// Every expected file this case owns (also for known failures).
     pub fn owned(&self) -> Vec<PathBuf> {
         let mut v = Vec::new();
@@ -80,7 +86,7 @@ impl Case {
             if self.svg {
                 v.push(self.expected(Some(s), "svg"));
             }
-            if self.png {
+            if self.png && self.png_for(s) {
                 v.push(self.expected(Some(s), "png"));
             }
         }
@@ -175,6 +181,7 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
                 styles: vec!["clean".to_string()],
                 svg: true,
                 png: false,
+                png_styles: None,
                 scale: None,
                 args: vec![],
                 exit: 0,
@@ -194,6 +201,7 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
                     ("styles", v) => c.styles = strings(v, &at, &mut errs),
                     ("svg", toml::Value::Boolean(b)) => c.svg = *b,
                     ("png", toml::Value::Boolean(b)) => c.png = *b,
+                    ("png_styles", v) => c.png_styles = Some(strings(v, &at, &mut errs)),
                     ("text", toml::Value::Boolean(b)) => c.text = *b,
                     ("stdin", toml::Value::Boolean(b)) => c.stdin = *b,
                     ("style_flag", toml::Value::Boolean(b)) => c.style_flag = *b,

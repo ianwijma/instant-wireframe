@@ -132,7 +132,7 @@ sel 10 376 350 400 Country\n",
     Sheet {
         section: "s7.1-colour-roles",
         name: "navigation",
-        scale: "0.6",
+        scale: "0.7",
         src: "s 460 440\n\
 side 0 0 140 440 Home | *Reports | Admin | Billing\n\
 status 150 0 450 44\n\
@@ -144,7 +144,7 @@ tabs 150 368 450 440 Mail | *Chat | Me\n",
     Sheet {
         section: "s7.1-colour-roles",
         name: "data",
-        scale: "0.6",
+        scale: "0.7",
         src: "s 440 400\n\
 table 10 10 430 130 Name | Role | Team .n3\n\
 chart 10 140 210 270 .n6\n\
@@ -375,7 +375,7 @@ pub const C_COLORS: &[Colors] = &[
         section: "s6.9-colors",
         name: "controls",
         png_colors: &["red"],
-        scale: "0.6",
+        scale: "0.7",
         src: "s 360 420\n\
 btn 10 10 170 46 Save .{c}\n\
 btn 190 10 350 46 Cancel .s .{c}\n\
@@ -396,7 +396,7 @@ av 190 356 230 396 AB .{c}\n",
         section: "s6.9-colors",
         name: "shapes",
         png_colors: &["green"],
-        scale: "0.6",
+        scale: "0.7",
         src: "s 360 420\n\
 t 10 8 Text .{c}\n\
 h 140 4 Head .{c}\n\
@@ -419,7 +419,7 @@ table 180 330 350 410 A | B .n2 .{c}\n",
         section: "s6.9-colors",
         name: "bars",
         png_colors: &["blue"],
-        scale: "0.5",
+        scale: "0.7",
         src: "s 560 520\n\
 status 0 0 360 44 .{c}\n\
 nav 0 44 360 96 Title | Back | Done .{c}\n\
@@ -464,7 +464,7 @@ pub const D_CANVAS: &[Canvas] = &[
         "preset-square",
         "square\nb 20 20 580 580 Frame\no 150 150 450 450 Circle .f\nl 20 20 580 580 .d\nt 40 40 Corner text\nb 500 500 700 700 Clipped\n",
         true,
-        Some("0.25"),
+        Some("0.7"),
     ),
     // explicit sizes
     cv("s4.1-size", "tiny-1x1", "1x1\nb 0 0 1 1 X\n", false, None),

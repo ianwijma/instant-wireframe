@@ -178,7 +178,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
             add(&mut files, "c-pairs", r.section, &name, src.as_bytes());
             let mut e = Entry::new(r.section, &name);
             e.png = r.png && n == 0;
-            e.scale = if e.png { Some("0.5") } else { None };
+            e.scale = if e.png { Some("0.7") } else { None };
             c.push(e);
         }
     }

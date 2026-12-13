@@ -62,7 +62,7 @@ args = ["-s", "sketch,dark"]
 
 ["s12.2-cli/style-all"]
 png = true
-scale = 0.5
+scale = 1
 args = ["-s", "all"]
 
 ["s12.2-cli/style-list-unknown"]

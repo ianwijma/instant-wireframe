@@ -765,9 +765,10 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(f64::min(14.0, h * 0.4)), bold: true, color: tc, ..O::default() });
             }
             "p" => c.greek(x1, y1, x2, y2, None),
-            "l" => c.l(x1, y1, x2, y2, O { dash, ..O::default() }),
+            "l" => c.l(x1, y1, x2, y2, O { dash, stroke: if st.blocks && colored { Some(st.ink) } else { None }, ..O::default() }),
             "a" => {
-                let stroke = if has("n") { Some(st.accent) } else { None };
+                // blocks draws lines in the muted tone, so a colour flag must be applied by hand
+                let stroke = if has("n") { Some(st.accent) } else if st.blocks && colored { Some(st.ink) } else { None };
                 c.l(x1, y1, x2, y2, O { dash, stroke, ..O::default() });
                 let ang = (y2 - y1).atan2(x2 - x1);
                 let s = 9.0;
@@ -1055,7 +1056,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 }
             }
             "ico" => {
-                c.r(x1, y1, x2, y2, O { r: Some(f64::min(w, h) * 0.22), fill: Some(if st.blocks { st.mute } else { "none" }), ..O::default() });
+                c.r(x1, y1, x2, y2, O { r: Some(f64::min(w, h) * 0.22), fill: Some(if st.blocks { if colored { st.ink } else { st.mute } } else { "none" }), ..O::default() });
                 if !st.blocks {
                     c.e(cx, cy, w * 0.2, h * 0.2, O::default());
                 }

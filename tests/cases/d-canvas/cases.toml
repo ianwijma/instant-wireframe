@@ -11,7 +11,7 @@ scale = 0.75
 ["s4.1-size/preset-square"]
 styles = "all"
 png = true
-scale = 0.25
+scale = 0.7
 
 ["s4.1-size/tiny-10x10"]
 styles = "all"

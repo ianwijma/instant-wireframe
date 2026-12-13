@@ -134,12 +134,12 @@ scale = 0.7
 ["s7.1-colour-roles/sheet-navigation"]
 styles = "all"
 png = true
-scale = 0.6
+scale = 0.7
 
 ["s7.1-colour-roles/sheet-data"]
 styles = "all"
 png = true
-scale = 0.6
+scale = 0.7
 
 ["s7.1-colour-roles/sheet-overlay-modal"]
 styles = "all"

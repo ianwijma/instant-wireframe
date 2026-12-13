@@ -36,8 +36,9 @@ t 950 540 Uptime .14
 slider 950 566 1380 590 .p99
 # recent orders
 table 250 670 1400 880 Customer | Plan | Status | Amount .n4
-t 270 727 Acme Ltd .12
-t 557 727 Team .12
-t 845 727 Paid .12
-t 1132 727 $480 .12
+# cell text sits in the top part of its row (row top 712 + 6), above the grey bar at mid row
+t 270 718 Acme Ltd .12
+t 557 718 Team .12
+t 845 718 Paid .12
+t 1132 718 $480 .12
 chip 1300 719 1384 747 Review .f

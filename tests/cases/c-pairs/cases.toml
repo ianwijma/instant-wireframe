@@ -2,76 +2,76 @@
 
 ["s9-b/b-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-btn/btn-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-card/card-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-chart/chart-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-chip/chip-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-chk/chk-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-h/h-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-i/i-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-in/in-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-list/list-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-o/o-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-seg/seg-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-sel/sel-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-slider/slider-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-t/t-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-table/table-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s9-tog/tog-01"]
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s6.9-colors/controls-red"]
 styles = "all"
 png = true
-scale = 0.6
+scale = 0.7
 
 ["s6.9-colors/controls-green"]
 styles = "all"
@@ -91,7 +91,7 @@ styles = "all"
 ["s6.9-colors/shapes-green"]
 styles = "all"
 png = true
-scale = 0.6
+scale = 0.7
 
 ["s6.9-colors/shapes-blue"]
 styles = "all"
@@ -111,7 +111,7 @@ styles = "all"
 ["s6.9-colors/bars-blue"]
 styles = "all"
 png = true
-scale = 0.5
+scale = 0.7
 
 ["s6.9-colors/bars-orange"]
 styles = "all"

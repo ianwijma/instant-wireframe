@@ -19,6 +19,7 @@
 //! case, keyed `"<section>/<name>"`. Keys (all optional):
 //!   styles = "all" | ["clean", ...]   default ["clean"]
 //!   svg = true, png = false           which outputs are compared
+//!   png_styles = ["clean"]            png only for these styles (default: all of `styles`)
 //!   scale = 0.5                       png `-x`
 //!   args = ["--seed", "3"]            extra CLI args after the runner's own; `{tmp}` = scratch dir.
 //!                                     Giving -f / -s / -o here replaces the runner's own.
@@ -311,7 +312,7 @@ fn run_case(c: &Case, home: &Path, scratch: &Path, approve: bool, serial: usize)
         if c.svg {
             jobs.push((s.clone(), Some("svg")));
         }
-        if c.png {
+        if c.png && c.png_for(s) {
             jobs.push((s.clone(), Some("png")));
         }
     }
