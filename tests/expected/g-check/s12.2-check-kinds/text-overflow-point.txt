@@ -1,0 +1,10 @@
+exit: 4
+--- stderr
+--- stdout
+line 2 outside: t "This text runs past t..." is partly outside the canvas (390x844)
+line 2 text-overflow: t "This text runs past t..." runs past the right edge (ends at 485, the canvas is 390 wide)
+line 3 outside: n "A note too far right" is partly outside the canvas (390x844)
+line 3 text-overflow: n "A note too far right" runs past the right edge (ends at 448, the canvas is 390 wide)
+line 4 outside: h "Heading that is long" is partly outside the canvas (390x844)
+line 4 text-overflow: h "Heading that is long" runs past the right edge (ends at 429, the canvas is 390 wide)
+check: 6 findings (0 overlap, 3 outside, 3 text-overflow, 0 hidden), 0 warnings, 4 items, width: glyphs

@@ -1,0 +1,7 @@
+exit: 0
+--- stderr
+warning: <TMP>/cfg/instant-wireframe/config.yaml:2: expected "key: value", ignored
+warning: <TMP>/cfg/instant-wireframe/config.yaml:3: nested or indented content is not supported, ignored
+warning: <TMP>/cfg/instant-wireframe/config.yaml:4: unknown key "zzz", ignored
+--- stdout
+<TMP>/out.svg

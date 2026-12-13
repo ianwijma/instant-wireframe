@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "g 0.009 1": grid GX: you entered 0.009, using 0.01
+--- stdout
+<TMP>/out.svg

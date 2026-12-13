@@ -1,0 +1,17 @@
+s 390 330
+# bubble width = chars x 0.6 x 14 + 28  (26 chars -> 246)
+b 16 16 262 56 .r16
+t 28 29 Are we still on for lunch? .14
+# 29 chars -> 272, right-aligned to x2 = 374
+b 102 66 374 106 .r16 .f
+t 116 79 Yes! 12:30 at the usual place .14
+# manual line breaks: one t per line, pitch 20; longest line 21 chars -> 204
+b 16 116 220 196 .r16
+t 28 126 Your parcel has shipped. .14
+t 28 146 It should arrive on .14
+t 28 166 Thursday before noon. .14
+# chip: chars x 0.6 x 12 + 24  (6 chars -> 67)
+chip 16 220 84 248 Unread .f
+chip 94 220 154 248 Today
+# button: chars x 0.6 x 14 + 24  (16 chars -> 158)
+btn 16 270 174 314 Mark all as read

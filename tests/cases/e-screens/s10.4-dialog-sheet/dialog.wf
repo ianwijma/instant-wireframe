@@ -1,0 +1,9 @@
+phone
+status
+nav Files | | Edit
+list 0 96 390 500 Report.pdf | Budget.xlsx | Photos | Notes | Archive | Trash
+tabs Files | *Recent | Shared
+# order matters: the page first, then blur, then dim, then the dialog
+blur 5
+dim 40
+modal Delete file? | Report.pdf will be removed. | Cancel | *Delete

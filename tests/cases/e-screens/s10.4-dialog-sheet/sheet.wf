@@ -1,0 +1,12 @@
+phone
+status
+nav Photos | | Select
+i 16 112 374 400 Photo
+t 16 416 Sunset .b
+dim
+# the sheet is written after dim, so it is not darkened
+sheet Share
+# content of the sheet: written after it, same layer
+btn 16 560 374 604 Copy link
+btn 16 620 374 664 Send to a contact .s
+btn 16 680 374 724 Cancel .s

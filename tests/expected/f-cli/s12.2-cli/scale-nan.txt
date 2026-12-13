@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: -x scale: you entered nan, using 1
+--- stdout
+<TMP>/out.png

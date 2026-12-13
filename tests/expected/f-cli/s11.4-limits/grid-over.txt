@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "g 10001 1": grid GX: you entered 10001, using 10000
+--- stdout
+<TMP>/out.svg

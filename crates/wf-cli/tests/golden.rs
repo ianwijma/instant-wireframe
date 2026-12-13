@@ -26,7 +26,11 @@
 //!   text = false                      true: compare exit + stderr + stdout (first run) with `<name>.txt`
 //!   stdin = false                     true: feed the input on stdin, no -f
 //!   style_flag = true                 false: pass no -s (the file's own `style` statement decides)
-//!   known_failure = "reason"          documents a bug: never approved, never fails the suite
+//!   text_filter = "check:"            the .txt keeps only the lines containing this (long reports)
+//!   out_file = "o.jpg"                the image goes to `{tmp}/o.jpg` ("-" = stdout) and that is compared
+//!   config = "style: sketch"        write this `config.yaml` for the run and do not pass `--no-config`
+//!                                     (put `--no-config` in `args` to show it is ignored)
+//!   known_failure = "reason"        documents a bug: never approved, never fails the suite
 //!                                     (turns into a failure when it starts to pass)
 //! Without `text`, stderr must be empty. The runner always passes --no-config and an empty HOME.
 //! Expected files: `tests/expected/<layer>/<section>/<name>.<style>.svg|png`, `<name>.txt`.
@@ -80,6 +84,8 @@ struct Run {
     exit: i32,
     stdout: String,
     stderr: String,
+    /// stdout as written (for `-o -`)
+    raw: Vec<u8>,
 }
 
 fn has(args: &[String], flag: &str) -> bool {
@@ -88,7 +94,13 @@ fn has(args: &[String], flag: &str) -> bool {
 
 fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Run {
     let subst = |s: &str| s.replace("{tmp}", &tmp.to_string_lossy());
-    let mut a: Vec<String> = vec!["--no-config".into()];
+    let mut a: Vec<String> = if c.config.is_some() { vec![] } else { vec!["--no-config".into()] };
+    let mut cfg_home = home.to_path_buf();
+    if let Some(text) = &c.config {
+        cfg_home = tmp.join("cfg");
+        let _ = fs::create_dir_all(cfg_home.join("instant-wireframe"));
+        let _ = fs::write(cfg_home.join("instant-wireframe/config.yaml"), text);
+    }
     if !c.stdin && !has(&c.args, "-f") {
         a.extend(["-f".into(), c.rel.clone()]);
     }
@@ -97,7 +109,11 @@ fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Ru
     }
     match ext {
         Some(e) if !has(&c.args, "-o") => {
-            a.extend(["-o".into(), tmp.join(format!("out.{}", e)).to_string_lossy().into_owned()]);
+            match c.out_file.as_deref() {
+                Some("-") => a.extend(["-o".into(), "-".into()]),
+                Some(f) => a.extend(["-o".into(), tmp.join(f).to_string_lossy().into_owned()]),
+                None => a.extend(["-o".into(), tmp.join(format!("out.{}", e)).to_string_lossy().into_owned()]),
+            }
             if e == "png" && !has(&c.args, "-x") {
                 if let Some(s) = c.scale {
                     a.extend(["-x".into(), s.to_string()]);
@@ -114,8 +130,8 @@ fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Ru
     cmd.args(&a)
         .current_dir(cases_dir().join(&c.layer))
         .env("HOME", home)
-        .env("XDG_CONFIG_HOME", home)
-        .env("APPDATA", home)
+        .env("XDG_CONFIG_HOME", &cfg_home)
+        .env("APPDATA", &cfg_home)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .stdin(if c.stdin { Stdio::piped() } else { Stdio::null() });
@@ -126,11 +142,41 @@ fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Ru
     }
     let out = child.wait_with_output().expect("wf did not finish");
     let norm = |b: &[u8]| {
-        String::from_utf8_lossy(b)
-            .replace(&tmp.to_string_lossy().into_owned(), "<TMP>")
-            .replace(&root().to_string_lossy().into_owned(), "<ROOT>")
+        mask_timings(
+            &String::from_utf8_lossy(b)
+                .replace(&tmp.to_string_lossy().into_owned(), "<TMP>")
+                .replace(&home.to_string_lossy().into_owned(), "<HOME>")
+                .replace(&root().to_string_lossy().into_owned(), "<ROOT>")
+                // the OS message of a missing file differs on Windows
+                .replace("The system cannot find the file specified.", "No such file or directory"),
+        )
     };
-    Run { exit: out.status.code().unwrap_or(-1), stdout: norm(&out.stdout), stderr: norm(&out.stderr) }
+    Run { exit: out.status.code().unwrap_or(-1), stdout: norm(&out.stdout), stderr: norm(&out.stderr), raw: out.stdout }
+}
+
+/// `--time` prints `parse+svg 1.23ms, raster 4.56ms, ...`: the numbers before `ms` become `<T>`.
+fn mask_timings(s: &str) -> String {
+    let c: Vec<char> = s.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < c.len() {
+        if c[i].is_ascii_digit() {
+            let mut j = i;
+            while j < c.len() && (c[j].is_ascii_digit() || c[j] == '.') {
+                j += 1;
+            }
+            if c.get(j) == Some(&'m') && c.get(j + 1) == Some(&'s') {
+                out.push_str("<T>");
+            } else {
+                out.extend(&c[i..j]);
+            }
+            i = j;
+        } else {
+            out.push(c[i]);
+            i += 1;
+        }
+    }
+    out
 }
 
 fn nl(s: &str) -> String {
@@ -141,8 +187,21 @@ fn nl(s: &str) -> String {
     }
 }
 
-fn text_of(r: &Run) -> String {
-    format!("exit: {}\n--- stderr\n{}--- stdout\n{}", r.exit, nl(&r.stderr), nl(&r.stdout))
+fn text_of(r: &Run, filter: Option<&str>) -> String {
+    let keep = |s: &str| -> String {
+        match filter {
+            None => nl(s),
+            Some(f) => {
+                let kept: Vec<&str> = s.lines().filter(|l| l.contains(f)).collect();
+                let mut t = kept.join("\n");
+                if !kept.is_empty() {
+                    t.push('\n');
+                }
+                t
+            }
+        }
+    };
+    format!("exit: {}\n--- stderr\n{}--- stdout\n{}", r.exit, keep(&r.stderr), keep(&r.stdout))
 }
 
 // ---- png ----
@@ -263,7 +322,7 @@ fn run_case(c: &Case, home: &Path, scratch: &Path, approve: bool, serial: usize)
         let first_text = n == 0 && c.text;
         let kind = ext.unwrap_or("text");
         if first_text {
-            outs.push(judge(c, "text", "", c.expected(None, "txt"), text_of(&run).into_bytes(), "txt", approve));
+            outs.push(judge(c, "text", "", c.expected(None, "txt"), text_of(&run, c.text_filter.as_deref()).into_bytes(), "txt", approve));
         } else if run.exit != c.exit {
             let m = format!("exit {} (expected {}): {}", run.exit, c.exit, run.stderr.lines().next().unwrap_or(""));
             outs.push(Outcome::plain(kind, style, if known { Status::Known } else { Status::Fail(m) }));
@@ -276,7 +335,12 @@ fn run_case(c: &Case, home: &Path, scratch: &Path, approve: bool, serial: usize)
             continue;
         }
         if let Some(e) = ext {
-            match fs::read(tmp.join(format!("out.{}", e))) {
+            let produced = match c.out_file.as_deref() {
+                Some("-") => Ok(run.raw.clone()),
+                Some(f) => fs::read(tmp.join(f)),
+                None => fs::read(tmp.join(format!("out.{}", e))),
+            };
+            match produced {
                 Ok(bytes) => outs.push(judge(c, e, style, c.expected(Some(style), e), bytes, e, approve)),
                 Err(_) => {
                     let m = "no output file written".to_string();

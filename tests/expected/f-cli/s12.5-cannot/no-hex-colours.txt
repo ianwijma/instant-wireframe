@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 3: "btn 10 10 190 40 Pay .ff0000": unknown flag ".ff0000" on btn, kept as label text (write \.ff0000 to make it plain text)
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 3: "dim -5": dim: you entered -5, using 0
+warning: line 4: "dim 101": dim: you entered 101, using 100
+--- stdout
+<TMP>/out.svg

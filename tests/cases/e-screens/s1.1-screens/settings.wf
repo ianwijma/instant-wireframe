@@ -1,0 +1,23 @@
+# Settings screen on a phone: bars, switches, selects, slider, segmented control, toast
+phone
+status
+nav Settings | Back | Done
+t 16 112 ACCOUNT .12 .m
+b 16 134 374 190 .r12
+av 28 144 70 180 JD
+t 84 148 Jane Doe .b
+t 84 168 jane@example.com .12 .m
+t 16 214 NOTIFICATIONS .12 .m
+tog 16 238 374 270 Push notifications .on
+tog 16 282 374 314 Email digest
+tog 16 326 374 358 Sound .on
+t 16 382 DISPLAY .12 .m
+seg 16 404 374 444 Light | *Auto | Dark
+t 16 464 Text size .14
+slider 16 490 374 514 .p40
+sel 16 534 374 578 Language
+chk 16 600 374 630 Show previews .on
+radio 16 640 374 670 Metric units .on
+radio 16 676 374 706 Imperial units
+tabs Home | Search | *Me
+toast Settings saved

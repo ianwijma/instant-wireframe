@@ -1,0 +1,29 @@
+# Landing page on a desktop canvas: top bar, hero, feature cards, call to action
+desktop
+b 0 0 1440 72 .o
+ico 40 18 76 54
+h 90 20 Wireframe
+t 760 26 Product .14
+t 860 26 Pricing .14
+t 960 26 Docs .14
+btn 1240 14 1400 58 Sign up
+# hero
+h 120 150 Sketch a screen in a minute .36
+t 120 220 Write a few lines of text and get a clean picture. .18 .m
+btn 120 290 300 338 Get started
+btn 320 290 500 338 See examples .s
+video 760 130 1340 450
+chip 120 380 220 410 Free .f
+chip 230 380 360 410 No sign-up
+# features
+t 720 500 Everything you need .c .b .22
+card 120 560 440 800 Phone
+card 560 560 880 800 Desktop
+card 1000 560 1320 800 Export
+o 140 820 164 844 .f
+t 180 824 Fast .14
+o 560 820 584 844 .f
+t 600 824 Simple .14
+o 1000 820 1024 844 .f
+t 1040 824 Free .14
+l 0 870 1440 870 .d

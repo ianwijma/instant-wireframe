@@ -1,4 +1,138 @@
+# Layer E: composite screens (every style, svg and png) and the recipes of spec section 10.
+
 ["s1.1-screens/login"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/dashboard"]
+styles = "all"
+png = true
+scale = 0.3
+
+["s1.1-screens/settings"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/mobile-list"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/checkout"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/profile"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/inbox"]
+styles = "all"
+png = true
+scale = 0.3
+
+["s1.1-screens/data-table"]
+styles = "all"
+png = true
+scale = 0.35
+
+["s1.1-screens/onboarding-modal"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/landing"]
+styles = "all"
+png = true
+scale = 0.3
+
+["s1.1-screens/kanban"]
+styles = "all"
+png = true
+scale = 0.35
+
+["s1.1-screens/chat"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s1.1-screens/watch"]
+styles = "all"
+png = true
+scale = 1
+
+["s1.1-screens/annotated-photo"]
+styles = "all"
+png = true
+scale = 0.5
+
+# --- spec section 10 recipes ---
+
+["s10.1-text-fitting/bubbles"]
+styles = "all"
+png = true
+scale = 0.8
+
+["s10.2-safe-area/settings-bars"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s10.2-safe-area/keyboard-open"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s10.3-grid-divisors/phone-10px"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s10.3-grid-divisors/desktop-20px"]
+styles = "all"
+png = true
+scale = 0.3
+
+["s10.3-grid-divisors/tablet-10px"]
+styles = "all"
+png = true
+scale = 0.3
+
+["s10.4-dialog-sheet/dialog"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s10.4-dialog-sheet/sheet"]
+styles = "all"
+png = true
+scale = 0.4
+
+["s10.5-several-screens/three-screens"]
+styles = "all"
+png = true
+scale = 0.5
+
+["s10.6-annotations/error-state"]
+styles = "all"
+png = true
+scale = 0.6
+
+["s10.6-annotations/state-markers"]
+styles = "all"
+png = true
+scale = 0.7
+
+["s10.7-repeated-structures/calendar"]
+styles = "all"
+png = true
+scale = 0.8
+
+["s10.8-components/overview"]
 styles = "all"
 png = true
 scale = 0.4

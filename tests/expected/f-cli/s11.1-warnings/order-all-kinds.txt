@@ -1,0 +1,11 @@
+exit: 0
+--- stderr
+warning: --seed: you entered nan, using default
+warning: -x scale: you entered 0, using 0.05
+warning: unknown style "bogus"; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+warning: line 2: "t "open": unterminated quote, closed at end of line
+warning: line 2: "t "open": needs x y
+warning: line 4: "dim 150": dim: you entered 150, using 100
+warning: line 3: "btn Go": needs x1 y1 x2 y2
+--- stdout
+<TMP>/o.png

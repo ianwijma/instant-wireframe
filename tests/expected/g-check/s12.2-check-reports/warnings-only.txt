@@ -1,0 +1,6 @@
+exit: 3
+--- stderr
+--- stdout
+line 2 warning: unknown command "foo"
+line 4 warning: needs x y
+check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 2 warnings, 1 items, width: glyphs

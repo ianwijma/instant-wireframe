@@ -1,0 +1,15 @@
+s 420 360
+# 420 / 7 = 60 px columns, 360 / 6 = 60 px rows: one grid unit = one cell
+g 7 6
+table 0 0 7 6 Mon | Tue | Wed | Thu | Fri | Sat | Sun .n5
+t 0.15 1.1 1 .12
+t 1.15 1.1 2 .12
+t 2.15 1.1 3 .12
+t 3.15 1.1 4 .12
+t 4.15 1.1 5 .12
+t 5.15 1.1 6 .12
+t 6.15 1.1 7 .12
+t 0.15 2.1 8 .12
+t 1.15 2.1 9 .12
+# one highlighted cell: a rectangle exactly one cell large
+b 3 2 4 3 .d

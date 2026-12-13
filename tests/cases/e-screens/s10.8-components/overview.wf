@@ -1,0 +1,31 @@
+# One of every component of the "which component for what" table
+s 900 720
+h 20 16 Components
+t 20 52 Body text, one line .14
+p 20 76 320 126
+i 340 20 480 100 Photo
+video 500 20 640 100
+ico 660 20 700 60
+av 720 20 760 60 AB
+btn 20 150 160 194 Main action
+btn 176 150 316 194 Secondary .s
+in 20 210 316 254 Single-line input
+sel 20 266 316 310 Dropdown
+search 20 322 316 358 Search
+tog 20 374 316 402 Settings switch .on
+chk 20 412 316 440 Form checkbox .on
+radio 20 450 316 478 One of many
+seg 20 490 316 526 One | *Two | Three
+slider 20 540 316 564 .p35
+prog 20 580 316 590 .p60
+chip 20 610 100 640 Filter .f
+badge 120 614 160 632 5
+list 340 150 640 330 Row one | Row two | *Row three
+table 340 350 640 500 Name | Role | Team .n3
+chart 340 520 640 680 .n5
+side 660 150 880 400 Home | *Reports | Admin
+card 660 420 880 600 Product
+toast 660 620 880 664 Saved
+b 20 660 316 690 Container .d
+n 340 690 A note .12
+a 480 696 540 696 .n

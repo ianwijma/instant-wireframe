@@ -1,0 +1,6 @@
+exit: 4
+--- stderr
+--- stdout
+line 3 hidden: btn "Save" is 64% hidden under nav (line 5)
+line 4 hidden: b "Covered" is 80% hidden under tabs (line 6)
+check: 2 findings (0 overlap, 0 outside, 0 text-overflow, 2 hidden), 0 warnings, 4 items, width: glyphs

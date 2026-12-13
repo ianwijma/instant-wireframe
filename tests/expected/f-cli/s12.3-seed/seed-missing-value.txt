@@ -1,0 +1,4 @@
+exit: 1
+--- stderr
+wf: --seed needs a value
+--- stdout

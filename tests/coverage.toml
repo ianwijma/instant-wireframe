@@ -7,9 +7,41 @@
 "3" = "rules that bite: each rule is tested in its own section"
 
 # Every limit constant -> the cases that hit it (<layer>/<section>/<name>, must exist).
+# Each case uses a value just over (or under) the cap, on a tiny canvas.
 [limits]
-MAX_SIDE = ["f-cli/s4.1-size/side-over"]
+MAX_STATEMENTS = ["f-cli/s11.4-limits-gen/statements-over"]
+MAX_SIDE = ["f-cli/s4.1-size/side-over", "f-cli/s11.4-limits/side-height-over"]
+MAX_AREA = ["f-cli/s11.4-limits/area-over"]
+MAX_COORD = ["f-cli/s11.4-limits/coordinate-over"]
+GRID_MIN = ["f-cli/s11.4-limits/grid-under"]
+GRID_MAX = ["f-cli/s11.4-limits/grid-over"]
+MAX_LAYER = ["f-cli/s11.4-limits/layer-over"]
+MAX_RADIUS = ["f-cli/s11.4-limits/radius-over"]
+TEXT_MIN = ["f-cli/s11.4-limits/text-size-zero"]
+TEXT_MAX = ["f-cli/s11.4-limits/text-size-over"]
+PCT_MAX = ["f-cli/s11.4-limits/percent-over", "f-cli/s11.4-limits/dim-over"]
+COUNT_MAX = ["f-cli/s11.4-limits/count-over"]
+MAX_PARTS = ["f-cli/s11.4-limits/parts-over"]
+BLUR_MAX = ["f-cli/s11.4-limits/blur-over"]
+MAX_BLURS = ["f-cli/s11.4-limits/blurs-ninth"]
+MAX_LOOP = ["f-cli/s11.4-limits/loop-widened-silent"]
+SCALE_MIN = ["f-cli/s12.2-cli/scale-clamp-low", "f-cli/s12.2-cli/scale-negative"]
+SCALE_MAX = ["f-cli/s12.2-cli/scale-clamp-high", "f-cli/s12.2-cli/scale-exponent"]
+MAX_SHEET_TILES = ["f-cli/s11.4-limits/sheet-tiles-over", "f-cli/s11.4-limits/sheet-tiles-at-cap"]
+MAX_FINDINGS = ["g-check/s12.2-check-caps/findings-over"]
+MAX_PAIRS = ["g-check/s12.2-check-caps/pairs-over"]
 
 # Waive single items: [exempt.<kind>] with "<item as listed>" = "reason".
-# Kinds: commands-a (a-rules s9-*), commands-b (b-styles), aliases, presets, flags,
-# warnings, limits, cli-options, check-kinds, spec-sections.
+# Kinds: commands-a, commands-b, aliases, presets, flags, warnings, limits, cli-options,
+# check-kinds, spec-sections.
+
+[exempt.limits]
+MAX_SOURCE = "a case needs an input file of more than 1 MiB; inputs of this suite stay tiny (the cut is unit-tested in wf-core)"
+MAX_SVG = "a case needs more than 16 MiB of SVG for one tile, which no tiny input produces (the cap is unit-tested in wf-core)"
+MAX_PIXELS = "a case needs a PNG of more than 64 million pixels (about 256 MB of memory); the clamp of -x is covered by scale-clamp-high"
+
+[exempt.warnings]
+"source size: you entered … bytes, using " = "needs a source over 1 MiB, see the exempt MAX_SOURCE"
+"output: SVG is over … bytes, the items after that are skipped" = "needs more than 16 MiB of SVG, see the exempt MAX_SVG"
+"output pixels: …x… px is over …, using scale " = "needs a PNG of more than 64 million pixels, see the exempt MAX_PIXELS"
+"seed: you entered …, using 7" = "unreachable from the CLI: it drops a non-finite --seed first (and warns `--seed: you entered X, using default`); the message only guards the library call"

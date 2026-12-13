@@ -1,0 +1,5 @@
+exit: 4
+--- stderr
+--- stdout
+warning: check: 2001+ findings, only the first 2000 are listed
+check: 2000 findings (2000 overlap, 0 outside, 0 text-overflow, 0 hidden), 1 warnings, 64 items, width: glyphs

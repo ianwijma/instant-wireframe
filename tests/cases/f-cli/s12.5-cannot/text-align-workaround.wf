@@ -1,0 +1,6 @@
+# b always centres its label; left, centre and right text are separate t statements
+s 240 120
+b 10 10 230 110 Centred by b
+t 20 20 Left
+t 120 50 Centre .c
+t 220 80 Right .r

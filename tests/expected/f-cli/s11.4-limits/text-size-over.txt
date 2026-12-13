@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "t 0 0 X .513": text size: you entered 513, using 512
+--- stdout
+<TMP>/out.svg

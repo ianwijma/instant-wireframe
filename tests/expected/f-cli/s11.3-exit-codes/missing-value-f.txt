@@ -1,0 +1,4 @@
+exit: 1
+--- stderr
+wf: -f needs a value
+--- stdout

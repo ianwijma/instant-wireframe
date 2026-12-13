@@ -1,0 +1,6 @@
+exit: 4
+--- stderr
+--- stdout
+line 2 outside: b "Partly out" is partly outside the canvas (390x844)
+line 3 outside: btn "Left edge" is partly outside the canvas (390x844)
+check: 2 findings (0 overlap, 2 outside, 0 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs

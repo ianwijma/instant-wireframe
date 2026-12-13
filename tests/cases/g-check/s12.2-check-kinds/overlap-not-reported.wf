@@ -1,0 +1,13 @@
+# none of this is an overlap: touching edges, containment, two docked bars, overlays
+phone
+status
+nav Title | Back
+b 0 100 100 200
+b 100 100 200 200
+b 20 300 300 500
+btn 40 320 280 360 Inside
+a 10 110 190 190
+t 30 110 Text over a box
+b 20 520 200 600 Under
+dim 40
+modal Delete? | Are you sure? | No | Yes

@@ -1,0 +1,17 @@
+# Chat on a phone with the keyboard open: bubbles, input row, keyboard
+phone
+status
+nav Ana | Back | Info
+t 195 116 Today .c .12 .m
+b 16 140 250 196 .r16 .o
+t 30 160 Are we still on for lunch?
+b 140 210 374 266 .r16 .f
+t 154 230 Yes! 12:30 at the usual place .14
+b 16 280 220 336 .r16 .o
+t 30 300 Great, see you there
+av 330 360 374 404 ME
+in 16 440 300 484 Message
+btn 310 440 374 484 Go .r22
+chip 16 396 100 424 Photo
+chip 110 396 200 424 Place
+kbd

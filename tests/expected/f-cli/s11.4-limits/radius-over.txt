@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "b 5 5 45 25 .r1000001": radius: you entered 1000001, using 1000000
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,6 @@
+exit: 4
+--- stderr
+--- stdout
+<TMP>/c.svg
+line 3 overlap: btn "Save" overlaps b "Card" (line 2)
+check: 1 findings (1 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs

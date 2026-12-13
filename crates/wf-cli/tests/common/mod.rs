@@ -46,6 +46,15 @@ pub struct Case {
     pub stdin: bool,
     /// false: the runner passes no `-s` (so the file's own `style` statement decides).
     pub style_flag: bool,
+    /// Some(text): the run gets this `config.yaml` and the runner does not pass `--no-config`
+    /// (a case can still pass it itself in `args`).
+    pub config: Option<String>,
+    /// Some(substring): the `.txt` keeps only the lines of stderr/stdout that contain it
+    /// (for reports too long to store).
+    pub text_filter: Option<String>,
+    /// Some(name): the image is written to `{tmp}/<name>` (or to stdout for "-") instead of
+    /// `out.<ext>`, and that is what gets compared (for `-o x.jpg`, `-o x.SVG`, `-o -`).
+    pub out_file: Option<String>,
     pub known_failure: Option<String>,
 }
 
@@ -172,6 +181,9 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
                 text: false,
                 stdin: false,
                 style_flag: true,
+                config: None,
+                text_filter: None,
+                out_file: None,
                 known_failure: None,
             };
             let at = format!("{}/{}", layer, key);
@@ -189,6 +201,9 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
                     ("scale", toml::Value::Integer(i)) => c.scale = Some(*i as f64),
                     ("exit", toml::Value::Integer(i)) => c.exit = *i as i32,
                     ("args", v) => c.args = strings(v, &at, &mut errs),
+                    ("config", toml::Value::String(s)) => c.config = Some(s.clone()),
+                    ("text_filter", toml::Value::String(s)) => c.text_filter = Some(s.clone()),
+                    ("out_file", toml::Value::String(s)) => c.out_file = Some(s.clone()),
                     ("known_failure", toml::Value::String(s)) => c.known_failure = Some(s.clone()),
                     _ => errs.push(format!("{}: bad key or value type: {}", at, k)),
                 }

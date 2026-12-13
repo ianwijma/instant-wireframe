@@ -3,6 +3,8 @@
 //! Output (paths relative to the repo root):
 //! - `tests/cases/{b-styles,c-pairs,d-canvas}/**.wf` and `cases.toml` of those layers
 //! - `tests/cases/a-rules/s6.1-bytes/*.wf` and `tests/cases/a-rules/cases.gen.toml`
+//! - `tests/cases/f-cli/s11.4-limits-gen/*.wf`, `tests/cases/g-check/s12.2-check-caps/*.wf`
+//!   and `cases.gen.toml` of those two layers (long inputs for the statement and check caps)
 //!
 //! Those paths are owned by the generator: `write` replaces them, `check` reports
 //! every difference (missing, changed, extra).
@@ -22,6 +24,8 @@ pub const OWNED_DIRS: &[&str] = &[
     "tests/cases/c-pairs",
     "tests/cases/d-canvas",
     "tests/cases/a-rules/s6.1-bytes",
+    "tests/cases/f-cli/s11.4-limits-gen",
+    "tests/cases/g-check/s12.2-check-caps",
 ];
 
 #[derive(Default)]
@@ -33,6 +37,8 @@ struct Entry {
     scale: Option<&'static str>,
     exit: i32,
     text: bool,
+    args: &'static [&'static str],
+    text_filter: Option<&'static str>,
 }
 
 impl Entry {
@@ -58,6 +64,13 @@ impl Entry {
         }
         if self.text {
             s += "text = true\n";
+        }
+        if !self.args.is_empty() {
+            let list: Vec<String> = self.args.iter().map(|a| format!("\"{}\"", a)).collect();
+            s += &format!("args = [{}]\n", list.join(", "));
+        }
+        if let Some(f) = self.text_filter {
+            s += &format!("text_filter = \"{}\"\n", f);
         }
         s
     }
@@ -202,7 +215,48 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
         d.push(e);
     }
 
+    // Inputs that only need many lines (limits of the statement count and of check mode).
+    let (mut f, mut g): (Vec<Entry>, Vec<Entry>) = Default::default();
+    {
+        // 10,001 statements: one over MAX_STATEMENTS (they draw nothing)
+        let src = "z 1\n".repeat(10_001);
+        add(&mut files, "f-cli", "s11.4-limits-gen", "statements-over", src.as_bytes());
+        let mut e = Entry::new("s11.4-limits-gen", "statements-over");
+        e.svg = false;
+        e.text = true;
+        f.push(e);
+
+        // 64 boxes that overlap each other partly: 2,016 pairs, over MAX_FINDINGS (2,000)
+        let mut src = String::from("s 300 300\n");
+        for i in 0..64 {
+            src += &format!("b {} {} {} {}\n", i, i, i + 100, i + 100);
+        }
+        add(&mut files, "g-check", "s12.2-check-caps", "findings-over", src.as_bytes());
+        let mut e = Entry::new("s12.2-check-caps", "findings-over");
+        e.svg = false;
+        e.text = true;
+        e.exit = 4;
+        e.args = &["--check"];
+        e.text_filter = Some("check:");
+        g.push(e);
+
+        // 127 nested boxes: 8,001 overlapping pairs (over MAX_PAIRS = 8,000), no finding at all
+        let mut src = String::from("s 300 300\n");
+        for i in 0..127 {
+            src += &format!("b {} {} {} {}\n", i, i, 299 - i, 299 - i);
+        }
+        add(&mut files, "g-check", "s12.2-check-caps", "pairs-over", src.as_bytes());
+        let mut e = Entry::new("s12.2-check-caps", "pairs-over");
+        e.svg = false;
+        e.text = true;
+        e.exit = 3;
+        e.args = &["--check"];
+        g.push(e);
+    }
+
     for (layer, file, entries) in [
+        ("f-cli", "cases.gen.toml", f),
+        ("g-check", "cases.gen.toml", g),
         ("a-rules", "cases.gen.toml", a),
         ("b-styles", "cases.toml", b),
         ("c-pairs", "cases.toml", c),

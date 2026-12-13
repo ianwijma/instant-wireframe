@@ -1,0 +1,27 @@
+s 1020 640
+# three screens, each 300 x 580, at x0 = 20, 360, 700; top y = 40; gutter x0+300 .. x0+340
+n 20 14 1. Inbox
+n 360 14 2. Message
+n 700 14 3. Reply
+# screen 1 (x0 = 20): status 40-84, nav 84-136, tabs 548-620
+b 20 40 320 620 .r0 .o
+status 20 40 320 84
+nav 20 84 320 136 Inbox | | Edit
+list 20 136 320 436 Ana | Ben | Cleo | Dan | Eva
+tabs 20 548 320 620 Mail | *Chat | Me
+# screen 2 (x0 = 360)
+b 360 40 660 620 .r0 .o
+status 360 40 660 84
+nav 360 84 660 136 Ana | Back
+p 376 156 644 256
+btn 376 276 644 320 Reply
+tabs 360 548 660 620 Mail | *Chat | Me
+# screen 3 (x0 = 700)
+b 700 40 1000 620 .r0 .o
+status 700 40 1000 84
+nav 700 84 1000 136 Reply | Cancel | Send
+in 716 156 984 200 Write a message
+kbd 700 360 1000 620
+# arrows in the gutters, at the height of the tapped element
+a 324 240 356 240 .n
+a 664 298 696 298 .n

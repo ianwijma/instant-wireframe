@@ -1,0 +1,10 @@
+tablet
+g 82 118
+# 1 unit = 10 px on a 820 x 1180 tablet
+nav 2 2 80 7 Gallery
+i 2 9 80 60 Cover photo
+t 2 62 Summer trip .20 .b
+t 2 66 12 photos, 3 videos .m
+chip 2 72 14 75 Photos .f
+chip 16 72 28 75 Videos
+btn 2 108 80 114 Open album

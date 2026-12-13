@@ -1,0 +1,7 @@
+# l and a are checked by their bounding box, t n h by the text box
+phone
+l -20 10 100 10
+a 380 50 480 90
+l 10 120 100 160
+t 20 840 Last line
+h 10 -20 Up

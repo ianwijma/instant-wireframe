@@ -1,0 +1,22 @@
+# Checkout on a phone: progress, order lines, address form, payment choice, pay button
+phone
+status
+nav Checkout | Cart
+prog 16 112 374 120 .p66
+t 16 130 Step 2 of 3 .12 .m
+card 16 156 186 296 Linen shirt
+card 204 156 374 296 Canvas bag
+t 16 316 Delivery .b
+in 16 340 374 384 Full name
+in 16 394 195 438 Postcode
+sel 205 394 374 438 Country
+chk 16 450 374 480 Same billing address .on
+t 16 500 Payment .b
+radio 16 524 374 554 Credit card .on
+radio 16 560 374 590 PayPal
+radio 16 596 374 626 Pay on delivery
+in 16 640 374 684 Promo code
+t 16 702 Total .14
+t 374 698 $128.50 .r .b .18
+btn 16 740 374 784 Pay now
+chip 16 794 126 822 Secure .f
