@@ -746,7 +746,7 @@ dependencies = [
 
 [[package]]
 name = "wf-cli"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "png",
  "toml",
@@ -756,7 +756,7 @@ dependencies = [
 
 [[package]]
 name = "wf-core"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "resvg",
  "skrifa",
@@ -768,7 +768,7 @@ version = "0.1.0"
 
 [[package]]
 name = "wf-wasm"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
