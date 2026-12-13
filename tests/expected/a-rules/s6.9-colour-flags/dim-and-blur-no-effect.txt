@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "dim .red": flag ".red" has no effect on dim
+warning: line 3: "blur .blue": flag ".blue" has no effect on blur
+--- stdout
+<TMP>/out.svg

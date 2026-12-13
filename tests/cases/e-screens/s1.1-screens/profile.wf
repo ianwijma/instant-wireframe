@@ -1,0 +1,23 @@
+# Profile page on a phone: header, stats, tab-like segmented control, photo grid
+phone
+status
+nav Profile | Back | Edit
+av 145 112 245 212 MK
+h 195 232 Maya Kline .c
+t 195 268 Product designer in Lisbon .c .m .13
+btn 60 300 190 340 Follow
+btn 200 300 330 340 Message .s
+t 65 366 128 .c .b
+t 65 388 posts .c .12 .m
+t 195 366 4.2k .c .b
+t 195 388 followers .c .12 .m
+t 325 366 310 .c .b
+t 325 388 following .c .12 .m
+seg 16 424 374 460 Photos | *Saved | Tagged
+i 16 476 126 586 .d
+i 140 476 250 586 Beach
+i 264 476 374 586 .f
+i 16 600 126 710 Cafe .r8
+video 140 600 250 710
+i 264 600 374 710 Trip .o
+tabs Home | Search | Add | *Me

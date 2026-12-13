@@ -1,0 +1,7 @@
+s 200 100
+z 1.5
+btn 10 10 150 60 Decimal 1.5
+z -1
+btn 50 40 190 90 Negative -1
+z 0
+btn 30 25 170 75 Zero

@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "btn 1000001 0 1000002 5 X": coordinate: you entered 1000001, using 1000000
+warning: line 2: "btn 1000001 0 1000002 5 X": coordinate: you entered 1000002, using 1000000
+--- stdout
+<TMP>/out.svg

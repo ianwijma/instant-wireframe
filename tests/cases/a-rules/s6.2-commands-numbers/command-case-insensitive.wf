@@ -1,0 +1,4 @@
+s 200 90
+BTN 10 10 100 40 Upper
+Btn 110 10 190 40 Mixed
+T 10 60 TeXt keeps Case

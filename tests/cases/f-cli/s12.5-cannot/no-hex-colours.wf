@@ -1,0 +1,4 @@
+# arbitrary colours do not exist: a hex word is a flag-shaped unknown word or plain label text
+s 200 100
+btn 10 10 190 40 Pay .ff0000
+btn 10 50 190 80 Pay #ff0000

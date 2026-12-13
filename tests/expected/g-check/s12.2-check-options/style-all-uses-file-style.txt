@@ -1,0 +1,4 @@
+exit: 0
+--- stderr
+--- stdout
+{"version":1,"style":"terminal","canvas":{"w":390,"h":844},"width_method":"glyphs","warnings":[],"items":[{"line":3,"op":"btn","label":"Go","rect":[16,120,374,164],"z":0,"docked":false,"overlay":false}],"findings":[],"summary":{"findings":0,"overlap":0,"outside":0,"text-overflow":0,"hidden":0,"warnings":0,"items":1}}

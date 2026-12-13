@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "tëxt 5 5 Not a command": unknown command "tëxt"
+warning: line 3: "ＢＴＮ 5 30 100 40 Fullwidth": unknown command "ＢＴＮ"
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 3: "blur 4 .red": flag ".red" has no effect on blur
+--- stdout
+<TMP>/out.svg

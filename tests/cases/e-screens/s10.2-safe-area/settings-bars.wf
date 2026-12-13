@@ -1,0 +1,13 @@
+phone
+status
+nav Settings | Back
+tabs Home | *Search | Me
+# safe content area with status + nav + tabs: y 96 .. 772, margins 16
+b 0 96 390 772 .d
+in 16 112 374 156 Name
+sel 16 168 374 212 Country
+list 16 224 374 504 Profile | Privacy | Billing | Help | About
+btn 16 520 374 564 Save
+tog 16 580 374 608 Notifications .on
+prog 16 624 374 634 .p60
+t 16 660 Row height 56: 5 rows x 56 = 280 .14

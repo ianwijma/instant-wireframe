@@ -1,0 +1,44 @@
+# Admin dashboard on a desktop canvas: sidebar, KPI cards, chart, progress bars, table
+desktop
+side 0 0 220 900 Dashboard | *Reports | Customers | Invoices | Settings
+h 250 24 Reports
+search 880 20 1260 60 Search reports
+av 1310 20 1354 64 IA
+seg 250 90 610 126 Day | *Week | Month
+btn 1240 90 1400 126 Export
+# KPI cards
+b 250 150 560 270 .r12
+t 270 168 Revenue .m
+h 270 196 $48,200
+badge 270 236 330 256 +12%
+b 590 150 900 270 .r12
+t 610 168 Orders .m
+h 610 196 1,284
+badge 610 236 670 256 +4% .green
+b 930 150 1240 270 .r12
+t 950 168 Refunds .m
+h 950 196 38
+badge 950 236 1010 256 -2% .red
+# chart panel
+b 250 300 900 640 .r12
+t 270 318 Revenue by month .b
+chart 270 350 880 620 .n8
+# targets panel
+b 930 300 1400 640 .r12
+t 950 318 Targets .b
+t 950 360 Sales .14
+prog 950 386 1380 398 .p72
+t 950 420 Support .14
+prog 950 446 1380 458 .p45
+t 950 480 Onboarding .14
+prog 950 506 1380 518 .p90
+t 950 540 Uptime .14
+slider 950 566 1380 590 .p99
+# recent orders
+table 250 670 1400 880 Customer | Plan | Status | Amount .n4
+# cell text sits in the top part of its row (row top 712 + 6), above the grey bar at mid row
+t 270 718 Acme Ltd .12
+t 557 718 Team .12
+t 845 718 Paid .12
+t 1132 718 $480 .12
+chip 1300 719 1384 747 Review .f

@@ -1,0 +1,8 @@
+s 340 420
+nav 0 0 340 52 Photos | Back | Select
+i 16 70 160 200 One
+i 180 70 324 200 Two
+dim 30
+sheet Share
+btn 24 290 316 334 Copy link
+btn 24 344 316 388 Message .s

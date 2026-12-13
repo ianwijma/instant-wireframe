@@ -1,0 +1,6 @@
+s 300 200
+chart 5 5 95 95 .n4 .red
+chart 105 5 195 95 .n4 .green
+chart 205 5 295 95 .n4 .blue
+chart 5 105 95 195 .n4 .orange
+chart 105 105 195 195 .n4 .gray

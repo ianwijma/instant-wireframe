@@ -1,0 +1,14 @@
+exit: 4
+--- stderr
+--- stdout
+line 10 warning: unknown command "foo"
+line 4 overlap: b "Card" overlaps status (line 2)
+line 4 overlap: b "Card" overlaps nav "Settings | Back" (line 3)
+line 5 overlap: btn "Save" overlaps nav "Settings | Back" (line 3)
+line 5 overlap: btn "Save" overlaps b "Card" (line 4)
+line 6 outside: t "Runs far past the rig..." is partly outside the canvas (390x844)
+line 6 text-overflow: t "Runs far past the rig..." runs past the right edge (ends at 565, the canvas is 390 wide)
+line 7 text-overflow: btn "A very long button la..." text is 192px wide, 34px fit
+line 8 outside: b "Partly out" is partly outside the canvas (390x844)
+line 8 hidden: b "Partly out" is 12% hidden under tabs (line 9)
+check: 9 findings (4 overlap, 2 outside, 2 text-overflow, 1 hidden), 1 warnings, 8 items, width: glyphs

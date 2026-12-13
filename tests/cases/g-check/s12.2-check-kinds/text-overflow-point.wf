@@ -1,0 +1,5 @@
+phone
+t 300 20 This text runs past the edge
+n 350 50 A note too far right
+h 200 80 Heading that is long
+t 20 120 Short .c

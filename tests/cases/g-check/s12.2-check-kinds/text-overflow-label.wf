@@ -1,0 +1,5 @@
+phone
+btn 10 10 60 50 A very long button label
+chip 10 60 50 88 Overflowing chip text
+in 10 100 80 140 This placeholder is much too long
+btn 10 160 200 200 Fits

@@ -1,0 +1,415 @@
+# Hand-written a-rules cases that differ from the defaults (clean style, svg only,
+# stderr must be empty). `text = true` marks every case that warns on purpose:
+# stderr and exit code are then compared with expected/<case>.txt.
+# Byte-level lexical inputs (BOM, CR, control characters) are in cases.gen.toml,
+# written by wf-testgen.
+
+# ---- 4.1 size
+["s4.1-size/clamp-area"]
+text = true
+["s4.1-size/clamp-height"]
+text = true
+["s4.1-size/clamp-width"]
+text = true
+["s4.1-size/clamp-zero"]
+text = true
+["s4.1-size/s-negative"]
+text = true
+["s4.1-size/s-one-number"]
+text = true
+["s4.1-size/wxh-not-digits-only"]
+text = true
+
+# ---- 4.2 padding, frame, clipping
+["s4.2-frame/padding-spec"]
+styles = ["spec"]
+["s4.2-frame/frame-radius-and-stroke"]
+styles = ["clean", "dark", "bold", "terminal"]
+["s4.2-frame/frame-blocks-none"]
+styles = ["blocks"]
+
+# ---- 4.3 grid
+["s4.3-grid/grid-clamp-large"]
+text = true
+["s4.3-grid/grid-clamp-small"]
+text = true
+["s4.3-grid/grid-clamp-small-keeps-sign"]
+text = true
+["s4.3-grid/grid-needs-two"]
+text = true
+["s4.3-grid/grid-scaled-coordinate-clamp"]
+text = true
+
+# ---- 5.1 coordinates
+["s5.1-coordinates/box-no-numbers-skipped"]
+text = true
+["s5.1-coordinates/box-one-number-skipped"]
+text = true
+["s5.1-coordinates/box-two-numbers-skipped"]
+text = true
+["s5.1-coordinates/box-three-numbers-skipped"]
+text = true
+["s5.1-coordinates/coordinate-clamp-negative"]
+text = true
+["s5.1-coordinates/coordinate-clamp-written"]
+text = true
+["s5.1-coordinates/number-bad-box-drops-numbers"]
+text = true
+["s5.1-coordinates/number-exponent-not-number"]
+text = true
+["s5.1-coordinates/number-hyphen-not-number"]
+text = true
+["s5.1-coordinates/number-leading-dot-not-number"]
+text = true
+["s5.1-coordinates/number-plus-not-number"]
+text = true
+["s5.1-coordinates/number-trailing-dot-not-number"]
+text = true
+["s5.1-coordinates/number-two-dots-not-number"]
+text = true
+["s5.1-coordinates/number-unit-not-number"]
+text = true
+["s5.1-coordinates/point-no-numbers-skipped"]
+text = true
+["s5.1-coordinates/point-one-number-skipped"]
+text = true
+["s5.1-coordinates/separator-double-comma-stops"]
+text = true
+
+# ---- 5.3 docking, 5.4 labels that start with a number
+["s5.3-docking/numbers-kbd"]
+text = true
+["s5.3-docking/numbers-modal"]
+text = true
+["s5.3-docking/numbers-sheet"]
+text = true
+["s5.3-docking/numbers-status"]
+text = true
+["s5.3-docking/numbers-tabs"]
+text = true
+["s5.3-docking/numbers-toast"]
+text = true
+["s5.3-docking/one-number-nav"]
+text = true
+["s5.3-docking/two-numbers-nav"]
+text = true
+["s5.3-docking/three-numbers-nav-typo"]
+text = true
+["s5.3-docking/only-seven-dock"]
+text = true
+["s5.4-number-labels/nav-year-label"]
+text = true
+
+# ---- 6.1 lexical
+["s6.1-lexical/quote-unterminated"]
+text = true
+["s6.1-lexical/semicolon-splits"]
+text = true
+["s6.1-lexical/warning-line-number"]
+text = true
+["s6.1-lexical/warning-statement-cut-at-80"]
+text = true
+
+# ---- 6.2 commands, 6.3 quotes
+["s6.2-commands-numbers/non-ascii-command-unknown"]
+text = true
+["s6.2-commands-numbers/unknown-command-cut-at-24"]
+text = true
+["s6.2-commands-numbers/unknown-command-lowercased"]
+text = true
+["s6.2-commands-numbers/warning-keeps-alias-name"]
+text = true
+["s6.3-quotes/escaped-closing-quote-not-stripped"]
+text = true
+["s6.3-quotes/quote-only-at-start"]
+text = true
+["s6.3-quotes/single-quote-char"]
+text = true
+
+# ---- 6.4 parts
+["s6.4-parts/over-100-parts-dropped"]
+text = true
+
+# ---- 6.5 trailing flags
+["s6.5-trailing-flags/duplicate-flag-still-clamped"]
+text = true
+["s6.5-trailing-flags/flag-p-without-digits-unknown"]
+text = true
+["s6.5-trailing-flags/flag-shape-letters-then-digits-unknown"]
+text = true
+["s6.5-trailing-flags/flag-z-without-digits-unknown"]
+text = true
+["s6.5-trailing-flags/flag-zero-word-unknown"]
+text = true
+["s6.5-trailing-flags/known-flag-without-effect-removed"]
+text = true
+["s6.5-trailing-flags/scan-continues-after-unused-flag"]
+text = true
+["s6.5-trailing-flags/unknown-flag-stays-in-label"]
+text = true
+["s6.5-trailing-flags/unknown-flag-stops-scan"]
+text = true
+
+# ---- 6.6 named flags
+["s6.6-named-flags/arrow-flag-on-line-no-effect"]
+text = true
+["s6.6-named-flags/bold-on-button-no-effect"]
+text = true
+["s6.6-named-flags/bold-on-h-no-effect"]
+text = true
+["s6.6-named-flags/dashed-on-o-av-btn-no-effect"]
+text = true
+["s6.6-named-flags/fill-on-av-no-effect"]
+text = true
+["s6.6-named-flags/fill-on-video-and-av"]
+text = true
+["s6.6-named-flags/muted-on-n-no-effect"]
+text = true
+["s6.6-named-flags/on-flag-on-button-no-effect"]
+text = true
+["s6.6-named-flags/secondary-on-box-no-effect"]
+text = true
+["s6.6-named-flags/surface-fill-on-o-no-effect"]
+text = true
+
+# ---- 6.7 typed amounts, 6.8 radius, 6.9 colours
+["s6.7-typed-amounts/count-on-button-no-effect"]
+text = true
+["s6.7-typed-amounts/count-over-range-clamped"]
+text = true
+["s6.7-typed-amounts/percent-on-button-no-effect"]
+text = true
+["s6.7-typed-amounts/percent-over-range-clamped"]
+text = true
+["s6.7-typed-amounts/plain-number-on-box-no-effect"]
+text = true
+["s6.7-typed-amounts/plain-number-on-chart-warns"]
+text = true
+["s6.7-typed-amounts/plain-number-on-list-warns"]
+text = true
+["s6.7-typed-amounts/plain-number-on-prog-warns"]
+text = true
+["s6.7-typed-amounts/plain-number-on-slider-warns"]
+text = true
+["s6.7-typed-amounts/plain-number-on-table-warns"]
+text = true
+["s6.7-typed-amounts/text-size-on-button-no-effect"]
+text = true
+["s6.7-typed-amounts/text-size-over-range-clamped"]
+text = true
+["s6.7-typed-amounts/text-size-zero-clamped"]
+text = true
+["s6.8-radius/radius-clamped-over-range"]
+text = true
+["s6.8-radius/radius-on-text-no-effect"]
+text = true
+["s6.9-colour-flags/dim-and-blur-no-effect"]
+text = true
+
+# ---- 7.3 style details (rules that hold per style), 7.4 choosing a style
+["s7.3-style-details/spec-label-explicit-box-only"]
+styles = ["spec"]
+["s7.3-style-details/blueprint-uppercases-all-text"]
+styles = ["blueprint"]
+["s7.3-style-details/blocks-text-becomes-bars"]
+styles = ["blocks"]
+# (style_flag = false: the runner passes no -s, so the file's `style` statement decides)
+["s7.4-style-choice/style-statement"]
+style_flag = false
+["s7.4-style-choice/style-last-wins"]
+style_flag = false
+["s7.4-style-choice/style-takes-raw-rest-with-spaces"]
+style_flag = false
+["s7.4-style-choice/style-never-creates-item"]
+style_flag = false
+["s7.4-style-choice/style-name-cut-at-24"]
+style_flag = false
+text = true
+["s7.4-style-choice/style-quoted-unknown"]
+style_flag = false
+text = true
+["s7.4-style-choice/style-unknown-keeps-earlier"]
+style_flag = false
+text = true
+["s7.4-style-choice/style-uppercase-unknown"]
+style_flag = false
+text = true
+["s7.4-style-choice/style-with-flag-unknown"]
+style_flag = false
+text = true
+["s7.4-style-choice/style-without-name"]
+style_flag = false
+text = true
+["s7.4-style-choice/cli-option-wins"]
+args = ["-s", "terminal"]
+["s7.4-style-choice/cli-unknown-style-falls-back-to-statement"]
+args = ["-s", "nosuch"]
+text = true
+["s7.4-style-choice/sheet-ignores-style-statement"]
+args = ["-s", "clean,blueprint"]
+["s7.4-style-choice/sheet-list-skips-unknown-names"]
+args = ["-s", "blocks,nosuch,dark"]
+text = true
+
+# ---- 8 layering
+["s8.1-paint-order/layer-clamped"]
+text = true
+["s8.1-paint-order/layer-flag-clamped"]
+text = true
+["s8.1-paint-order/z-with-unit-resets"]
+text = true
+["s8.1-paint-order/z-without-number-resets"]
+text = true
+["s8.2-opaque/hatch-fill-solid-or-hatched"]
+styles = ["clean", "sketch", "notebook"]
+["s8.2-opaque/hatch-image-and-video"]
+styles = ["clean", "sketch", "notebook"]
+["s8.2-opaque/hatch-never-on-oval-and-chip"]
+styles = ["sketch"]
+["s8.2-opaque/blocks-fills-hide"]
+styles = ["blocks"]
+
+# ---- 12.1 grammar, 12.4 quirks
+["s12.1-grammar/settings-create-no-items"]
+style_flag = false
+["s12.1-grammar/command-alone"]
+text = true
+["s12.1-grammar/unknown-command-stops"]
+text = true
+["s12.4-quirks/blur-hides-style-grid"]
+styles = ["blueprint", "notebook"]
+
+# ---- 9 commands A-Z: cases that warn (text = true) or need another style
+["s9-a/fill-flag-no-effect"]
+text = true
+["s9-a/missing-coords"]
+text = true
+["s9-av/fill-flag-warns"]
+text = true
+["s9-b/spec-size-label"]
+styles = ["spec"]
+["s9-badge/fill-flag-warns"]
+text = true
+["s9-blur/negative-clamped"]
+text = true
+["s9-blur/over-max-clamped"]
+text = true
+["s9-blur/ninth-ignored"]
+text = true
+["s9-blur/colour-flag-no-effect"]
+text = true
+["s9-blur/grid-style"]
+styles = ["blueprint", "notebook"]
+["s9-btn/dashed-warns"]
+text = true
+["s9-chart/plain-size-warns"]
+text = true
+["s9-chip/surface-flag-warns"]
+text = true
+["s9-dim/negative-clamped"]
+text = true
+["s9-dim/over-100-clamped"]
+text = true
+["s9-dim/colour-flag-no-effect"]
+text = true
+["s9-dim/default-dark-style"]
+styles = ["dark"]
+["s9-dim/default-blueprint-style"]
+styles = ["blueprint"]
+["s9-g/one-number-warns"]
+text = true
+["s9-g/no-numbers-warns"]
+text = true
+["s9-h/bold-flag-warns"]
+text = true
+["s9-h/needs-xy"]
+text = true
+["s9-i/blocks-style-block"]
+styles = ["blocks"]
+["s9-ico/fill-flag-warns"]
+text = true
+["s9-ico/blocks-style-square"]
+styles = ["blocks"]
+["s9-in/fill-flag-warns"]
+text = true
+["s9-l/accent-flag-warns"]
+text = true
+["s9-list/plain-size-warns"]
+text = true
+["s9-list/radius-no-effect"]
+text = true
+["s9-n/muted-flag-warns"]
+text = true
+["s9-n/needs-xy"]
+text = true
+["s9-n/arrow-flag-warns"]
+text = true
+["s9-nav/number-first-docks-and-warns"]
+text = true
+["s9-o/dashed-warns"]
+text = true
+["s9-p/fill-flag-warns"]
+text = true
+["s9-prog/percent-over-clamped"]
+text = true
+["s9-prog/plain-size-warns"]
+text = true
+["s9-prog/count-flag-warns"]
+text = true
+["s9-s/one-number-warns"]
+text = true
+["s9-s/no-number-warns"]
+text = true
+["s9-search/radius-flag-warns"]
+text = true
+["s9-side/no-coordinates-skipped"]
+text = true
+["s9-slider/percent-over-clamped"]
+text = true
+["s9-slider/plain-size-warns"]
+text = true
+["s9-slider/count-flag-warns"]
+text = true
+["s9-status/fill-flag-warns"]
+text = true
+["s9-style/sets-style"]
+style_flag = false
+["s9-style/last-valid-wins"]
+style_flag = false
+["s9-style/unknown-ignored-keeps-earlier"]
+style_flag = false
+text = true
+["s9-style/no-name-warns"]
+style_flag = false
+text = true
+["s9-style/case-sensitive"]
+style_flag = false
+text = true
+["s9-style/quoted-name-not-dark"]
+style_flag = false
+text = true
+["s9-style/flags-not-stripped"]
+style_flag = false
+text = true
+["s9-t/size-zero-clamped"]
+text = true
+["s9-t/size-over-max-clamped"]
+text = true
+["s9-t/needs-xy"]
+text = true
+["s9-t/unknown-flag-kept-as-label"]
+text = true
+["s9-t/fill-flag-warns"]
+text = true
+["s9-table/plain-size-warns"]
+text = true
+["s9-video/blocks-style-block"]
+styles = ["blocks"]
+["s9-wxh/decimals-unknown-command"]
+text = true
+["s9-wxh/spaces-unknown-command"]
+text = true
+["s9-z/no-number-resets"]
+text = true
+["s9-z/over-max-clamped"]
+text = true

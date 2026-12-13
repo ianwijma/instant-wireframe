@@ -1,0 +1,8 @@
+exit: 4
+--- stderr
+--- stdout
+line 3 outside: l is partly outside the canvas (390x844)
+line 4 outside: a is partly outside the canvas (390x844)
+line 6 outside: t "Last line" is partly outside the canvas (390x844)
+line 7 outside: h "Up" is partly outside the canvas (390x844)
+check: 4 findings (0 overlap, 4 outside, 0 text-overflow, 0 hidden), 0 warnings, 5 items, width: glyphs

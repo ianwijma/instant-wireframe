@@ -671,7 +671,7 @@ A component is opaque if it paints a fill that hides what is under it. Outline-o
 
 - Parts of transparent components can be filled (the `table` header row, `chart` bars, the active `seg` segment). The rest of the component stays transparent.
 - **Exception, hatching:** in `sketch`, `drawn` and `notebook`, `.f` on `b`, `i` and `video` draws hatch lines instead of a solid fill when the radius is smaller than a third of the height. Hatch lines do not hide what is under them. `.o` on `i` and `video` is hatched the same way (with the surface colour). `.o` on `b`, `.f` on `o` and `.f` on `chip` are solid in every style. A large radius (`.r` of at least a third of the height) makes `.f` solid again.
-- In `blocks`, `b i video in search sel seg chip table ico` and the rows of `list` get fills, so they hide what is under them. `o`, `l`, `a`, `slider`, `p` and `chart` do not.
+- In `blocks`, `b i video in search sel seg chip table ico`, the box of `chk` and the circle of `radio`, and the rows of `list` get fills, so they hide what is under them. `o`, `l`, `a`, `slider`, `p` and `chart` do not.
 - To place a transparent component over a busy area, put an opaque `b ... .o` under it. A fill drawn after text covers the text (`o ... .f` after a `t` hides it).
 
 ---
@@ -1427,9 +1427,9 @@ The grey bars in the body cells of a `table` are random filler ([`table`](#table
 A warning never stops rendering and never changes the exit code. The `Then` column says what happens to the statement. Warnings go to stderr, one per line:
 
 ```text
-warning: line 3: "btn Go": needs x1 y1 x2 y2
-warning: line 4: "t 10": needs x y
 warning: -x scale: you entered 99, using 16
+warning: line 4: "t 10": needs x y
+warning: line 3: "btn Go": needs x1 y1 x2 y2
 ```
 
 - A warning with a source position is `warning: line N: "STATEMENT": MESSAGE`. `N` is the 1-based line where the statement starts. `STATEMENT` is the trimmed statement as written (case, flags and escapes kept), cut to 77 characters plus `...` when longer than 80. An alias is not resolved: `text 5` warns with `text`.

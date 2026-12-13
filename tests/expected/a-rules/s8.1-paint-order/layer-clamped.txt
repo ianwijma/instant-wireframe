@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "z 2000000": layer: you entered 2000000, using 1000000
+warning: line 4: "z -2000000": layer: you entered -2000000, using -1000000
+--- stdout
+<TMP>/out.svg

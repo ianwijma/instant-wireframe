@@ -1,0 +1,7 @@
+exit: 0
+--- stderr
+warning: line 2: "o 10 10 90 50 Oval .d": flag ".d" has no effect on o
+warning: line 3: "av 100 10 140 50 AB .d": flag ".d" has no effect on av
+warning: line 4: "btn 10 55 190 78 Go .d": flag ".d" has no effect on btn
+--- stdout
+<TMP>/out.svg

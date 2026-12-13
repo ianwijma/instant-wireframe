@@ -1,0 +1,8 @@
+# each part is measured against its own cell
+phone
+seg 10 10 200 40 Daily | Weekly report | Monthly
+list 10 60 100 200 Short | A very long row label here
+side 0 220 90 320 Home | Reports and analytics
+table 0 340 120 440 Name | Extended description column | X
+nav 0 460 150 512 A long title here | Back | Done
+modal 20 540 220 700 Title | Body | Cancel | Confirm purchase now

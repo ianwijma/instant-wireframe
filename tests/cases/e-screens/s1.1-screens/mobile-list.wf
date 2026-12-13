@@ -1,0 +1,22 @@
+# Mobile list: search, filter chips, rows with avatars and badges
+phone
+status
+nav Messages | | New
+search 16 108 374 148 Search messages
+chip 16 160 76 188 All .f
+chip 86 160 166 188 Unread
+chip 176 160 256 188 Groups
+chip 266 160 346 188 Archived
+list 62 204 390 600 Ana Costa | Ben Okafor | Cleo Marsh | Dan Whitfield | Eva Lindqvist | Finn Moreau
+av 14 214 54 254 AC
+av 14 280 54 320 BO
+av 14 346 54 386 CM
+av 14 412 54 452 DW
+av 14 478 54 518 EL
+av 14 544 54 584 FM
+badge 340 224 366 242 3
+badge 340 290 366 308 1
+badge 340 488 366 506 12
+t 16 620 Showing 6 of 48 conversations .12 .m
+btn 16 650 374 694 Load more .s
+tabs Chats | *Inbox | Calls | Me

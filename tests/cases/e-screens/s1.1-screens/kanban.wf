@@ -1,0 +1,39 @@
+# Kanban board on a laptop: three columns of cards with badges and avatars
+laptop
+h 40 24 Sprint board
+chip 40 80 120 108 All .f
+chip 130 80 230 108 Mine
+btn 1100 70 1240 114 Add task
+# column headers
+b 40 140 420 760 .r12 .o
+t 60 156 To do .b
+badge 370 154 400 172 3
+b 450 140 830 760 .r12 .o
+t 470 156 In progress .b
+badge 780 154 810 172 2
+b 860 140 1240 760 .r12 .o
+t 880 156 Done .b
+badge 1190 154 1220 172 4
+# cards
+b 60 190 400 290 .r8
+t 76 204 Write the spec
+av 360 250 388 278 AB
+b 60 306 400 406 .r8 .d
+t 76 320 Plan the release
+av 360 366 388 394 CD
+b 60 422 400 522 .r8
+t 76 436 Fix the login bug .red
+b 470 190 810 290 .r8
+t 486 204 Build the table
+av 770 250 798 278 EF
+prog 486 262 740 270 .p60
+b 470 306 810 406 .r8
+t 486 320 Review pull request
+b 880 190 1220 290 .r8
+t 896 204 Set up the project
+prog 896 262 1150 270 .p100
+b 880 306 1220 406 .r8
+t 896 320 Pick a name
+chk 896 360 1100 386 Done .on
+a 410 240 460 240 .n
+a 820 240 870 240 .n

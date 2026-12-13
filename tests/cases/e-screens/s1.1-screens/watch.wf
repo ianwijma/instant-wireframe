@@ -1,0 +1,10 @@
+# Fitness watch face: ring, progress bars, small buttons
+watch
+status 10:09
+o 49 60 149 160 .f
+t 99 94 72% .c .b .24
+t 99 130 goal .c .12
+prog 20 180 178 188 .p72
+prog 20 196 178 204 .p40
+btn 20 212 98 238 Stop .s
+btn 100 212 178 238 Lap

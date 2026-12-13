@@ -1,0 +1,6 @@
+s 200 200
+tog 10 10 190 30 Red .red .on
+tog 10 40 190 60 Green .green .on
+tog 10 70 190 90 Blue .blue
+tog 10 100 190 120 Orange .orange .on
+tog 10 130 190 150 Gray .gray

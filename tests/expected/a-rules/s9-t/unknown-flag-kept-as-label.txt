@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "t 20 10 Photo .jpg": unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+--- stdout
+<TMP>/out.svg

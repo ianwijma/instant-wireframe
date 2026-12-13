@@ -1,0 +1,6 @@
+s 200 200
+radio 10 10 190 30 Red .red .on
+radio 10 40 190 60 Green .green .on
+radio 10 70 190 90 Blue .blue
+radio 10 100 190 120 Orange .orange .on
+radio 10 130 190 150 Gray .gray

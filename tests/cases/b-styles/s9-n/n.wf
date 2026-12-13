@@ -1,0 +1,6 @@
+s 260 110
+n 10 10 A note
+n 10 30 Bold .b
+n 250 50 Right .r
+n 130 70 Centred .c
+n 10 90 Bigger .18

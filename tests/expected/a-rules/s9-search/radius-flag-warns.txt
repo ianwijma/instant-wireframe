@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "search 10 10 190 50 Find .r4": flag ".r4" has no effect on search
+--- stdout
+<TMP>/out.svg

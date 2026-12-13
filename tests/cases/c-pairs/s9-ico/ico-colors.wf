@@ -1,0 +1,6 @@
+phone
+ico 20 10 60 50 .red .z2
+ico 20 60 60 100 .green .z2
+ico 20 110 60 150 .blue .z2
+ico 20 160 60 200 .orange .z2
+ico 20 210 60 250 .gray .z2

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 1: "s 10 9000": canvas height: you entered 9000, using 8192
+--- stdout
+<TMP>/out.svg

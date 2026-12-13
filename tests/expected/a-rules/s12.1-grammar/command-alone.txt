@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 4: "t": needs x y
+warning: line 3: "btn": needs x1 y1 x2 y2
+--- stdout
+<TMP>/out.svg

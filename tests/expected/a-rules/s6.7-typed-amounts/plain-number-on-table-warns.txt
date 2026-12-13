@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "table 10 10 190 50 A | B .5": ".5" is a text size; use .n5
+--- stdout
+<TMP>/out.svg

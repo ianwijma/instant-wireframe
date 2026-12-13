@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: -x scale: you entered 99, using 16
+--- stdout
+<TMP>/out.png

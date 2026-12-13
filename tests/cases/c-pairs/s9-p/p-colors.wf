@@ -1,0 +1,6 @@
+phone
+p 20 10 300 50 .red .z2
+p 20 60 300 100 .green .z2
+p 20 110 300 150 .blue .z2
+p 20 160 300 200 .orange .z2
+p 20 210 300 250 .gray .z2

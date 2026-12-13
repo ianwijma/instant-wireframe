@@ -1,0 +1,13 @@
+# --items lists every item in paint order with z, docked and overlay
+phone
+status
+nav Title | Back
+btn 16 120 374 164 Page button
+z 2
+chip 16 200 96 228 Top
+z 0
+list 16 240 374 400 One | Two
+dim 40
+sheet Share
+btn 16 560 374 604 Copy link
+toast Copied

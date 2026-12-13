@@ -1,0 +1,18 @@
+# disabled and selected states: dashed outline plus a note, .gray, chk .on, active parts
+s 560 360
+b 20 20 360 340 .r0
+seg 36 36 344 72 Day | *Week | Month
+chk 36 92 344 122 Accept the terms .on
+btn 36 142 344 186 Continue .gray
+b 32 138 348 190 .d
+n 36 196 Disabled until the terms are accepted .12 .gray
+in 36 236 344 280 Promo code
+b 32 232 348 284 .d .green
+badge 304 248 324 268 ok .green
+n 36 290 Code applied .12 .green
+av 372 44 396 68 1
+a 372 56 346 56 .n
+av 372 144 396 168 2 .orange
+a 372 156 350 156 .n
+n 408 50 1. Selected segment .12
+n 408 150 2. Disabled button .12 .orange

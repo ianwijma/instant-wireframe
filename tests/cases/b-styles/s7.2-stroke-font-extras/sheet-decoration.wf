@@ -1,0 +1,18 @@
+s 380 400
+b 10 10 120 70 Plain
+b 130 10 240 70 Fill .f
+b 250 10 370 70 Surface .o
+b 10 80 120 140 Dashed .d
+b 130 80 240 140 Round .r24
+b 250 80 370 140 Square .r0
+i 10 150 120 220 Photo
+video 130 150 240 220 .f
+card 250 150 370 220
+btn 10 230 120 270 Solid
+btn 130 230 240 270 Outline .s
+btn 250 230 370 270 Pill .r40
+chip 10 280 100 308 Chip
+chip 110 280 200 308 Chip .f
+badge 210 284 250 304 5
+in 10 320 370 356 Placeholder .r18
+sel 10 360 370 392 Choice

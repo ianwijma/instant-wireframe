@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "text 5": needs x y
+--- stdout
+<TMP>/out.svg

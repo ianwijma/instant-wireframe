@@ -1,0 +1,4 @@
+desktop
+# later size statements override earlier ones
+400x300
+s 120 60

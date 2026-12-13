@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "frobnicate aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...": unknown command "frobnicate"
+warning: line 3: "t 5 5 12345678901234567890123456789012345678901234567890123456789012345678901...": unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+--- stdout
+<TMP>/out.svg

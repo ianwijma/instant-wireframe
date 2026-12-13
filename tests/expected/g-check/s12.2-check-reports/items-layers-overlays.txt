@@ -1,0 +1,13 @@
+exit: 0
+--- stderr
+--- stdout
+line 3 status [0,0,390,44] z0 docked=yes
+line 4 nav [0,44,390,96] z0 docked=yes
+line 5 btn [16,120,374,164] z0 docked=no
+line 9 list [16,240,374,400] z0 docked=no
+line 10 dim [0,0,390,844] z0 docked=no overlay=yes
+line 11 sheet [0,464.2,390,844] z0 docked=no overlay=yes
+line 12 btn [16,560,374,604] z0 docked=no overlay=yes
+line 13 toast [35,784,355,828] z0 docked=no overlay=yes
+line 7 chip [16,200,96,228] z2 docked=no overlay=yes
+check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 9 items, width: glyphs

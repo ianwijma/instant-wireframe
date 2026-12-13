@@ -1,0 +1,7 @@
+s 200 180
+h 10 5 Red .red .20
+h 10 35 Green .green .20
+h 10 65 Blue .blue .20
+h 10 95 Orange .orange .20
+h 10 125 Gray .gray .20
+h 10 155 Muted red .red .m .20

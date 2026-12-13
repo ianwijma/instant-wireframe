@@ -1,0 +1,17 @@
+s 360 420
+t 10 8 Text .green
+h 140 4 Head .green
+n 270 10 Note .green
+b 10 40 110 90 Box .green
+b 120 40 220 90 Fill .f .green
+o 230 40 290 90 Oval .f .green
+l 10 100 110 100 .green
+a 120 100 220 130 .green
+i 10 140 110 200 Photo .green
+video 120 140 220 200 .green
+ico 230 140 270 180 .green
+card 10 210 110 320 Trip .green
+chart 120 210 250 320 .n5 .green
+p 260 210 350 320 .green
+list 10 330 170 410 A | *B | C .green
+table 180 330 350 410 A | B .n2 .green

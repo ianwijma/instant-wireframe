@@ -1,0 +1,9 @@
+s 340 420
+h 20 20 Settings
+list 20 70 320 230 General | Privacy | Storage | About
+btn 20 250 320 290 Save changes
+t 20 310 Last saved today .m
+blur 3
+dim
+modal Delete item? | This cannot be undone. | Cancel | *Delete
+toast Saved

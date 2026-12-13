@@ -1,0 +1,32 @@
+# Data table admin on a laptop: filters, table with cell text, status badges, paging
+laptop
+side 0 0 200 800 Users | *Orders | Products | Reports | Audit log
+h 230 20 Orders
+search 230 70 620 108 Search orders
+sel 640 70 800 108 Status
+sel 820 70 980 108 Date range
+btn 1100 70 1260 108 New order
+# 5 columns of 206 px: x = 230, 436, 642, 848, 1054; 9 rows of 53.3 px from y = 140
+table 230 140 1260 620 Order | Customer | Date | Total | Status .n8
+# cell text sits in the top part of its row (row top + 6), above the grey bar at mid row, as in the calendar recipe
+t 248 199 #1042 .12
+t 454 199 Acme Ltd .12
+t 660 199 12 Jan .12
+t 866 199 $480.00 .12
+badge 1072 211 1132 229 Paid .green
+t 248 253 #1043 .12
+t 454 253 Globex .12
+t 660 253 13 Jan .12
+t 866 253 $92.10 .12
+badge 1072 265 1132 283 Late .red
+t 248 306 #1044 .12
+t 454 306 Initech .12
+t 660 306 14 Jan .12
+t 866 306 $1,310.00 .12
+badge 1072 318 1132 336 Draft .gray
+chk 230 640 480 664 Select all on this page
+t 230 700 Showing 1 to 8 of 120 .12 .m
+chip 940 690 1000 718 1 .f
+chip 1010 690 1070 718 2
+chip 1080 690 1140 718 3
+chip 1150 690 1210 718 Next

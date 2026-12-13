@@ -1,0 +1,5 @@
+# no disabled or selected state: a dashed outline and a note mark it
+s 240 100
+btn 10 10 230 50 Continue .gray
+b 6 6 234 54 .d
+n 10 62 Disabled until the form is valid .12

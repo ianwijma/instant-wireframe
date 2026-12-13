@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "frobnicate 1 2 3 4 .red": unknown command "frobnicate"
+--- stdout
+<TMP>/out.svg

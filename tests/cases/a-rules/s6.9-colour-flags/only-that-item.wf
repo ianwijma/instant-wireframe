@@ -1,0 +1,4 @@
+s 200 80
+t 5 5 plain before
+t 5 30 coloured .orange
+t 5 55 plain after

@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 1: "0x0": canvas width: you entered 0, using 1
+warning: line 1: "0x0": canvas height: you entered 0, using 1
+--- stdout
+<TMP>/out.svg

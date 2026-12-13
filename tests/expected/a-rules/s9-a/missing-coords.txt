@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "a 10 10 190": needs x1 y1 x2 y2
+--- stdout
+<TMP>/out.svg

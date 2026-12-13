@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "style abcdefghijklmnopqrstuvwxyz0123456789": unknown style "abcdefghijklmnopqrstu..."; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,9 @@
+s 440 400
+table 10 10 430 130 Name | Role | Team .n3
+chart 10 140 210 270 .n6
+card 220 140 430 270 Trip
+chip 10 280 90 308 Tag
+chip 100 280 190 308 Filled .f
+badge 200 284 240 304 12
+list 250 280 430 390 .n3
+p 10 320 190 390

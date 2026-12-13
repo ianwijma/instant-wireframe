@@ -1,0 +1,6 @@
+s 270 60
+o 10 10 50 50 R .red
+o 60 10 100 50 G .green .f
+o 110 10 150 50 B .blue
+o 160 10 200 50 O .orange .f
+o 210 10 250 50 Y .gray

@@ -1,0 +1,485 @@
+# Layer F: command line, warnings, exit codes, limits, determinism.
+# The runner always passes `-f <file> -s <style> -o <tmp>/out.svg` unless `args` has -f / -s / -o.
+# `stdin = true` feeds the file on stdin and passes no -f: text arguments then win over stdin.
+# Long-input cases of this layer are generated: see cases.gen.toml (crates/wf-testgen).
+
+# ---------------- spec 4.1 / 6.2 (first samples) ----------------
+
+["s4.1-size/side-over"]
+svg = false
+text = true
+
+["s6.2-commands/unknown-command"]
+svg = false
+text = true
+
+["s6.2-commands/stdin-input"]
+stdin = true
+
+# ---------------- 12.2 CLI: help, input ----------------
+
+["s12.2-cli/help-short"]
+svg = false
+text = true
+args = ["-h"]
+
+["s12.2-cli/help-long"]
+svg = false
+text = true
+args = ["--help"]
+
+["s12.2-cli/input-file"]
+svg = true
+
+["s12.2-cli/input-text-arg"]
+stdin = true
+args = ["phone; btn 20 20 200 56 From argument"]
+
+["s12.2-cli/input-text-words"]
+stdin = true
+args = ["btn", "20", "20", "200", "56", "Joined", "words"]
+
+["s12.2-cli/input-file-wins"]
+args = ["btn 20 20 200 56 Ignored text argument"]
+
+["s12.2-cli/input-stdin-dash"]
+stdin = true
+svg = false
+text = true
+exit = 1
+args = ["-f", "-"]
+
+["s12.2-cli/input-empty-stdin"]
+stdin = true
+
+# ---------------- 12.2 CLI: styles ----------------
+
+["s12.2-cli/style-flag"]
+styles = ["sketch", "dark"]
+
+["s12.2-cli/style-list"]
+args = ["-s", "sketch,dark"]
+
+["s12.2-cli/style-all"]
+png = true
+scale = 1
+args = ["-s", "all"]
+
+["s12.2-cli/style-list-unknown"]
+text = true
+args = ["-s", "sketch,bogus,dark"]
+
+["s12.2-cli/style-unknown-only"]
+text = true
+args = ["-s", "bogus"]
+
+["s12.2-cli/style-comma-only"]
+text = true
+args = ["-s", ","]
+
+["s12.2-cli/style-file-statement"]
+style_flag = false
+
+["s12.2-cli/style-flag-beats-statement"]
+styles = ["dark"]
+
+# ---------------- 12.2 CLI: output ----------------
+
+["s12.2-cli/output-png"]
+svg = false
+png = true
+
+["s12.2-cli/output-stdout"]
+svg = false
+png = true
+out_file = "-"
+
+["s12.2-cli/output-ext-jpg"]
+svg = false
+png = true
+out_file = "o.jpg"
+
+["s12.2-cli/output-ext-upper-svg"]
+svg = false
+png = true
+out_file = "o.SVG"
+
+["s12.2-cli/output-path-svg"]
+svg = false
+text = true
+args = ["-o", "{tmp}/shot.svg"]
+
+["s12.2-cli/output-path-png"]
+svg = false
+text = true
+args = ["-o", "{tmp}/shot.png"]
+
+# ---------------- 12.2 CLI: -x ----------------
+
+["s12.2-cli/scale-2"]
+svg = false
+png = true
+scale = 2
+
+["s12.2-cli/scale-half"]
+svg = false
+png = true
+scale = 0.5
+
+["s12.2-cli/scale-svg-ignored"]
+args = ["-x", "99"]
+
+["s12.2-cli/scale-clamp-high"]
+svg = false
+png = true
+text = true
+args = ["-x", "99"]
+
+["s12.2-cli/scale-clamp-low"]
+svg = false
+png = true
+text = true
+args = ["-x", "0"]
+
+["s12.2-cli/scale-negative"]
+svg = false
+png = true
+text = true
+args = ["-x", "-3"]
+
+["s12.2-cli/scale-nan"]
+svg = false
+png = true
+text = true
+args = ["-x", "nan"]
+
+["s12.2-cli/scale-inf"]
+svg = false
+png = true
+text = true
+args = ["-x", "inf"]
+
+["s12.2-cli/scale-exponent"]
+svg = false
+png = true
+text = true
+args = ["-x", "1e3"]
+
+# ---------------- 12.2 CLI: --time, unknown options ----------------
+
+["s12.2-cli/time"]
+svg = false
+text = true
+args = ["--time"]
+
+["s12.2-cli/option-unknown-short"]
+stdin = true
+svg = false
+text = true
+args = ["-q"]
+
+["s12.2-cli/option-unknown-long"]
+stdin = true
+svg = false
+text = true
+args = ["--frobnicate", "5"]
+
+["s12.2-cli/option-unknown-with-file"]
+args = ["-q"]
+
+# ---------------- 12.2 config file ----------------
+
+["s12.2-config/config-style-used"]
+style_flag = false
+config = "style: sketch\n"
+
+["s12.2-config/config-ignored-with-no-config"]
+style_flag = false
+config = "style: sketch\n"
+args = ["--no-config"]
+
+["s12.2-config/config-statement-wins"]
+style_flag = false
+config = "style: sketch\n"
+
+["s12.2-config/config-flag-wins"]
+styles = ["dark"]
+config = "style: sketch\n"
+
+["s12.2-config/config-unknown-style"]
+style_flag = false
+text = true
+config = "style: nope\n"
+
+["s12.2-config/config-bad-lines"]
+style_flag = false
+text = true
+config = "style: sketch\nfoo bar\n  x: 1\nzzz: 1\n"
+
+# ---------------- 12.6 version ----------------
+
+["s12.6-version/version-short"]
+svg = false
+text = true
+args = ["-V"]
+
+["s12.6-version/version-long"]
+svg = false
+text = true
+args = ["--version"]
+
+# ---------------- 12.3 determinism and seed ----------------
+
+["s12.3-seed/seed-default"]
+styles = ["sketch"]
+
+["s12.3-seed/seed-7"]
+styles = ["sketch"]
+args = ["--seed", "7"]
+
+["s12.3-seed/seed-3"]
+styles = ["sketch"]
+args = ["--seed", "3"]
+
+["s12.3-seed/seed-zero"]
+styles = ["sketch"]
+args = ["--seed", "0"]
+
+["s12.3-seed/seed-negative"]
+styles = ["sketch"]
+args = ["--seed", "-1"]
+
+["s12.3-seed/seed-wraps-to-negative"]
+styles = ["sketch"]
+args = ["--seed", "4294967295"]
+
+["s12.3-seed/seed-fraction-truncated"]
+styles = ["sketch"]
+args = ["--seed", "7.9"]
+
+["s12.3-seed/seed-wraps-to-seven"]
+styles = ["sketch"]
+args = ["--seed", "4294967303"]
+
+["s12.3-seed/seed-nan"]
+styles = ["sketch"]
+text = true
+args = ["--seed", "nan"]
+
+["s12.3-seed/seed-inf"]
+styles = ["sketch"]
+text = true
+args = ["--seed", "inf"]
+
+["s12.3-seed/seed-not-a-number"]
+svg = false
+text = true
+exit = 1
+args = ["--seed", "abc"]
+
+["s12.3-seed/seed-missing-value"]
+svg = false
+text = true
+exit = 1
+args = ["--seed"]
+
+["s12.3-seed/seed-plain-styles"]
+styles = ["clean", "blocks", "terminal"]
+args = ["--seed", "3"]
+
+["s12.3-seed/seed-plain-styles-default"]
+styles = ["clean", "blocks", "terminal"]
+
+["s12.3-seed/isolation-base"]
+styles = ["sketch"]
+
+["s12.3-seed/isolation-added"]
+styles = ["sketch"]
+
+["s12.3-seed/sheet-same-seed"]
+args = ["-s", "sketch,drawn", "--seed", "3"]
+
+# ---------------- 11.1 warnings ----------------
+
+["s11.1-warnings/spec-sample"]
+text = true
+
+["s11.1-warnings/statement-cut-at-80"]
+svg = false
+text = true
+
+["s11.1-warnings/alias-not-resolved"]
+svg = false
+text = true
+
+["s11.1-warnings/value-cut-at-24"]
+svg = false
+text = true
+
+["s11.1-warnings/order-all-kinds"]
+svg = false
+text = true
+args = ["-s", "bogus,sketch", "--seed", "nan", "-o", "{tmp}/o.png", "-x", "0"]
+
+["s11.1-warnings/sheet-first-tile-only"]
+svg = false
+text = true
+args = ["-s", "sketch,dark"]
+
+["s11.1-warnings/never-changes-exit"]
+svg = false
+text = true
+
+# ---------------- 11.3 exit codes ----------------
+
+["s11.3-exit-codes/exit-0-with-warnings"]
+svg = false
+text = true
+
+["s11.3-exit-codes/missing-file"]
+svg = false
+text = true
+exit = 1
+args = ["-f", "no-such-file.wf"]
+
+["s11.3-exit-codes/invalid-utf8-file"]
+svg = false
+text = true
+exit = 1
+args = ["-f", "../a-rules/s6.1-bytes/invalid-utf8.wf"]
+
+["s11.3-exit-codes/scale-not-a-number"]
+svg = false
+text = true
+exit = 1
+args = ["-x", "abc"]
+
+["s11.3-exit-codes/missing-value-f"]
+svg = false
+text = true
+exit = 1
+args = ["-f"]
+
+["s11.3-exit-codes/missing-value-s"]
+svg = false
+text = true
+exit = 1
+args = ["-s"]
+
+["s11.3-exit-codes/missing-value-o"]
+svg = false
+text = true
+exit = 1
+args = ["-o"]
+
+["s11.3-exit-codes/missing-value-x"]
+svg = false
+text = true
+exit = 1
+args = ["-x"]
+
+["s11.3-exit-codes/json-without-check"]
+svg = false
+text = true
+exit = 1
+args = ["--json"]
+
+["s11.3-exit-codes/items-without-check"]
+svg = false
+text = true
+exit = 1
+args = ["--items"]
+
+["s11.3-exit-codes/unwritable-output"]
+svg = false
+text = true
+exit = 1
+args = ["-o", "{tmp}/no-such-dir/x.svg"]
+
+# ---------------- 11.4 limits (always just over the cap, tiny canvases) ----------------
+
+["s11.4-limits/side-height-over"]
+svg = false
+text = true
+
+["s11.4-limits/area-over"]
+svg = false
+text = true
+
+["s11.4-limits/coordinate-over"]
+svg = false
+text = true
+
+["s11.4-limits/grid-over"]
+svg = false
+text = true
+
+["s11.4-limits/grid-under"]
+svg = false
+text = true
+
+["s11.4-limits/layer-over"]
+svg = false
+text = true
+
+["s11.4-limits/radius-over"]
+svg = false
+text = true
+
+["s11.4-limits/text-size-over"]
+svg = false
+text = true
+
+["s11.4-limits/text-size-zero"]
+svg = false
+text = true
+
+["s11.4-limits/percent-over"]
+svg = false
+text = true
+
+["s11.4-limits/count-over"]
+svg = false
+text = true
+
+["s11.4-limits/parts-over"]
+svg = false
+text = true
+
+["s11.4-limits/blur-over"]
+svg = false
+text = true
+
+["s11.4-limits/blurs-ninth"]
+svg = false
+text = true
+
+["s11.4-limits/dim-over"]
+svg = false
+text = true
+
+# the loop cap widens steps and never warns: stderr must stay empty
+["s11.4-limits/loop-widened-silent"]
+svg = false
+
+["s11.4-limits/sheet-tiles-over"]
+svg = false
+text = true
+args = ["-s", "clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean"]
+
+["s11.4-limits/sheet-tiles-at-cap"]
+svg = false
+text = true
+args = ["-s", "clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean,clean"]
+
+# ---------------- 12.5 what the language cannot do ----------------
+
+["s12.5-cannot/no-hex-colours"]
+text = true
+
+["s12.5-cannot/text-align-workaround"]
+
+["s12.5-cannot/arrow-label-workaround"]
+
+["s12.5-cannot/state-by-dashed-outline"]
+styles = ["clean", "sketch"]

@@ -1,0 +1,4 @@
+phone
+# a comment line
+btn 20 20 200 56 Issue #42
+t 20 100 Colour #fff ; t 20 130 Escaped \# hash

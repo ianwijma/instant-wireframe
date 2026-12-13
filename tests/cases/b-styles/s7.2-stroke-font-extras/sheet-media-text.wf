@@ -1,0 +1,14 @@
+s 400 380
+h 16 12 Heading 24
+t 16 52 Body text 15
+t 16 76 Bold text .b
+t 16 100 Muted text .m
+t 16 124 Small text .11
+t 16 144 Large text .22
+n 16 180 A note in the accent colour
+av 16 210 66 260 AB
+av 76 210 126 260 CD
+ico 140 210 180 250
+i 200 200 384 290 Photo
+video 16 280 196 370
+p 210 300 384 370

@@ -1,0 +1,4 @@
+s 240 120
+chk 10 10 230 40 Off
+chk 10 45 230 75 On .on
+chk 10 80 230 110 *Star on

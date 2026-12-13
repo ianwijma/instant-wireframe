@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: unknown style ""; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+warning: unknown style ""; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,6 @@
+s 300 200
+table 5 5 95 95 A | B .n2 .red
+table 105 5 195 95 A | B .n2 .green
+table 205 5 295 95 A | B .n2 .blue
+table 5 105 95 195 A | B .n2 .orange
+table 105 105 195 195 A | B .n2 .gray

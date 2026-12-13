@@ -1,0 +1,4 @@
+# a label on an arrow is ignored: put the text next to it with n
+s 240 80
+a 20 40 220 40 Ignored label .n
+n 90 20 sends data .12

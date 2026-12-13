@@ -1,0 +1,4 @@
+s 200 120
+t 20 15 Under header
+t 20 70 Under a body cell
+table 10 10 190 110 A | B

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 1: "8192x8192": canvas area: you entered 8192x8192, using 8192x2048
+--- stdout
+<TMP>/out.svg

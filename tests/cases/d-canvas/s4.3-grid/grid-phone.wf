@@ -1,0 +1,5 @@
+phone
+g 39 84.4
+b 2 8 37 20 Card on a 39 x 84.4 grid
+btn 2 70 37 76 Go
+t 3 22 Grid text stays 15 px

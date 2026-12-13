@@ -1,0 +1,4 @@
+s 240 120
+radio 10 10 230 40 Off
+radio 10 45 230 75 On .on
+radio 10 80 230 110 *Star on

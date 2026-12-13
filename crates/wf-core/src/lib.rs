@@ -13,6 +13,8 @@ mod png;
 pub use check::{check, json_str, Finding, Kind, Report, ReportItem, Summary, MAX_FINDINGS, MAX_PAIRS};
 pub use layout::{layout, Entry, Layout, Measure, EST_EM, EST_EM_BLOCKS};
 pub use parser::{parse, statements, Doc, Item, Warning};
+#[doc(hidden)]
+pub use parser::{commands, flags_for, ALIAS, BOX, COLORS, CONTROL, POINT, PRESETS};
 pub use render::{f1, render, render_auto, render_doc, sheet, Mulberry, Opts, Rendered, SheetOpts};
 pub use style::{style_by_name, style_names, Style};
 

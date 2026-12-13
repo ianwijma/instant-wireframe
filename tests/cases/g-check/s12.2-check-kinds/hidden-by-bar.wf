@@ -1,0 +1,6 @@
+# a bar painted after an item hides what lies under it
+phone
+btn 16 20 374 70 Save
+b 10 760 200 820 Covered .f
+nav Title | Back
+tabs Home | Me

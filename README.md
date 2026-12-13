@@ -210,6 +210,43 @@ Browser times are measured on localhost, so they leave out network time. The mod
 
 ![Native CLI time](docs/charts/native-times.svg)
 
+## Tests
+
+The real `wf` binary runs on `tests/cases/**.wf`. Output is compared with `tests/expected/`.
+- SVG: exact.
+- PNG: per-channel tolerance 16, at most 0.2% differing pixels.
+- Text: exit code + stderr + stdout.
+
+```sh
+cargo test -p wf-cli --test golden     # about 3 s
+cargo test -p wf-cli --test coverage   # every feature has a case
+WF_APPROVE=1 cargo test -p wf-cli --test golden   # approve new output
+cargo run -p wf-testgen                # after editing crates/wf-testgen/src/tables.rs
+```
+
+`cargo test --workspace` runs both. On failure, open `target/golden-report/report.html`.
+
+Add a case: write `tests/cases/<layer>/<section>/<name>.wf`. Add a `cases.toml` entry only if not default. Approve.
+
+| Layer | Meaning | Inputs | SVG | PNG | Text |
+|---|---|---:|---:|---:|---:|
+| a-rules | rules per spec section | 803 | 811 | 0 | 167 |
+| b-styles | each command in 11 styles | 51 | 561 | 99 | 0 |
+| c-pairs | flag pairs + colours | 310 | 460 | 50 | 0 |
+| d-canvas | canvas and grid | 22 | 82 | 23 | 0 |
+| e-screens | real screens, spec 10 recipes | 27 | 297 | 167 | 0 |
+| f-cli | CLI, warnings, limits, exit codes | 104 | 48 | 13 | 64 |
+| g-check | check mode | 30 | 0 | 1 | 30 |
+| **Total** | 2873 checks | 1347 | 2259 | 353 | 261 |
+
+Coverage fails when any of these has no case: command, (command, flag) pair, alias, preset, warning message, limit, CLI option, check finding, spec section. The lists come from the code: `wf_core::commands()`, `flags_for`, warning literals in source, limits consts, `wf -h`, check `Kind`.
+
+Platforms:
+- Same machine: every output is identical run to run (fixed seed 7, `--no-config`, bundled fonts).
+- SVG: approved on Linux x86_64. Other platforms should match, since numbers are rounded, but `sin`/`atan2` from the system maths library may differ in rare last digits. Not guaranteed.
+- PNG may differ slightly by rasteriser or CPU. The tolerance absorbs it.
+- Expected files are about 15 MB (PNG about 7 MB). No Git LFS.
+
 ## Releasing
 
 Actions, Release, Run workflow, on `main`. No changelog file, notes are generated on the release.

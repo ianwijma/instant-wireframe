@@ -1,0 +1,11 @@
+exit: 4
+--- stderr
+--- stdout
+line 3 text-overflow: seg part "Weekly report" text is 80px wide, 47px fit
+line 4 text-overflow: list part "A very long row label..." text is 161px wide, 48px fit
+line 5 text-overflow: side part "Reports and analytics" text is 125px wide, 38px fit
+line 6 text-overflow: table part "Name" text is 33px wide, 20px fit
+line 6 text-overflow: table part "Extended description ..." text is 168px wide, 20px fit
+line 7 text-overflow: nav part "A long title here" text is 120px wide, 6px fit
+line 8 text-overflow: modal part "Confirm purchase now" text is 140px wide, 84px fit
+check: 7 findings (0 overlap, 0 outside, 7 text-overflow, 0 hidden), 0 warnings, 6 items, width: glyphs

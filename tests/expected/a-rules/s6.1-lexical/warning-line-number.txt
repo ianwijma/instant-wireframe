@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 5: "frobnicate one": unknown command "frobnicate"
+warning: line 6: "btn Go": needs x1 y1 x2 y2
+--- stdout
+<TMP>/out.svg

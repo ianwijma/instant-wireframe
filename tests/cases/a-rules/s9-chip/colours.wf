@@ -1,0 +1,6 @@
+s 200 130
+chip 10 10 90 34 Red .red
+chip 100 10 180 34 Green .green .f
+chip 10 44 90 68 Blue .blue
+chip 100 44 180 68 Orange .orange .f
+chip 10 78 90 102 Gray .gray

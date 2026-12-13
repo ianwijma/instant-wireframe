@@ -1,0 +1,5 @@
+s 200 100
+z 2000000
+btn 10 10 150 60 Clamped high
+z -2000000
+btn 50 40 190 90 Clamped low

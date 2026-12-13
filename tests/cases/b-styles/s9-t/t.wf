@@ -1,0 +1,6 @@
+s 260 130
+t 10 10 Body text
+t 10 35 Bold .b
+t 10 60 Muted .m
+t 250 85 Right .r
+t 130 105 Centred .c .b

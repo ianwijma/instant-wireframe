@@ -1,0 +1,4 @@
+s 200 140
+t 5 5 Bold green .b .green
+b 10 30 190 80 Dashed orange .d .orange
+chk 10 90 190 130 Gray label .gray .on

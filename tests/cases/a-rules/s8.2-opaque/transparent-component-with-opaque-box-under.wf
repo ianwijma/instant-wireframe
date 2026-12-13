@@ -1,0 +1,4 @@
+s 200 60
+t 20 20 Busy text
+b 10 10 190 50 .o
+in 10 10 190 50 Placeholder

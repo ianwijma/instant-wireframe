@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "h 5 5 Head .b": flag ".b" has no effect on h
+--- stdout
+<TMP>/out.svg

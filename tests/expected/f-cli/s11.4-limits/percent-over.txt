@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "prog 5 5 45 15 .p101": percent: you entered 101, using 100
+--- stdout
+<TMP>/out.svg

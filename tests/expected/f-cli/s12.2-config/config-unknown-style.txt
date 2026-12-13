@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: <TMP>/cfg/instant-wireframe/config.yaml: unknown style "nope", using clean (valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold)
+--- stdout
+<TMP>/out.svg

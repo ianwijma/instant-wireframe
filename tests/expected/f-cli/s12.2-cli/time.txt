@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+parse+svg <T>ms, raster <T>ms, 100x80
+--- stdout
+<TMP>/out.svg

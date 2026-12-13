@@ -1,0 +1,5 @@
+100x300
+h 10 8 Tall
+btn 10 50 90 86 Ok
+btn 10 96 90 132 Cancel .s
+list 10 150 90 290 A | B | C

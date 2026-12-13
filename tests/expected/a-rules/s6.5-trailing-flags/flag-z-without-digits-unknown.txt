@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "t 5 5 Hi .z": unknown flag ".z" on t, kept as label text (write \.z to make it plain text)
+--- stdout
+<TMP>/out.svg

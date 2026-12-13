@@ -1,0 +1,10 @@
+# desktop 1440 x 900 with 20 px cells: g 72 45
+desktop
+g 72 45
+side 0 0 10 45 Home | *Reports | Admin
+h 12 2 Grid cells of 20 px
+b 12 6 40 20
+chart 13 7 39 19 .n6
+b 42 6 70 20 .o
+t 43 7 Side panel .b
+btn 43 17 69 19 Apply

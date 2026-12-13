@@ -1,0 +1,5 @@
+s 200 400
+status
+nav Title | Back | Edit
+tabs Home | *Search | Me
+toast Saved

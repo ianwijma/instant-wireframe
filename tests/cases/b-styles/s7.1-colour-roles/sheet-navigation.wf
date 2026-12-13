@@ -1,0 +1,6 @@
+s 460 440
+side 0 0 140 440 Home | *Reports | Admin | Billing
+status 150 0 450 44
+nav 150 44 450 96 Inbox | Back | Edit
+list 160 100 440 360 Ana | *Ben | Cleo | Dee | Eli
+tabs 150 368 450 440 Mail | *Chat | Me

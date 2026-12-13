@@ -1,0 +1,18 @@
+s 640 420
+# the screen sits in x 20..340; markers and notes live in the right gutter x 350..620
+b 20 20 340 400 .r0
+nav 20 20 340 72 Sign up | Back
+in 36 96 324 140 Email
+# error state: red dashed outline around the field, red note below, red badge at the right
+b 32 92 328 144 .d .red
+badge 296 108 316 128 ! .red
+n 36 148 Enter a valid email address .12 .red
+in 36 180 324 224 Password
+btn 36 252 324 296 Create account
+# markers: numbered discs in the gutter, an arrow from each to the element edge
+av 356 107 380 131 1
+a 356 119 328 119 .n
+av 356 253 380 277 2
+a 356 265 324 265 .n
+n 392 113 1. Error state: field and message .12
+n 392 259 2. Disabled until the form is valid .12

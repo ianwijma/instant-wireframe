@@ -1,0 +1,19 @@
+# Email inbox on a tablet: folders, message list, reading pane
+tablet
+side 0 0 200 1180 Inbox | *Starred | Sent | Drafts | Spam | Trash
+btn 16 880 184 924 Compose
+list 200 0 520 512 Quarterly planning | Lunch on Friday? | Your invoice | Weekend trip | Design review | Welcome aboard | Security alert | Team photos
+badge 470 23 496 41 2
+# reading pane
+h 560 24 Quarterly planning
+av 560 80 604 124 PM
+t 620 86 Priya Menon .b
+t 620 108 to me, 9:41 .12 .m
+l 560 150 800 150
+p 560 170 800 330
+p 560 346 800 430
+chip 560 450 650 480 Reply .f
+chip 660 450 760 480 Forward
+btn 560 520 720 564 Send reply
+ico 760 520 804 564
+chk 560 590 800 620 Mark as important .on

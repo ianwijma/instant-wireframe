@@ -1,0 +1,13 @@
+# status + nav + kbd: safe y range 96 to 584; tabs are left out while the keyboard is open
+phone
+status
+nav New message | Cancel | Send
+kbd
+b 0 96 390 584 .d
+in 16 112 374 156 To
+in 16 168 374 212 Subject
+p 16 228 374 360
+search 16 380 374 420 Find a contact
+chip 16 440 96 472 Work
+chip 106 440 186 472 Friends .f
+btn 16 500 374 544 Attach file .s

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "badge 10 10 40 28 3 .f": flag ".f" has no effect on badge
+--- stdout
+<TMP>/out.svg

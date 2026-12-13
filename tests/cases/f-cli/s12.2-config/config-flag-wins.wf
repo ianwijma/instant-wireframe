@@ -1,0 +1,4 @@
+s 160 90
+style blueprint
+b 10 10 150 80 .r8
+btn 20 20 140 50 Hello

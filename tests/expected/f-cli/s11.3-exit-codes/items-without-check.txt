@@ -1,0 +1,4 @@
+exit: 1
+--- stderr
+wf: --json and --items need --check
+--- stdout

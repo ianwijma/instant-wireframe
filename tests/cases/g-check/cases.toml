@@ -1,0 +1,175 @@
+# Layer G: `--check` (human and JSON reports, --items, exit codes 0 / 3 / 4).
+# No image is compared: svg = false, text = true (stdout + stderr + exit code).
+# MAX_FINDINGS / MAX_PAIRS inputs are generated: see cases.gen.toml.
+
+["s9-btn/overlap"]
+svg = false
+text = true
+exit = 4
+args = ["--check", "--items"]
+
+["s9-btn/clean-json"]
+svg = false
+text = true
+args = ["--check", "--json"]
+
+# ---- every finding kind ----
+
+["s12.2-check-kinds/overlap-two-boxes"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/overlap-not-reported"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/outside-partly"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/outside-fully"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/outside-lines-and-text"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/text-overflow-label"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/text-overflow-parts"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/text-overflow-point"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/hidden-by-bar"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/hidden-card-holds-bar"]
+svg = false
+text = true
+args = ["--check"]
+
+# ---- reports and exit codes ----
+
+["s12.2-check-reports/clean-human"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-reports/empty-file"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-reports/warnings-only"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
+["s12.2-check-reports/findings-and-warnings"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-reports/items-layers-overlays"]
+svg = false
+text = true
+args = ["--check", "--items"]
+
+["s12.2-check-reports/json-all-kinds"]
+svg = false
+text = true
+exit = 4
+args = ["--check", "--json"]
+
+["s12.2-check-reports/json-wins-over-items"]
+svg = false
+text = true
+exit = 4
+args = ["--check", "--json", "--items"]
+
+# ---- options with --check ----
+
+["s12.2-check-options/style-first-valid"]
+svg = false
+text = true
+args = ["--check", "--json", "-s", "sketch,dark"]
+
+["s12.2-check-options/style-unknown-in-list"]
+svg = false
+text = true
+exit = 3
+args = ["--check", "--json", "-s", "bogus,dark"]
+
+["s12.2-check-options/style-all-uses-file-style"]
+svg = false
+text = true
+args = ["--check", "--json", "-s", "all"]
+
+["s12.2-check-options/style-statement"]
+svg = false
+text = true
+style_flag = false
+args = ["--check", "--json"]
+
+["s12.2-check-options/config-default"]
+svg = false
+text = true
+style_flag = false
+config = "style: bold\n"
+args = ["--check", "--json"]
+
+["s12.2-check-options/config-ignored-with-no-config"]
+svg = false
+text = true
+style_flag = false
+config = "style: bold\n"
+args = ["--check", "--json", "--no-config"]
+
+["s12.2-check-options/with-o-writes-image"]
+svg = false
+text = true
+exit = 4
+args = ["--check", "-o", "{tmp}/c.svg"]
+
+# the image goes to stdout, so the report moves to stderr (only the summary line is stored)
+["s12.2-check-options/with-o-stdout"]
+svg = false
+png = true
+text = true
+exit = 4
+out_file = "-"
+text_filter = "check:"
+args = ["--check"]
+
+["s12.2-check-options/option-warnings"]
+svg = false
+text = true
+exit = 3
+args = ["--check", "--seed", "nan"]

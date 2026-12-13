@@ -1,0 +1,15 @@
+# Onboarding: a home page, blurred and dimmed, with a welcome dialog on top
+phone
+status
+nav Home | | Skip
+h 16 112 Good morning
+t 16 148 Here is what is new today .m
+card 16 180 186 330 Trip
+card 204 180 374 330 Food
+list 16 350 374 560 Plan | Photos | Friends | Places
+prog 16 580 374 590 .p35
+tabs Home | *Explore | Saved | Me
+# everything above is blurred and dimmed, the dialog comes last
+blur 5
+dim 50
+modal Welcome! | Take a quick tour of the app. | Later | *Start tour

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "prog 10 10 190 30 .70": ".70" is a text size; use .p70
+--- stdout
+<TMP>/out.svg

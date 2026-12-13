@@ -1,0 +1,4 @@
+s 260 120
+tog 10 10 250 40 Off
+tog 10 45 250 75 On .on
+tog 10 80 250 110 *Star on

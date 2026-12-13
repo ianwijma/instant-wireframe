@@ -69,6 +69,7 @@ fn main() {
     let mut scale = 1.0;
     let mut scale_text = "1".to_string();
     let mut seed: Option<f64> = None;
+    let mut seed_text = String::new();
     let mut file: Option<String> = None;
     let mut time = false;
     let mut no_config = false;
@@ -97,7 +98,10 @@ fn main() {
                 scale_text = value(&args, &mut i, "-x");
                 scale = number(&scale_text, "-x");
             }
-            "--seed" => seed = Some(number(&value(&args, &mut i, "--seed"), "--seed")),
+            "--seed" => {
+                seed_text = value(&args, &mut i, "--seed");
+                seed = Some(number(&seed_text, "--seed"));
+            }
             "--time" => time = true,
             "--no-config" => no_config = true,
             k => {
@@ -134,7 +138,7 @@ fn main() {
     // a seed that is not a finite number is dropped (the default seed is used)
     let seed = match seed {
         Some(s) if !s.is_finite() => {
-            wf_core::limits::warn(&mut opt_warnings, &at, format!("--seed: you entered {}, using default", wf_core::limits::fmt_num(s)));
+            wf_core::limits::warn(&mut opt_warnings, &at, format!("--seed: you entered {}, using default", wf_core::limits::shorten(&seed_text)));
             None
         }
         s => s,

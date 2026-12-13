@@ -1,0 +1,2 @@
+s 200 60
+t 5 5 say \"hi\" now; t 5 30 after

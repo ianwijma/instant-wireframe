@@ -1,0 +1,6 @@
+s 300 200
+video 5 5 95 95 .red
+video 105 5 195 95 .green .f
+video 205 5 295 95 .blue
+video 5 105 95 195 .orange .o
+video 105 105 195 195 .gray .d

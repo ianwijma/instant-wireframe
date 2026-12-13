@@ -1,0 +1,5 @@
+s 200 100
+z 1
+b 20 20 120 80 Painted last .f
+z 0
+b 80 10 190 70 Painted first

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: styles: you entered 101, using 100
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,10 @@
+phone
+status
+nav Settings | Back
+b 10 10 200 80 Card
+btn 100 60 300 100 Save
+t 380 300 Runs far past the right edge
+btn 10 400 60 440 A very long button label here
+b 350 800 500 900 Partly out
+tabs Home | *Search | Me
+foo 1

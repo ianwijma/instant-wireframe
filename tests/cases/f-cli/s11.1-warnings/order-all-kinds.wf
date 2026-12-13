@@ -1,0 +1,6 @@
+phone
+t "open
+btn Go
+dim 150
+tabs Home | *Me
+t 20 20 Fine

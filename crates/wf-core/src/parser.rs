@@ -29,7 +29,11 @@ pub const COLORS: &[&str] = &["red", "green", "blue", "orange", "gray"];
 const NAMED: &[&str] = &["b", "c", "r", "m", "f", "o", "d", "s", "n", "on"];
 const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet"];
 
-const ALIAS: &[(&str, &str)] = &[
+/// Commands that draw nothing themselves: `(name, how many leading numbers)`.
+/// The parser recognises these (and `BOX`, `POINT`) from this table.
+pub const CONTROL: &[(&str, usize)] = &[("g", 2), ("s", 2), ("dim", 1), ("blur", 1), ("z", 1), ("style", 0)];
+
+pub const ALIAS: &[(&str, &str)] = &[
     ("box", "b"),
     ("img", "i"),
     ("text", "t"),
@@ -299,6 +303,42 @@ fn named_applies(op: &str, f: &str) -> bool {
     }
 }
 
+/// Every command name the parser recognises, with its aliases (box, point and
+/// control commands). For the test suite's coverage check.
+#[doc(hidden)]
+pub fn commands() -> Vec<(&'static str, Vec<&'static str>)> {
+    BOX.iter()
+        .chain(POINT)
+        .copied()
+        .chain(CONTROL.iter().map(|(n, _)| *n))
+        .map(|n| (n, ALIAS.iter().filter(|(_, to)| *to == n).map(|(from, _)| *from).collect()))
+        .collect()
+}
+
+/// The flags a command honours, written as in source: `.b`, `.red`, and the
+/// typed amounts `.N` `.zN` `.rN` `.pN` `.nN`. For the test suite's coverage check.
+#[doc(hidden)]
+pub fn flags_for(op: &str) -> Vec<String> {
+    if !BOX.contains(&op) && !POINT.contains(&op) && op != "dim" && op != "blur" {
+        return Vec::new();
+    }
+    let mut v: Vec<String> = NAMED.iter().chain(COLORS).filter(|f| named_applies(op, f)).map(|f| format!(".{}", f)).collect();
+    v.push(".zN".to_string());
+    if RADIUS_OPS.contains(&op) {
+        v.push(".rN".to_string());
+    }
+    if matches!(op, "slider" | "prog") {
+        v.push(".pN".to_string());
+    }
+    if matches!(op, "list" | "table" | "chart") {
+        v.push(".nN".to_string());
+    }
+    if takes_size(op) {
+        v.push(".N".to_string());
+    }
+    v
+}
+
 /// Which of the typed amounts a command takes: `.N` text size.
 fn takes_size(op: &str) -> bool {
     POINT.contains(&op)
@@ -436,10 +476,10 @@ pub(crate) fn parse_capped(src: &str, max_src: usize, max_stmts: usize) -> Doc {
         let is_point = POINT.contains(&op.as_str());
         let want = if is_box {
             4
-        } else if is_point || op == "g" || op == "s" {
+        } else if is_point {
             2
-        } else if op == "dim" || op == "blur" || op == "z" {
-            1
+        } else if let Some(&(_, n)) = CONTROL.iter().find(|(c, _)| *c == op) {
+            n
         } else {
             0
         };
