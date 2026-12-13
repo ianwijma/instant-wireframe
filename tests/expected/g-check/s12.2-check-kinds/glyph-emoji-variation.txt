@@ -1,0 +1,5 @@
+exit: 3
+--- stderr
+--- stdout
+line 3 warning: no glyph for "❤" (U+2764) in font "Liberation Sans"; it is not drawn
+check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 1 warnings, 1 items, width: glyphs

@@ -42,6 +42,17 @@ svg = false
 text = true
 args = ["--check"]
 
+["s12.2-check-kinds/glyph-invisible-format"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-emoji-variation"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
 ["s12.2-check-kinds/glyph-blocks-skipped"]
 svg = false
 text = true

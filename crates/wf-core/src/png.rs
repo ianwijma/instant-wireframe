@@ -40,6 +40,13 @@ pub fn embedded_fonts() -> Vec<&'static str> {
     v
 }
 
+/// Characters the shaper never draws, so a missing glyph is not a problem: variation
+/// selectors, zero-width and bidi format characters, invisible operators, BOM, soft hyphen.
+fn never_drawn(c: char) -> bool {
+    matches!(c as u32,
+        0x00AD | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2064 | 0xFE00..=0xFE0F | 0xFEFF | 0xE0100..=0xE01EF)
+}
+
 /// The fonts the rasteriser may use.
 #[derive(Clone)]
 pub struct FontSet {
@@ -120,7 +127,8 @@ impl FontSet {
     /// The distinct characters of `text` (in order) that the rasteriser could not draw in
     /// `family` (a CSS font-family list): neither the face it picks (with the bold weight when
     /// `bold`) nor any other face in the set has a glyph. Whitespace and control characters are
-    /// never reported.
+    /// never reported, nor are characters the shaper never draws (variation selectors,
+    /// zero-width and format characters, soft hyphen). Combining marks are checked.
     pub fn missing_glyphs(&self, text: &str, family: &str, bold: bool) -> Vec<char> {
         use skrifa::{FontRef, MetadataProvider};
         let primary = self.resolve_face(family, bold);
@@ -131,7 +139,7 @@ impl FontSet {
         };
         let mut out: Vec<char> = Vec::new();
         for c in text.chars() {
-            if c.is_whitespace() || c.is_control() || out.contains(&c) {
+            if c.is_whitespace() || c.is_control() || never_drawn(c) || out.contains(&c) {
                 continue;
             }
             if primary.map(|id| has(id, c)).unwrap_or(false) || self.db.faces().any(|f| has(f.id, c)) {
