@@ -1,6 +1,8 @@
 # menu and tip are overlays: drawn over content they give no overlap or hidden finding
+# (each one partly covers an ordinary item without being inside it)
 s 300 300
 b 10 10 290 290 Page
 btn 20 20 140 60 Open
-menu 20 64 160 164 Profile | Settings | - | Sign out
-tip 170 20 290 60 Tap to open
+menu 20 50 160 150 Profile | Settings | - | Sign out
+btn 200 20 280 60 Help
+tip 180 40 290 80 Tap to open
