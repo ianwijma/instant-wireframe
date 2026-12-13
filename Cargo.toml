@@ -2,6 +2,9 @@
 resolver = "2"
 members = ["crates/wf-core", "crates/wf-cli", "crates/wf-wasm"]
 
+[workspace.package]
+version = "0.1.0"
+
 [profile.release]
 strip = true
 

@@ -8,6 +8,31 @@ Created in [T3 Code](https://t3.codes).
 
 ![All styles](docs/img/styles-inbox.png)
 
+## Install
+
+Linux (x86_64, aarch64) and macOS (Intel, Apple silicon):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ianwijma/instant-wireframe/main/install.sh | bash
+```
+
+It downloads the latest release, checks it against `SHA256SUMS` and puts `wf` in `~/.local/bin`.
+
+| Flag | Variable | Effect |
+|---|---|---|
+| `--pre` | `WF_PRE=1` | also consider pre-releases |
+| `--version X.Y.Z` | `WF_VERSION` | install exactly this version |
+| `--dir PATH` | `WF_INSTALL_DIR` | install into `PATH` (default `~/.local/bin`) |
+| `--no-modify-path` | `WF_NO_MODIFY_PATH=1` | leave your shell startup file alone |
+
+By hand: take the files from the [latest release](https://github.com/ianwijma/instant-wireframe/releases/latest).
+
+| File | What |
+|---|---|
+| `wf-<version>-<target>.tar.gz` | the `wf` binary. Targets: `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin` |
+| `wf-browser-<version>.tar.gz` | browser bundle: both WASM builds, `wf-loader.js`, three fonts with licences. Unpack and serve it, `init({ base: '.' })` |
+| `SHA256SUMS` | check with `sha256sum -c SHA256SUMS --ignore-missing` |
+
 ## Build and install
 
 ```sh
@@ -123,6 +148,20 @@ Browser times are measured on localhost, so they leave out network time. The mod
 ![Time to first PNG, sketch](docs/charts/first-png-sketch.svg)
 
 ![Native CLI time](docs/charts/native-times.svg)
+
+## Releasing
+
+Actions, Release, Run workflow, on `main`. No changelog file, notes are generated on the release.
+
+| Input | Values |
+|---|---|
+| `version_bump` | `patch`, `minor`, `major` |
+| `release_type` | `prerelease` (`X.Y.Z-rc.N`), `release` |
+| `dry_run` | default on: builds and keeps the files, pushes nothing |
+
+It tests, commits the new version, tags `vX.Y.Z`, builds every target and the browser bundle, and creates the GitHub release with `SHA256SUMS`.
+Only the repository owner may run it; set the `RELEASE_ACTORS` repository variable to allow others.
+Local checks: `node --test scripts/release/*.test.mjs`, `node scripts/next-version.mjs minor release`.
 
 ## Refresh the docs
 
