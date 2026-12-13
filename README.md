@@ -197,6 +197,31 @@ preload({ png: true, fonts: ['sans'] });          // warm up while the page load
 addFont('sans', myArrayBuffer);                   // or provide bytes yourself
 ```
 
+## Playground
+
+Editor on the left, live output on the right, running the real WASM build (no JavaScript renderer). Source in `web/playground/`; no framework, no bundler, no CDN.
+
+```sh
+scripts/build-playground.sh                          # builds the WASM and assembles dist/playground/
+python3 -m http.server -d dist/playground 8080       # any static server; open http://localhost:8080
+```
+
+`dist/playground/` is a self-contained folder (git-ignored): it works from any static host and from a sub-path, but not from `file://` (browsers block WASM there). `--skip-wasm` reuses an earlier `scripts/build-web.sh`, `--out DIR` assembles elsewhere.
+
+Style chips with thumbnails and an all-styles sheet, 21 examples (an always-visible strip plus a gallery, every one clean in all 11 styles: `node scripts/check-playground-examples.mjs`), warnings with line numbers (click to jump), zoom and fit, download SVG or PNG (the PNG build and fonts load on first use), copy `.wf`, share link (source in the URL hash, compressed), a searchable quick reference, light and dark theme. It remembers the last source and style in `localStorage` when the browser allows it (not in a sandboxed frame). A startup failure is printed on the page instead of leaving it blank.
+
+**Live: https://ianwijma.github.io/instant-wireframe/** (GitHub Pages, branch `gh-pages`, path `/`).
+
+Redeploy (builds, then force-pushes the site as the one commit of the orphan branch `gh-pages`):
+
+```sh
+scripts/deploy-pages.sh                # or --skip-wasm / --dir <built folder>
+# one-time Pages setup:
+gh api -X POST repos/ianwijma/instant-wireframe/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'
+```
+
+Follow-up: a workflow that runs `scripts/build-playground.sh` and deploys on every push to `main` (needs the WASM toolchain in CI; not added here).
+
 ## Size and speed
 
 Charts are drawn by `wf` itself from the measured data (`scripts/charts.mjs`).
