@@ -1579,7 +1579,7 @@ Decision order for a statement:
 ### 12.2 CLI
 
 ```text
-wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [--check [--json] [--items]] [-h]
+wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--no-config] [--time] [--check [--json] [--items]] [-V] [-h]
 ```
 
 | Option | Behaviour |
@@ -1589,17 +1589,19 @@ wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [--che
 | `-o OUT` | name ends with exactly `.svg` (case-sensitive; `x.SVG` writes a PNG): SVG. Anything else, including `-`: PNG. `-` writes to stdout. Default `wf.png`. Prints the absolute output path to stdout, except for `-o -` |
 | `-x SCALE` | PNG pixel scale. Ignored for SVG. Clamped to 0.05 .. 16 with a warning (so 0 and negative values give 0.05). `nan` and `inf` warn and use 1. If the PNG would be over 64,000,000 pixels the scale is reduced to fit, with a warning |
 | `--seed N` | seed, see [12.3](#123-determinism-and-seed). `nan` and `inf` warn and use the default |
+| `--no-config` | ignore the config file (`config.yaml`); the default style is then the file's `style`, else `clean` |
 | `--time` | timings on stderr |
 | `--check` | report problems instead of writing an image, see [Check mode](#check-mode). Without `-o` no image is written; with `-o` it is written too |
 | `--json` | with `--check`: the report as one JSON object. Without `--check`: usage error, exit 1 |
 | `--items` | with `--check`: also one line per item before the summary. Without `--check`: usage error, exit 1 |
+| `-V`, `--version` | print the version, exit 0 |
 | `-h`, `--help` | help, exit 0 |
 
 An argument that is not a known option is text, even if it starts with `-`: `wf -q` is parsed as the statement `-q` (unknown command warning). `-x` and `--seed` accept what Rust parses as a float (`7`, `-1`, `0.5`, `1e3`, `nan`, `inf`); anything else exits 1. Exit codes: [11.3](#113-exit-codes).
 
 #### Check mode
 
-`wf --check` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first name of a list; for `all` the file's own), else the file's `style`, else `clean`. Text widths are measured with the embedded fonts (`width: glyphs`). Without fonts (the library without a rasteriser) they are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
+`wf --check` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first valid name of a list, unknown names are warnings; for `all` the file's own). Without `-s` it is the file's `style`, else the config default, else `clean`. `--no-config` skips the config file. Text widths are measured with the embedded fonts (`width: glyphs`). Without fonts (the library without a rasteriser) they are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
 
 Findings, in source order:
 

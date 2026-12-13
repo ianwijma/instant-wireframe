@@ -13,7 +13,7 @@ Created in [T3 Code](https://t3.codes).
 ```sh
 cargo build --release -p wf-cli      # target/release/wf
 cargo install --path crates/wf-cli   # or install it
-cargo test -p wf-core
+cargo test --workspace
 scripts/build-web.sh                 # browser build into web/pkg and web/fonts
 ```
 
@@ -38,6 +38,7 @@ wf -f screen.wf -s all -o styles.png
 | `--json` | with `--check`: the report as JSON |
 | `--items` | with `--check`: also list every item with its rectangle |
 | `--no-config` | ignore the [config file](#configuration) |
+| `-V` | print the version |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
@@ -96,7 +97,7 @@ Precedence, highest first:
 
 ## Input format
 
-One command per line or separated by `;`. `# ` (a hash and a space) starts a comment. Boxes take `x1 y1 x2 y2`, points take `x y`.
+One command per line or separated by `;`. `#` starts a comment at the start of a statement or when followed by a space or the end of the line; `#fff` and `Issue #42` are plain text. Boxes take `x1 y1 x2 y2`, points take `x y`.
 Trailing `.flags` tune a shape. A backslash makes `; # " | *` and `\` plain text (`Issue \#42 \; done`), and `\.jpg` keeps a flag-like word in a label. Examples are in `examples/`.
 The full language specification is in [docs/wf-language.md](docs/wf-language.md).
 
@@ -152,8 +153,7 @@ The browser PNG build offers three fonts. Nothing is embedded; each is fetched w
 
 The `spec` style draws its text in the plain font (`sans`) and its rulers and size labels in `mono`, so it needs both.
 In the browser, `drawn`, `notebook` and `whiteboard` PNGs use the hand-drawn font (the CLI keeps their own fonts).
-`all` or `a,b` needs the union plus `sans` for captions. Fonts already embedded in a build are not fetched.
-
+`all` or `a,b` needs the union plus `sans` for captions.
 ```js
 preload({ png: true, fonts: ['sans'] });          // warm up while the page loads
 addFont('sans', myArrayBuffer);                   // or provide bytes yourself

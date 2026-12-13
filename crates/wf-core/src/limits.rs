@@ -97,6 +97,7 @@ pub fn clamp_grid(v: f64, what: &str, entered: &str, at: &At, warns: &mut Vec<Wa
 
 /// Canvas size: each side `1..=8192`, area at most 16,777,216 (H is reduced).
 pub fn canvas(w: f64, h: f64, ew: &str, eh: &str, at: &At, warns: &mut Vec<Warning>) -> (f64, f64) {
+    let (w_in, h_in) = (w, h);
     let w = clamp(w, 1.0, MAX_SIDE, "canvas width", ew, at, warns);
     let mut h = clamp(h, 1.0, MAX_SIDE, "canvas height", eh, at, warns);
     if w * h > MAX_AREA {
@@ -104,7 +105,7 @@ pub fn canvas(w: f64, h: f64, ew: &str, eh: &str, at: &At, warns: &mut Vec<Warni
         warn(
             warns,
             at,
-            format!("canvas area: you entered {}x{}, using {}x{}", shorten(&fmt_num(w)), shorten(&fmt_num(h)), fmt_num(w), fmt_num(h2)),
+            format!("canvas area: you entered {}x{}, using {}x{}", shorten(&fmt_num(w_in)), shorten(&fmt_num(h_in)), fmt_num(w), fmt_num(h2)),
         );
         h = h2;
     }

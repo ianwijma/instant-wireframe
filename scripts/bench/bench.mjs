@@ -20,7 +20,6 @@ if (!CHROME) throw new Error("Set CHROME_PATH to a headless chromium binary");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const WEB = path.join(ROOT, "web");
-const EXTRA = path.join(ROOT, "target/bench-builds");
 const RUNS = Number(process.env.REPEATS || 9);
 const NATIVE_RUNS = Math.max(RUNS, 15);
 const RTT = 50; // ms per request (modelled)
@@ -73,7 +72,6 @@ function resolveFile(url) {
   const p = decodeURIComponent(url.split("?")[0]);
   if (p === "/page.html") return path.join(ROOT, "scripts/bench/page.html");
   if (p === "/inbox.wf") return path.join(ROOT, "examples/inbox.wf");
-  if (p.startsWith("/extra/")) return path.join(EXTRA, p.slice(7));
   const f = path.join(WEB, p);
   return f.startsWith(WEB) ? f : null;
 }
@@ -131,8 +129,6 @@ async function browserBench(port, browser, env) {
   const buildSize = (dir) => ({ js: brSize(path.join(dir, "wf_wasm.js")), wasm: brSize(path.join(dir, "wf_wasm_bg.wasm")) });
   sz.svg = buildSize(path.join(WEB, "pkg/svg"));
   sz.png = buildSize(path.join(WEB, "pkg/png"));
-  sz.embSans = buildSize(path.join(EXTRA, "sans"));
-  sz.embPatrick = buildSize(path.join(EXTRA, "patrick-hand"));
   sz.fonts = {};
   for (const [n, fs_] of Object.entries(fontFiles)) sz.fonts[n] = fs_.map((f) => brSize(path.join(WEB, "fonts", f)));
   env.brotliBytes = sz;
@@ -153,14 +149,14 @@ async function browserBench(port, browser, env) {
     add("browser-render", `first png render (${s})`, med(col(b.cold, k + "First")), "measured", { ...bn, notes: note + "; fonts registered before" });
     add("browser-render", `steady png render (${s})`, med(col(b.cold, k + "Steady")), "measured", { ...bn, notes: note });
   }
-  const regNames = { sans: "sans (Liberation Sans R+B, 2 files)", mono: "mono", "patrick-hand": "patrick-hand", "indie-flower": "indie-flower", kalam: "kalam", "permanent-marker": "permanent-marker" };
+  const regNames = { sans: "sans (Liberation Sans R+B, 2 files)", mono: "mono", "patrick-hand": "patrick-hand" };
   for (const [n, label] of Object.entries(regNames)) {
     add("font-register", `register ${label}`, med(b.cold.map((r) => r.reg[n])), "measured", { ...bn, notes: "bytes already in memory; register_font into the png build" });
   }
   const local = { svgInit: med(col(b.cold, "svgInit")) };
 
   // strategies
-  const modes = ["embedded", "ondemand", "preload", "provided"];
+  const modes = ["ondemand", "preload", "provided"];
   const meas = {};
   for (const style of ["clean", "sketch"]) {
     for (const mode of modes) {
@@ -168,7 +164,6 @@ async function browserBench(port, browser, env) {
       const r = await runScenario(browser, U(`s=strategy&mode=${mode}&style=${style}`), RUNS);
       meas[`${mode}/${style}`] = { callCold: med(col(r.cold, "fromCall")), navCold: med(col(r.cold, "fromNav")) };
       const notes = {
-        embedded: "png build with the font compiled in (extra build)",
         ondemand: "png wasm and fonts fetched at first renderPng",
         preload: "preload({png, fonts}) at page start, parallel with the svg build",
         provided: "font bytes already in a JS ArrayBuffer; their fetch time is excluded",
@@ -187,19 +182,15 @@ async function browserBench(port, browser, env) {
       const fonts = style === "clean" ? sz.fonts.sans : sz.fonts["patrick-hand"];
       const F = Math.max(...fonts.map((f) => net(f, mbit)));
       const S = net(sz.svg.js, mbit) + net(sz.svg.wasm, mbit);
-      const emb = style === "clean" ? sz.embSans : sz.embPatrick;
       const P = net(sz.png.js, mbit) + net(sz.png.wasm, mbit);
-      const Pe = net(emb.js, mbit) + net(emb.wasm, mbit);
       const comp = (m) => meas[`${m}/${style}`].callCold;
       const sl = local.svgInit;
       const call = {
-        embedded: Pe + comp("embedded"),
         ondemand: Math.max(P, F) + comp("ondemand"),
         provided: P + comp("provided"),
         preload: Math.max(0, Math.max(P, F) - (S + sl)) + comp("ondemand"),
       };
       const nav = {
-        embedded: S + sl + call.embedded,
         ondemand: S + sl + call.ondemand,
         provided: S + sl + call.provided,
         preload: Math.max(S, P, F) + sl + comp("ondemand"),

@@ -1,4 +1,4 @@
-//! Style table. Port of `BASE` and `STYLES` from explore/wf.js.
+//! Style table: the shared base values and the built-in styles.
 
 pub const SANS: &str = "Inter, 'Liberation Sans', Arial, sans-serif";
 pub const MONO: &str = "'Share Tech Mono', 'DejaVu Sans Mono', monospace";
@@ -252,7 +252,7 @@ fn clean() -> Style {
     BASE
 }
 
-/// Compiled styles in the order of the JS prototype.
+/// Compiled styles in their documented order.
 const STYLES: &[(&str, fn() -> Style)] = &[
     #[cfg(feature = "style-clean")]
     ("clean", clean),

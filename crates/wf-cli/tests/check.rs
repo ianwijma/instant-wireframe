@@ -7,8 +7,20 @@ fn dir(name: &str) -> PathBuf {
     d
 }
 
+/// Runs `wf --no-config`, so a config file on the machine cannot change the result.
 fn wf(cwd: &PathBuf, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_wf")).args(args).current_dir(cwd).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_wf")).arg("--no-config").args(args).current_dir(cwd).output().unwrap()
+}
+
+/// Runs `wf` with XDG_CONFIG_HOME pointing at `cfg_home`, which holds `instant-wireframe/config.yaml`.
+fn wf_with_config(cwd: &PathBuf, cfg_home: &PathBuf, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_wf"))
+        .env("XDG_CONFIG_HOME", cfg_home)
+        .env_remove("APPDATA")
+        .args(args)
+        .current_dir(cwd)
+        .output()
+        .unwrap()
 }
 
 fn code(o: &Output) -> i32 {
@@ -96,6 +108,34 @@ fn json_output_has_the_documented_keys() {
     ] {
         assert!(s.contains(key), "missing {} in {}", key, s);
     }
+}
+
+#[test]
+fn check_uses_the_config_style_unless_no_config() {
+    let d = dir("cfgstyle");
+    let home = d.join("xdg");
+    std::fs::create_dir_all(home.join("instant-wireframe")).unwrap();
+    std::fs::write(home.join("instant-wireframe/config.yaml"), "style: sketch\n").unwrap();
+    let src = "btn 10 10 60 40 Save";
+    let with = out(&wf_with_config(&d, &home, &["--check", "--json", src]));
+    assert!(with.contains("\"style\":\"sketch\""), "{}", with);
+    let without = out(&wf_with_config(&d, &home, &["--no-config", "--check", "--json", src]));
+    assert!(without.contains("\"style\":\"clean\""), "{}", without);
+}
+
+#[test]
+fn check_style_list_skips_unknown_names_with_a_warning() {
+    let d = dir("stylelist");
+    let src = "phone; btn 16 700 374 748 Go";
+    let o = wf(&d, &["--check", "--json", "-s", "sketch,foo", "-o", "l1.png", src]);
+    assert_eq!(code(&o), 3);
+    let s = out(&o);
+    assert!(s.contains("unknown style \\\"foo\\\""), "{}", s);
+    assert!(s.contains("\"style\":\"sketch\""), "{}", s);
+    let o = wf(&d, &["--check", "--json", "-s", "foo,sketch", "-o", "l2.png", src]);
+    let s = out(&o);
+    assert!(s.contains("unknown style \\\"foo\\\""), "{}", s);
+    assert!(s.contains("\"style\":\"sketch\""), "{}", s);
 }
 
 #[test]

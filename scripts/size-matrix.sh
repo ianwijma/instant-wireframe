@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # WASM size matrix. Re-runnable. Writes docs/size-matrix.json (builds) and
-# docs/size-matrix-extras.json (fonts, scenarios, native CLI, wf.js, versions).
+# docs/size-matrix-extras.json (fonts, scenarios, native CLI, versions).
 # docs/size-matrix.md is written by hand from those numbers.
 #
 # Env: SCRATCH=<dir> (default target/size-matrix), SKIP_BUILDS=1 reuses $SCRATCH/builds.ndjson.
@@ -26,8 +26,8 @@ process.stdout.write(String(z.brotliCompressSync(b,{params:{[z.constants.BROTLI_
 sizes3() { echo "$(rawsize "$1") $(gzsize "$1") $(brsize "$1")"; }
 
 # ---- tools in scratch (no repo files touched) ---------------------------------
-if [ ! -x "$S/tools/node_modules/.bin/esbuild" ] || [ ! -x "$S/tools/node_modules/.bin/ttf2woff2" ]; then
-  (cd "$S/tools" && { [ -f package.json ] || npm init -y >/dev/null; } && npm i ttf2woff2 esbuild >"$S/tools/npm.log" 2>&1)
+if [ ! -x "$S/tools/node_modules/.bin/ttf2woff2" ]; then
+  (cd "$S/tools" && { [ -f package.json ] || npm init -y >/dev/null; } && npm i ttf2woff2 >"$S/tools/npm.log" 2>&1)
 fi
 command -v twiggy >/dev/null || cargo install twiggy >"$S/twiggy-install.log" 2>&1
 
@@ -102,12 +102,6 @@ cargo build --release -p wf-cli >"$S/cargo-native.log" 2>&1
 read -r r g b <<<"$(sizes3 target/release/wf)"
 add "{\"kind\":\"native\",\"raw\":$r,\"gz\":$g,\"br\":$b}"
 
-# JS reference
-"$S/tools/node_modules/.bin/esbuild" explore/wf.js --minify --outfile="$S/wf.min.js" >"$S/esbuild.log" 2>&1
-read -r r g b <<<"$(sizes3 explore/wf.js)"
-read -r mr mg mb <<<"$(sizes3 "$S/wf.min.js")"
-add "{\"kind\":\"wfjs\",\"src_raw\":$r,\"src_gz\":$g,\"src_br\":$b,\"min_raw\":$mr,\"min_gz\":$mg,\"min_br\":$mb}"
-
 # twiggy on png + all-styles + no fonts (names kept, separate target dir)
 CARGO_TARGET_DIR="$S/twiggy-target" CARGO_PROFILE_WASM_STRIP=none \
   cargo build --target wasm32-unknown-unknown --profile wasm -p wf-wasm --no-default-features --features png,all-styles >"$S/cargo-twiggy.log" 2>&1
@@ -129,7 +123,7 @@ ver() { "$@" 2>&1 | head -1; }
 rv=$(grep -A1 'name = "resvg"' Cargo.lock | tail -1 | cut -d'"' -f2)
 tv=$(grep -A1 'name = "tiny-skia"' Cargo.lock | tail -1 | cut -d'"' -f2)
 j() { node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' -- "$1"; }
-add "{\"kind\":\"versions\",\"rustc\":$(j "$(ver rustc -V)"),\"cargo\":$(j "$(ver cargo -V)"),\"wasm_bindgen\":$(j "$(ver wasm-bindgen -V)"),\"wasm_opt\":$(j "$(ver wasm-opt --version)"),\"twiggy\":$(j "$(ver twiggy --version)"),\"node\":$(j "$(ver node -v)"),\"esbuild\":$(j "$("$S/tools/node_modules/.bin/esbuild" --version)"),\"ttf2woff2\":$(j "$(node -p 'require(process.argv[1]).version' "$S/tools/node_modules/ttf2woff2/package.json")"),\"gzip\":$(j "$(ver gzip --version)"),\"resvg\":\"$rv\",\"tiny_skia\":\"$tv\",\"cargo_profile_wasm\":\"inherits release; opt-level=z lto=true codegen-units=1 panic=abort strip=true\",\"wasm_opt_flags\":$(j "${OPT_FLAGS[*]}"),\"wasm_bindgen_flags\":\"--target web --no-typescript\",\"brotli\":\"node zlib.brotliCompressSync quality 11, default lgwin\",\"gzip_flags\":\"-9\"}"
+add "{\"kind\":\"versions\",\"rustc\":$(j "$(ver rustc -V)"),\"cargo\":$(j "$(ver cargo -V)"),\"wasm_bindgen\":$(j "$(ver wasm-bindgen -V)"),\"wasm_opt\":$(j "$(ver wasm-opt --version)"),\"twiggy\":$(j "$(ver twiggy --version)"),\"node\":$(j "$(ver node -v)"),\"ttf2woff2\":$(j "$(node -p 'require(process.argv[1]).version' "$S/tools/node_modules/ttf2woff2/package.json")"),\"gzip\":$(j "$(ver gzip --version)"),\"resvg\":\"$rv\",\"tiny_skia\":\"$tv\",\"cargo_profile_wasm\":\"inherits release; opt-level=z lto=true codegen-units=1 panic=abort strip=true\",\"wasm_opt_flags\":$(j "${OPT_FLAGS[*]}"),\"wasm_bindgen_flags\":\"--target web --no-typescript\",\"brotli\":\"node zlib.brotliCompressSync quality 11, default lgwin\",\"gzip_flags\":\"-9\"}"
 
 # scenarios + merge
 node -e '
@@ -153,7 +147,7 @@ S("png-clean-fetch-sans","PNG, clean, no embedded fonts, fetch Liberation Sans R
 S("svg-all-then-png-lazy","SVG all styles first; on first PNG fetch PNG wasm (all styles, no fonts)+3 fonts (total after first PNG)",[b("svg","all","none"),b("svg+png","all","none")],F("LiberationSans-Regular","LiberationSans-Bold","PatrickHand-Regular","ShareTechMono-Regular"));
 fs.writeFileSync(process.argv[3],JSON.stringify({generated:new Date().toISOString().slice(0,10),
  versions:ex.find(x=>x.kind==="versions"),fonts:ex.filter(x=>x.kind==="font"),woff2_probe:ex.find(x=>x.kind==="woff2_probe"),
- native:ex.find(x=>x.kind==="native"),wfjs:ex.find(x=>x.kind==="wfjs"),scenarios:sc},null,1)+"\n");
+ native:ex.find(x=>x.kind==="native"),scenarios:sc},null,1)+"\n");
 ' "$ROOT/docs/size-matrix.json" "$X" "$ROOT/docs/size-matrix-extras.json"
 
 echo "done: docs/size-matrix.json docs/size-matrix-extras.json (twiggy: $S/twiggy-top.txt)"

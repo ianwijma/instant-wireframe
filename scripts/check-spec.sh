@@ -50,7 +50,7 @@ for f in "$TMP"/*.wf; do
   id=$(basename "$base")
   line=$(cat "$base.line")
   count=$((count + 1))
-  "$WF" -f "$f" -o "$base.svg" >/dev/null 2>"$base.err"
+  "$WF" --no-config -f "$f" -o "$base.svg" >/dev/null 2>"$base.err"
   code=$?
   if [ $code -ne 0 ]; then
     echo "FAIL block $id (line $line of $DOC): exit code $code"
@@ -67,7 +67,7 @@ for f in "$TMP"/*.wf; do
     fail=1
   fi
   # The PNG path must work too (it fails on invalid SVG that the SVG path accepts).
-  if ! "$WF" -f "$f" -o "$base.png" >/dev/null 2>"$base.png.err"; then
+  if ! "$WF" --no-config -f "$f" -o "$base.png" >/dev/null 2>"$base.png.err"; then
     echo "FAIL block $id (line $line of $DOC): PNG output failed"
     cat "$base.png.err"
     fail=1

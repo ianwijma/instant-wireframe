@@ -7,6 +7,8 @@ use crate::render::{parts_of, render_doc, unescape, Opts};
 
 /// Most findings listed; the rest are counted in one warning.
 pub const MAX_FINDINGS: usize = 2000;
+/// Most overlapping pairs looked at before the scan stops (with a warning).
+pub const MAX_PAIRS: usize = 4 * MAX_FINDINGS;
 
 const EPS: f64 = 1e-6;
 /// Text may be this much wider than its space before it is reported (px).
@@ -241,6 +243,7 @@ pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
         .collect();
     boxes.sort_by(|a, b| a.1.rect[0].partial_cmp(&b.1.rect[0]).unwrap_or(std::cmp::Ordering::Equal));
     let mut pairs = 0usize;
+    let mut pairs_capped = false;
     'outer: for i in 0..boxes.len() {
         for j in (i + 1)..boxes.len() {
             let ((pa, a), (pb, b)) = (boxes[i], boxes[j]);
@@ -254,7 +257,11 @@ pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
                 continue;
             }
             pairs += 1;
-            if findings.len() > MAX_FINDINGS || pairs > 4 * MAX_FINDINGS {
+            if findings.len() > MAX_FINDINGS {
+                break 'outer;
+            }
+            if pairs > MAX_PAIRS {
+                pairs_capped = true;
                 break 'outer;
             }
             let ((_, early), (_, late)) = if pa < pb { ((pa, a), (pb, b)) } else { ((pb, b), (pa, a)) };
@@ -323,6 +330,10 @@ pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
         let total = findings.len();
         findings.truncate(MAX_FINDINGS);
         warnings.push(Warning::new(0, "", format!("check: {}+ findings, only the first {} are listed", total.min(MAX_FINDINGS + 1), MAX_FINDINGS)));
+    }
+
+    if pairs_capped {
+        warnings.push(Warning::new(0, "", format!("check: overlap scan stopped after {} pairs; later overlaps are not listed", MAX_PAIRS)));
     }
 
     let items: Vec<ReportItem> = live

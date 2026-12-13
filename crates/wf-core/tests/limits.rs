@@ -41,6 +41,10 @@ fn canvas_area() {
     assert!(d.warnings[0].msg.starts_with("canvas area: "));
     let d = parse("s 4097 4097");
     assert!(d.w * d.h <= 16_777_216.0);
+    // the warning names the original values, not the clamped sides
+    let d = parse("s 9000 9000");
+    let area = d.warnings.iter().find(|w| w.msg.starts_with("canvas area: ")).expect("area warning");
+    assert_eq!(area.msg, "canvas area: you entered 9000x9000, using 8192x2048");
 }
 
 #[test]

@@ -24,6 +24,22 @@ fn overlap_is_reported_at_the_later_statement() {
 }
 
 #[test]
+fn overlap_scan_cap_is_reported_as_a_warning() {
+    // nested boxes: every pair intersects but none is a finding, so only the pair cap stops the scan
+    let n = 140; // n*(n-1)/2 = 9730 pairs, over MAX_PAIRS
+    let src: String = (0..n).map(|i| format!("b {} {} {} {}; ", i, i, 380 - i, 380 - i)).collect();
+    let r = run(&src);
+    none(&r);
+    let msg = format!("check: overlap scan stopped after {} pairs; later overlaps are not listed", wf_core::MAX_PAIRS);
+    assert!(r.warnings.iter().any(|w| w.msg == msg), "{:?}", r.warnings);
+    assert!(r.human().contains(&msg));
+    assert!(r.json().contains("overlap scan stopped"));
+    assert_eq!(r.exit_code(), 3);
+    // a small document has no such warning
+    assert!(run("b 0 0 200 200; b 10 10 50 50").warnings.is_empty());
+}
+
+#[test]
 fn containment_and_touching_edges_are_not_overlaps() {
     none(&run("b 0 0 200 200; b 10 10 50 50"));
     none(&run("b 10 10 50 50; b 0 0 200 200"));

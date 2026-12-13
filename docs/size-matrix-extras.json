@@ -8,7 +8,6 @@
   "wasm_opt": "wasm-opt version 120",
   "twiggy": "twiggy-opt 0.8.0",
   "node": "v22.22.1",
-  "esbuild": "0.28.2",
   "ttf2woff2": "8.0.1",
   "gzip": "gzip 1.14",
   "resvg": "0.51.0",
@@ -101,15 +100,6 @@
   "raw": 5434608,
   "gz": 2492528,
   "br": 1954893
- },
- "wfjs": {
-  "kind": "wfjs",
-  "src_raw": 31487,
-  "src_gz": 9344,
-  "src_br": 8360,
-  "min_raw": 20078,
-  "min_gz": 7871,
-  "min_br": 7161
  },
  "scenarios": [
   {

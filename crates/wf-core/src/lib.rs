@@ -10,7 +10,7 @@ mod style;
 #[cfg(feature = "png")]
 mod png;
 
-pub use check::{check, json_str, Finding, Kind, Report, ReportItem, Summary, MAX_FINDINGS};
+pub use check::{check, json_str, Finding, Kind, Report, ReportItem, Summary, MAX_FINDINGS, MAX_PAIRS};
 pub use layout::{layout, Entry, Layout, Measure, EST_EM, EST_EM_BLOCKS};
 pub use parser::{parse, statements, Doc, Item, Warning};
 pub use render::{f1, render, render_auto, render_doc, sheet, Mulberry, Opts, Rendered, SheetOpts};
