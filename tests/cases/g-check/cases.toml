@@ -47,6 +47,12 @@ text = true
 exit = 3
 args = ["--check"]
 
+["s6.10-use/other-extension"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
 ["s12.2-check-kinds/overlap-two-boxes"]
 svg = false
 text = true

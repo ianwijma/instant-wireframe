@@ -433,6 +433,11 @@ text = true
 text = true
 ["s6.10-use/warning-in-part"]
 text = true
+["s6.10-use/other-extension"]
+text = true
+["s6.10-use/no-extension"]
+text = true
+["s6.10-use/upper-case-extension"]
 
 ["s9-wxh/decimals-unknown-command"]
 text = true

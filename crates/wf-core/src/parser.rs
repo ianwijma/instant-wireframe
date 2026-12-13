@@ -571,6 +571,12 @@ impl Splicer<'_> {
             warn(w, at, "use needs a file path");
             return;
         }
+        // only `.wf` files are included; checked on the text, before any file is touched
+        let is_wf = std::path::Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("wf"));
+        if !is_wf {
+            warn(w, at, format!("use only takes .wf files; \"{}\" skipped", path));
+            return;
+        }
         if !self.res.available() {
             warn(w, at, "use needs files; not available here");
             return;

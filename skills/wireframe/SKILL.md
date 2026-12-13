@@ -68,7 +68,7 @@ Aliases: `box` b, `img` i, `text` t, `line` l, `arrow` a, `note` n, `input` in, 
 | Group | Commands |
 |---|---|
 | Canvas | `phone tablet desktop laptop watch square` `WxH` `s W H` `g X Y` `style NAME` |
-| Include | `use parts/header.wf` splices another file in (CLI only; path relative to the including file). The part's canvas statements are ignored and its `z` stays inside it, so a part can keep its own preview canvas |
+| Include | `use parts/header.wf` splices another `.wf` file in (CLI only; path relative to the including file; any other extension is skipped with a warning). The part's canvas statements are ignored and its `z` stays inside it, so a part can keep its own preview canvas |
 | Shapes | `b` box, `i` image, `video`, `o` ellipse, `av` avatar, `ico` icon (`ico 10 10 50 50 gear`: a name draws that icon, see commands.md), `l` line, `a` arrow (`.n` accent), `p` text lines |
 | Text (point) | `t` text, `h` heading, `n` note (accent colour) |
 | Controls | `btn in search sel chk radio tog slider prog seg chip badge` |

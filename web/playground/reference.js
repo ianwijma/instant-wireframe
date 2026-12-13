@@ -8,7 +8,7 @@ export const COMMANDS = [
   ["g", "grid units, not pixels", "gx gy", "", "", false, "g 39 84.4"],
   ["style", "pick a style", "name", "", "", false, "style sketch"],
   ["z", "layer for what follows", "[layer]", "", "", false, "z 1"],
-  ["use", "include a file (command line only)", "path", "", "", false, "use parts/header.wf"],
+  ["use", "include a .wf file (command line only)", "path", "", "", false, "use parts/header.wf"],
   ["dim", "darken what is above", "[percent]", "", "", false, "dim 40"],
   ["blur", "blur what is above", "[radius]", "", "", false, "blur 6"],
   ["b", "box", "x1 y1 x2 y2", ".f .o .d .rN", "", false, "b 10 10 200 80 Card .f"],
