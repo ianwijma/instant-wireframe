@@ -544,16 +544,22 @@ async function start() {
   editor.value = savedSrc != null ? savedSrc : EXAMPLES[0].src;
   const fromLink = await loadFromHash();
 
+  const slow = setTimeout(() => {
+    if (!state.ready) $("stageMsg").textContent = "Still loading the renderer (WebAssembly). Slow connection?";
+  }, 6000);
   try {
     state.wf = await import("./wf/wf-loader.js");
     await state.wf.init({});
   } catch (e) {
+    clearTimeout(slow);
     const m = $("stageMsg");
-    m.textContent = "The renderer did not load. Serve this folder over http(s); file:// cannot load WebAssembly.";
+    m.hidden = false;
+    m.textContent = `The renderer did not load: ${e && e.message ? e.message : e}. Serve this folder over http(s); file:// cannot load WebAssembly.`;
     m.classList.add("error");
     console.error(e);
     return;
   }
+  clearTimeout(slow);
   state.ready = true;
   markExample();
   drawExampleThumbs();
@@ -563,4 +569,9 @@ async function start() {
   if (fromLink) scheduleSave();
   window.addEventListener("hashchange", async () => { if (await loadFromHash()) { markChips(); doRender(); } });
 }
-start();
+start().catch((e) => {
+  console.error(e);
+  const msg = `Playground failed to start: ${e && e.message ? e.message : e}`;
+  if (window.__wfFatal) window.__wfFatal(msg);
+  else document.body.append(msg);
+});

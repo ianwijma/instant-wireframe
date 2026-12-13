@@ -10,6 +10,32 @@
   // Set the theme before first paint (no flash). The module in app.js owns it afterwards.
   try { var t = localStorage.getItem("wf-pg-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
+<script>
+  // Never leave a blank page: any startup error (also a module that fails to load or parse) is printed on screen,
+  // so a phone shows what failed. Classic script on purpose: it runs where modules do not.
+  (function () {
+    function show(msg) {
+      var d = document.getElementById("fatal");
+      if (!d) {
+        d = document.createElement("pre");
+        d.id = "fatal";
+        d.setAttribute("role", "alert");
+        d.style.cssText = "position:fixed;z-index:99;left:8px;right:8px;top:8px;margin:0;padding:10px 12px;background:#fff3f0;color:#7a1d0e;border:1px solid #d9674f;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto";
+        (document.body || document.documentElement).appendChild(d);
+      }
+      d.textContent += (d.textContent ? "\n" : "") + msg;
+    }
+    window.__wfFatal = show;
+    window.addEventListener("error", function (e) {
+      var t = e.target;
+      if (t && t !== window && (t.tagName === "SCRIPT" || t.tagName === "LINK")) show("Could not load " + (t.src || t.href));
+      else if (!t || t === window) show("Error: " + (e.message || "script error") + (e.filename ? " (" + String(e.filename).split("/").pop() + ":" + e.lineno + ")" : ""));
+    }, true);
+    window.addEventListener("unhandledrejection", function (e) {
+      show("Error: " + ((e.reason && e.reason.message) || e.reason));
+    });
+  })();
+</script>
 <link rel="stylesheet" href="playground.css">
 <link rel="modulepreload" href="app.js">
 </head>
@@ -137,6 +163,7 @@
 </div>
 
 <noscript><p class="nojs">The playground needs JavaScript and WebAssembly.</p></noscript>
+<script nomodule>window.__wfFatal("This browser is too old for the playground (it needs ES modules and WebAssembly).");</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
