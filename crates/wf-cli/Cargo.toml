@@ -1,0 +1,13 @@
+[package]
+name = "wf-cli"
+version = "0.1.0"
+edition = "2021"
+description = "wf: text in, wireframe image out"
+license = "MIT"
+
+[[bin]]
+name = "wf"
+path = "src/main.rs"
+
+[dependencies]
+wf-core = { path = "../wf-core", features = ["all-styles", "png", "all-fonts"] }
