@@ -1,0 +1,6 @@
+s 300 270
+status 0 0 300 44 Red .red
+status 0 50 300 94 Green .green
+status 0 100 300 144 Blue .blue
+status 0 150 300 194 Orange .orange
+status 0 200 300 244 Gray .gray

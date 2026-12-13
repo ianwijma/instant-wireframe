@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 11: "blur 1": blur: only the first 8 blur statements are used, this one is ignored
+--- stdout
+<TMP>/out.svg

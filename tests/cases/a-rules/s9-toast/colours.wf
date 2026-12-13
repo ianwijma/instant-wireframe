@@ -1,0 +1,6 @@
+s 300 270
+toast 20 10 280 54 Red .red
+toast 20 60 280 104 Green .green
+toast 20 110 280 154 Blue .blue
+toast 20 160 280 204 Orange .orange
+toast 20 210 280 254 Gray .gray

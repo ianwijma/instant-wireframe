@@ -1,0 +1,6 @@
+s 200 130
+prog 10 10 190 20 .red .p80
+prog 10 35 190 45 .green .p60
+prog 10 60 190 70 .blue .p40
+prog 10 85 190 95 .orange .p20
+prog 10 110 190 120 .gray .p90

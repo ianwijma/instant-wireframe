@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "chip 10 10 80 38 Tag .o": flag ".o" has no effect on chip
+--- stdout
+<TMP>/out.svg

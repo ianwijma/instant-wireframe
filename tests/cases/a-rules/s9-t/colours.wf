@@ -1,0 +1,6 @@
+s 200 130
+t 10 5 Red .red
+t 10 30 Green .green .b
+t 10 55 Blue .blue
+t 10 80 Orange .orange .20
+t 10 105 Gray .gray .m

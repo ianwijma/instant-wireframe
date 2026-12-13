@@ -1,0 +1,6 @@
+s 200 250
+search 10 10 190 40 Red .red
+search 10 50 190 80 Green .green
+search 10 90 190 120 Blue .blue
+search 10 130 190 160 Orange .orange
+search 10 170 190 200 Gray .gray

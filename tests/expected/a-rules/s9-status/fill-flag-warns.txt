@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "status .f": flag ".f" has no effect on status
+--- stdout
+<TMP>/out.svg

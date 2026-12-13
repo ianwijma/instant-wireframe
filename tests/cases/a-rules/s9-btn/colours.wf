@@ -1,0 +1,7 @@
+s 200 270
+btn 10 10 190 40 Red .red
+btn 10 50 190 80 Green .green
+btn 10 90 190 120 Blue .blue
+btn 10 130 190 160 Orange .orange
+btn 10 170 190 200 Gray .gray
+btn 10 210 190 240 Secondary red .s .red

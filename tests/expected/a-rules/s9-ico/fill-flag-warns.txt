@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "ico 10 10 50 50 .f": flag ".f" has no effect on ico
+--- stdout
+<TMP>/out.svg

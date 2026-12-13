@@ -1,0 +1,6 @@
+s 200 220
+seg 10 10 190 40 A | *B | C .red
+seg 10 50 190 80 A | *B | C .green
+seg 10 90 190 120 A | *B | C .blue
+seg 10 130 190 160 A | *B | C .orange
+seg 10 170 190 200 A | *B | C .gray

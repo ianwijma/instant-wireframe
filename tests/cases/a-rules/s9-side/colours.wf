@@ -1,0 +1,6 @@
+s 300 200
+side 0 0 100 100 A | *B .red
+side 100 0 200 100 A | *B .green
+side 200 0 300 100 A | *B .blue
+side 0 100 100 200 A | *B .orange
+side 100 100 200 200 A | *B .gray

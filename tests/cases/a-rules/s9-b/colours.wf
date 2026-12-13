@@ -1,0 +1,7 @@
+s 200 270
+b 10 10 190 40 Red .red
+b 10 50 190 80 Green .green
+b 10 90 190 120 Blue .blue
+b 10 130 190 160 Orange .orange .f
+b 10 170 190 200 Gray .gray .d
+b 10 210 190 260 Red filled .red .f

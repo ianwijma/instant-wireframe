@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "btn 10 10 190 50 Dashed .d": flag ".d" has no effect on btn
+--- stdout
+<TMP>/out.svg

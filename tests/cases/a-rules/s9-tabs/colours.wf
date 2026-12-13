@@ -1,0 +1,6 @@
+s 300 390
+tabs 0 0 300 72 A | *B | C .red
+tabs 0 78 300 150 A | *B | C .green
+tabs 0 156 300 228 A | *B | C .blue
+tabs 0 234 300 306 A | *B | C .orange
+tabs 0 312 300 384 A | *B | C .gray

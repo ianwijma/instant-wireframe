@@ -1,0 +1,6 @@
+s 200 250
+in 10 10 190 40 Red .red
+in 10 50 190 80 Green .green
+in 10 90 190 120 Blue .blue
+in 10 130 190 160 Orange .orange
+in 10 170 190 200 Gray .gray

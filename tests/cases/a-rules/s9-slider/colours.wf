@@ -1,0 +1,6 @@
+s 200 160
+slider 10 10 190 30 .red .p80
+slider 10 40 190 60 .green .p60
+slider 10 70 190 90 .blue .p40
+slider 10 100 190 120 .orange .p20
+slider 10 130 190 150 .gray .p90

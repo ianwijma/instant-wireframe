@@ -1,0 +1,4 @@
+s 200 100
+b 20 20 180 80 Background content .f
+blur 2
+blur 2

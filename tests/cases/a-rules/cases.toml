@@ -278,3 +278,138 @@ text = true
 text = true
 ["s12.4-quirks/blur-hides-style-grid"]
 styles = ["blueprint", "notebook"]
+
+# ---- 9 commands A-Z: cases that warn (text = true) or need another style
+["s9-a/fill-flag-no-effect"]
+text = true
+["s9-a/missing-coords"]
+text = true
+["s9-av/fill-flag-warns"]
+text = true
+["s9-b/spec-size-label"]
+styles = ["spec"]
+["s9-badge/fill-flag-warns"]
+text = true
+["s9-blur/negative-clamped"]
+text = true
+["s9-blur/over-max-clamped"]
+text = true
+["s9-blur/ninth-ignored"]
+text = true
+["s9-blur/colour-flag-no-effect"]
+text = true
+["s9-blur/grid-style"]
+styles = ["blueprint", "notebook"]
+["s9-btn/dashed-warns"]
+text = true
+["s9-chart/plain-size-warns"]
+text = true
+["s9-chip/surface-flag-warns"]
+text = true
+["s9-dim/negative-clamped"]
+text = true
+["s9-dim/over-100-clamped"]
+text = true
+["s9-dim/colour-flag-no-effect"]
+text = true
+["s9-dim/default-dark-style"]
+styles = ["dark"]
+["s9-dim/default-blueprint-style"]
+styles = ["blueprint"]
+["s9-g/one-number-warns"]
+text = true
+["s9-g/no-numbers-warns"]
+text = true
+["s9-h/bold-flag-warns"]
+text = true
+["s9-h/needs-xy"]
+text = true
+["s9-i/blocks-style-block"]
+styles = ["blocks"]
+["s9-ico/fill-flag-warns"]
+text = true
+["s9-ico/blocks-style-square"]
+styles = ["blocks"]
+["s9-in/fill-flag-warns"]
+text = true
+["s9-l/accent-flag-warns"]
+text = true
+["s9-list/plain-size-warns"]
+text = true
+["s9-list/radius-no-effect"]
+text = true
+["s9-n/muted-flag-warns"]
+text = true
+["s9-n/needs-xy"]
+text = true
+["s9-n/arrow-flag-warns"]
+text = true
+["s9-nav/number-first-docks-and-warns"]
+text = true
+["s9-o/dashed-warns"]
+text = true
+["s9-p/fill-flag-warns"]
+text = true
+["s9-prog/percent-over-clamped"]
+text = true
+["s9-prog/plain-size-warns"]
+text = true
+["s9-prog/count-flag-warns"]
+text = true
+["s9-s/one-number-warns"]
+text = true
+["s9-s/no-number-warns"]
+text = true
+["s9-search/radius-flag-warns"]
+text = true
+["s9-side/no-coordinates-skipped"]
+text = true
+["s9-slider/percent-over-clamped"]
+text = true
+["s9-slider/plain-size-warns"]
+text = true
+["s9-slider/count-flag-warns"]
+text = true
+["s9-status/fill-flag-warns"]
+text = true
+["s9-style/sets-style"]
+style_flag = false
+["s9-style/last-valid-wins"]
+style_flag = false
+["s9-style/unknown-ignored-keeps-earlier"]
+style_flag = false
+text = true
+["s9-style/no-name-warns"]
+style_flag = false
+text = true
+["s9-style/case-sensitive"]
+style_flag = false
+text = true
+["s9-style/quoted-name-not-dark"]
+style_flag = false
+text = true
+["s9-style/flags-not-stripped"]
+style_flag = false
+text = true
+["s9-t/size-zero-clamped"]
+text = true
+["s9-t/size-over-max-clamped"]
+text = true
+["s9-t/needs-xy"]
+text = true
+["s9-t/unknown-flag-kept-as-label"]
+text = true
+["s9-t/fill-flag-warns"]
+text = true
+["s9-table/plain-size-warns"]
+text = true
+["s9-video/blocks-style-block"]
+styles = ["blocks"]
+["s9-wxh/decimals-unknown-command"]
+text = true
+["s9-wxh/spaces-unknown-command"]
+text = true
+["s9-z/no-number-resets"]
+text = true
+["s9-z/over-max-clamped"]
+text = true

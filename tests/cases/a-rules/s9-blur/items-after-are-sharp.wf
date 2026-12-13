@@ -1,0 +1,4 @@
+s 200 100
+b 20 20 180 80 Blurred .f
+blur 5
+btn 50 35 150 65 Sharp

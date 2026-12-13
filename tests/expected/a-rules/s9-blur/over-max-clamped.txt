@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 3: "blur 60": blur radius: you entered 60, using 50
+--- stdout
+<TMP>/out.svg
