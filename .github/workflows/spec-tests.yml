@@ -1,0 +1,78 @@
+name: spec-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spec-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # Timed on its own. The golden test runs the debug `wf` that cargo builds for it
+      # (CARGO_BIN_EXE_wf), so build that, not the release CLI: the suite step then
+      # measures only the suite. The test itself passes --no-config and an empty HOME.
+      - name: Build CLI and golden test
+        run: cargo test --locked -p wf-cli --test golden --no-run
+      # The suite finds its binary at compile time through env!("CARGO_BIN_EXE_wf")
+      # (crates/wf-cli/tests/golden.rs), which cargo sets to target/debug/wf, built
+      # from this checkout in the step above. No wf from PATH, no install script, no
+      # downloaded release. The cache holds only dependency artifacts (the workspace
+      # crates are rebuilt per commit). This step records which binary is under test.
+      - name: Record binary under test
+        run: |
+          bin=target/debug/wf
+          test -x "$bin"
+          {
+            echo "## Binary under test"
+            echo
+            echo "- Path: \`$bin\` (built by cargo from this checkout, same as CARGO_BIN_EXE_wf)"
+            echo "- Version: \`$("$bin" --version)\`"
+            echo "- Checked-out commit: \`$(git rev-parse HEAD)\`"
+            echo "- Event SHA: \`$GITHUB_SHA\` (for a PR this is the merge commit)"
+            echo "- sha256: \`$(sha256sum "$bin" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run golden suite
+        id: suite
+        run: |
+          start=$(date +%s.%N)
+          set +e
+          cargo test --locked -p wf-cli --test golden -- --nocapture 2>&1 | tee "$RUNNER_TEMP/golden.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          end=$(date +%s.%N)
+          wall=$(awk -v s="$start" -v e="$end" 'BEGIN { printf "%.1f", e - s }')
+          {
+            echo "## Golden suite"
+            echo
+            echo "- Suite wall time (cargo test step): **${wall}s**"
+            echo "- Exit status: ${status}"
+            echo
+            echo '```'
+            grep -E '^(golden:|layer|[a-f]-[a-z]+ |known failure|FAIL|\.\.\. |report:)' "$RUNNER_TEMP/golden.log" || true
+            grep -E '^test result:' "$RUNNER_TEMP/golden.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload before/after report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-report
+          path: target/golden-report/
+          retention-days: 7
+          if-no-files-found: warn
