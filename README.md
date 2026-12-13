@@ -51,12 +51,12 @@ The full language specification is in [docs/wf-language.md](docs/wf-language.md)
 | `b` `i` `o` `av` `p` `l` `a` | box, image, ellipse, avatar, text lines, line, arrow |
 | `t` `h` `n` | text, heading, note (point commands) |
 | `btn` `in` `search` `chk` `radio` `tog` `slider` `prog` | controls |
-| `list` `card` `video` `seg` `sel` `chip` `badge` `table` `chart` `ico` `kbd` | content widgets |
-| `nav` `tabs` `status` `side` | bars, docked when no coordinates are given |
-| `modal` `sheet` `toast` | overlays |
+| `list` `card` `video` `seg` `sel` `chip` `badge` `table` `chart` `ico` `side` | content widgets (coordinates required) |
+| `nav` `tabs` `status` `kbd` | bars, docked when no coordinates are given |
+| `modal` `sheet` `toast` | overlays, docked when no coordinates are given |
 | `dim` `blur` `z` | layering effects, `.zN` per item |
 
-Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` filled, `.o` outlined, `.d` dashed, `.s` solid button, `.on`, `.n`, `.rN` radius, `.NUM` size or value.
+Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (accent outline, no fill), `.on` switched on, `.n` accent arrow, `.rN` radius, `.zN` layer, `.NUM` size or value.
 
 ## Browser
 
@@ -91,6 +91,7 @@ The browser PNG build offers three fonts. Nothing is embedded; each is fetched w
 | `patrick-hand` (hand-drawn) | Patrick Hand | sketch, drawn, notebook, whiteboard |
 | `mono` | Share Tech Mono | blueprint, terminal, spec |
 
+The `spec` style draws its text in the plain font (`sans`) and its rulers and size labels in `mono`, so it needs both.
 In the browser, `drawn`, `notebook` and `whiteboard` PNGs use the hand-drawn font (the CLI keeps their own fonts).
 `all` or `a,b` needs the union plus `sans` for captions. Fonts already embedded in a build are not fetched.
 

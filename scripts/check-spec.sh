@@ -5,6 +5,9 @@
 # the wf CLI in a temp directory. The check fails if the CLI exits non-zero or
 # prints anything to stderr.
 #
+# Each block is also rendered to PNG (must exit 0), and every in-document link
+# ](#anchor) must resolve to a heading.
+#
 # Marker convention: a fence whose info string is "wf warn" is an
 # expected-warning example. It must print at least one "warning:" line to
 # stderr and must exit 0. Any other stderr output fails it too.
@@ -63,13 +66,44 @@ for f in "$TMP"/*.wf; do
     cat "$base.err"
     fail=1
   fi
+  # The PNG path must work too (it fails on invalid SVG that the SVG path accepts).
+  if ! "$WF" -f "$f" -o "$base.png" >/dev/null 2>"$base.png.err"; then
+    echo "FAIL block $id (line $line of $DOC): PNG output failed"
+    cat "$base.png.err"
+    fail=1
+  fi
 done
+
+# Every in-document link "](#anchor)" must match a heading (GitHub slug rules).
+awk '
+  /^```/ { infence = !infence; next }
+  infence { next }
+  /^#+ / {
+    h = $0; sub(/^#+ +/, "", h); h = tolower(h)
+    gsub(/[^a-z0-9 _-]/, "", h); gsub(/ /, "-", h)
+    n = seen[h]++; if (n > 0) h = h "-" n
+    ok[h] = 1
+  }
+  {
+    s = $0
+    while (match(s, /\]\(#[^)]*\)/)) {
+      a = substr(s, RSTART + 3, RLENGTH - 4)
+      links[++nl] = a; at[nl] = NR
+      s = substr(s, RSTART + RLENGTH)
+    }
+  }
+  END {
+    bad = 0
+    for (i = 1; i <= nl; i++) if (!(links[i] in ok)) { printf "FAIL: line %d: no heading for link #%s\n", at[i], links[i]; bad = 1 }
+    exit bad
+  }
+' "$DOC" || fail=1
 
 if [ $count -eq 0 ]; then
   echo "FAIL: no wf blocks found in $DOC"
   exit 1
 fi
 if [ $fail -eq 0 ]; then
-  echo "OK: $count wf blocks in $DOC rendered cleanly"
+  echo "OK: $count wf blocks in $DOC rendered cleanly (SVG and PNG), all anchors resolve"
 fi
 exit $fail

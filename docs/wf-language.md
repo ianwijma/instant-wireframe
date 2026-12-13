@@ -2,23 +2,34 @@
 
 Specification of the `.wf` wireframe language, as implemented by `wf` 0.1.0.
 
-- Source of truth: `crates/wf-core/src/{parser,render,style}.rs` and `crates/wf-cli/src/main.rs`.
-- `explore/wf.js` (the JavaScript prototype) has the same parser and renderer logic.
-- Every `wf` example below is rendered by `scripts/check-spec.sh`. Blocks tagged `wf warn` are expected to print a warning.
+- Reader: a language model that gets this file as context and must write a correct wireframe on the first try. Humans come second.
+- Source of truth: `crates/wf-core/src/{parser,render,style}.rs` and `crates/wf-cli/src/main.rs`. `explore/wf.js` (the JavaScript prototype) has the same parser and renderer logic.
+- Every `wf` example below is rendered by `scripts/check-spec.sh`. Blocks tagged `wf warn` must print a warning.
+- **Rule** marks a statement the implementation follows exactly. "Silently" means: no warning, exit code 0.
+- Pixels are canvas pixels (1 unit = 1 px unless a grid is set, see [4.3](#43-grid-units)).
 
-How to read this document:
+Contents
 
-- **Rule** marks a normative statement. The implementation does exactly this.
-- "Silently" means: no warning, no error, exit code 0.
-- Pixels are canvas pixels (1 unit = 1 px unless a grid is set, see section 3).
-
-Contents: 1 Overview, 2 Lexical structure, 3 Canvas, 4 Coordinates, 5 Labels and flags, 6 Commands, 7 Layering, 8 Styles, 9 Errors and warnings, 10 Determinism, 11 Limitations and quirks, 12 Versioning.
+1. [Overview and cheat sheet](#1-overview-and-cheat-sheet)
+2. [Glossary](#2-glossary)
+3. [Rules that bite](#3-rules-that-bite)
+4. [Canvas](#4-canvas)
+5. [Coordinates and docking](#5-coordinates-and-docking)
+6. [Labels, parts, flags](#6-labels-parts-flags)
+7. [Styles](#7-styles)
+8. [Layering](#8-layering)
+9. [Commands A-Z](#9-commands-a-z)
+10. [Recipes](#10-recipes)
+11. [Warnings and exit codes](#11-warnings-and-exit-codes)
+12. [Appendix](#12-appendix): [grammar](#121-grammar), [CLI](#122-cli), [determinism and seed](#123-determinism-and-seed), [quirks](#124-quirks), [what the language cannot do](#125-what-the-language-cannot-do), [version](#126-version)
 
 ---
 
-## 1. Overview
+## 1. Overview and cheat sheet
 
-A `.wf` file is a list of statements. Each statement draws one thing (a box, a button, a line of text) or sets a canvas option (size, grid, style, layer). Output is an SVG or PNG wireframe.
+A `.wf` file is a list of statements. Each statement draws one thing (a button, a line of text) or sets a canvas option (size, grid, style, layer). Output is an SVG or PNG wireframe.
+
+### 1.1 Example
 
 ```wf
 phone
@@ -34,114 +45,124 @@ tabs Mail | *Chat | Me
 
 ![Rendering of the overview example](img/wf-language-overview.png)
 
-Run it:
-
 ```sh
 wf -f screen.wf -o screen.png          # PNG
 wf -f screen.wf -s sketch -o screen.svg # SVG, hand-drawn style
 ```
 
-The CLI is described in section 9.4.
+The CLI is described in [12.2](#122-cli).
+
+### 1.2 Cheat sheet
+
+Columns: `cmd` is the command (aliases in the entry). `args` is the numbers it reads. `parts?` says whether `|` splits the label ([6.4](#64-parts-and-the-active-marker)). `docks?` says whether the command works without coordinates ([5.3](#53-docking)). Every command that creates an item also honours the layer flag `.zN` ([8.1](#81-paint-order)); it is not repeated in the table. Click a command for its entry.
+
+| cmd | args | parts? | flags honoured | docks? | one-line example |
+|---|---|---|---|---|---|
+| [`a`](#a) | x1 y1 x2 y2 | no | `.d .n` | no | `a 10 10 200 80 .n` |
+| [`av`](#av) | x1 y1 x2 y2 | no | none | no | `av 10 10 50 50 AB` |
+| [`b`](#b) | x1 y1 x2 y2 | no | `.f .o .d .rN` | no | `b 10 10 200 80 Card .f` |
+| [`badge`](#badge) | x1 y1 x2 y2 | no | none | no | `badge 10 10 40 28 12` |
+| [`blur`](#blur) | [radius] | no | none | no | `blur 6` |
+| [`btn`](#btn) | x1 y1 x2 y2 | no | `.s .rN` | no | `btn 16 700 374 744 Send` |
+| [`card`](#card) | x1 y1 x2 y2 | no | `.rN` | no | `card 10 10 190 160 Trip` |
+| [`chart`](#chart) | x1 y1 x2 y2 | no | `.N` | no | `chart 10 10 190 120 .5` |
+| [`chip`](#chip) | x1 y1 x2 y2 | no | `.f` | no | `chip 10 10 80 38 Tag .f` |
+| [`chk`](#chk) | x1 y1 x2 y2 | `*` only | `.on` | no | `chk 10 10 200 40 *Remember` |
+| [`dim`](#dim) | [percent] | no | none | no | `dim 40` |
+| [`g`](#g) | gx gy | no | none | no | `g 39 84.4` |
+| [`h`](#h) | x y | no | `.c .r .m .N` | no | `h 20 20 Title` |
+| [`i`](#i) | x1 y1 x2 y2 | no | `.f .o .d .rN` | no | `i 10 10 200 120 Photo` |
+| [`ico`](#ico) | x1 y1 x2 y2 | no | none | no | `ico 10 10 50 50` |
+| [`in`](#in) | x1 y1 x2 y2 | no | `.rN` | no | `in 10 10 300 54 Email` |
+| [`kbd`](#kbd) | [x1 y1 x2 y2] | no | none | yes, bottom 260 | `kbd` |
+| [`l`](#l) | x1 y1 x2 y2 | no | `.d` | no | `l 10 10 200 10 .d` |
+| [`list`](#list) | x1 y1 x2 y2 | yes | `.N` | no | `list 10 10 300 230 A \| *B \| C` |
+| [`modal`](#modal) | [x1 y1 x2 y2] | yes | `.rN` | yes, centred | `modal Title \| Body \| Cancel \| OK` |
+| [`n`](#n) | x y | no | `.b .c .r .N` | no | `n 20 20 A note` |
+| [`nav`](#nav) | [x1 y1 x2 y2] | yes | none | yes, top 52 | `nav Title \| Back \| Edit` |
+| [`o`](#o) | x1 y1 x2 y2 | no | `.f` | no | `o 10 10 60 60 Ring .f` |
+| [`p`](#p) | x1 y1 x2 y2 | no | none | no | `p 10 10 200 80` |
+| [`phone` and other presets](#presets) | none | no | none | no | `desktop` |
+| [`prog`](#prog) | x1 y1 x2 y2 | no | `.N` | no | `prog 10 10 300 20 .70` |
+| [`radio`](#radio) | x1 y1 x2 y2 | `*` only | `.on` | no | `radio 10 10 200 40 Option .on` |
+| [`s`](#s) | w h | no | none | no | `s 400 300` |
+| [`search`](#search) | x1 y1 x2 y2 | no | none | no | `search 10 10 300 50` |
+| [`seg`](#seg) | x1 y1 x2 y2 | yes | `.rN` | no | `seg 10 10 300 44 Day \| *Week` |
+| [`sel`](#sel) | x1 y1 x2 y2 | no | `.rN` | no | `sel 10 10 200 50 Country` |
+| [`sheet`](#sheet) | [x1 y1 x2 y2] | no | `.rN` | yes, bottom 45% | `sheet Share` |
+| [`side`](#side) | x1 y1 x2 y2 | yes | none | no | `side 0 0 200 300 Home \| *Reports` |
+| [`slider`](#slider) | x1 y1 x2 y2 | no | `.N` | no | `slider 10 10 300 30 .30` |
+| [`status`](#status) | [x1 y1 x2 y2] | no | none | yes, top 44 | `status 10:30` |
+| [`style`](#style) | name | no | none | no | `style sketch` |
+| [`t`](#t) | x y | no | `.b .c .r .m .N` | no | `t 20 20 Hello .b` |
+| [`table`](#table) | x1 y1 x2 y2 | yes | `.N` | no | `table 10 10 300 200 A \| B .3` |
+| [`tabs`](#tabs) | [x1 y1 x2 y2] | yes | none | yes, bottom 72 | `tabs Home \| *Search \| Me` |
+| [`toast`](#toast) | [x1 y1 x2 y2] | no | none | yes, above bottom | `toast Saved` |
+| [`tog`](#tog) | x1 y1 x2 y2 | `*` only | `.on` | no | `tog 10 10 300 40 Alerts .on` |
+| [`video`](#video) | x1 y1 x2 y2 | no | `.f .o .d .rN` | no | `video 10 10 200 120` |
+| [`WxH`](#wxh) | none | no | none | no | `400x300` |
+| [`z`](#z) | [layer] | no | none | no | `z 1` |
 
 ---
 
-## 2. Lexical structure
+## 2. Glossary
 
-### 2.1 Statements
+One term per concept. This document uses these words and no others for these things.
 
-- **Rule:** A statement ends at a newline or at `;`. Statements are trimmed. Empty statements are dropped.
-- **Rule:** `#` starts a comment that runs to the end of the line. The newline still ends the statement.
-- **Rule:** A `"` toggles quote mode. In quote mode `;`, `#` and newlines do NOT end the statement. A newline inside quotes is kept in the statement and later collapses to one space (see 2.3).
-- **Rule:** Quote state is per file, not per statement. An unbalanced `"` swallows everything up to the next `"` (or the end of the file).
-
-```wf
-# a comment line
-phone ; status          # two statements on one line
-t 20 100 "a; b # c"     # quotes protect ; and #
-```
-
-### 2.2 Tokens
-
-A statement is `op rest`. `op` is the first run of non-whitespace characters. Everything after it is `rest`.
-
-- **Rule:** `op` is lowercased before lookup. Command names, aliases, presets and `WxH` are case-insensitive: `BTN`, `Btn` and `btn` are the same.
-- **Rule:** Labels keep their case. Flags are lowercase only (`.B` is not a flag, it stays in the label). Style names are case-sensitive.
-- **Rule:** Whitespace is any Unicode whitespace.
-- **Rule:** Numbers are `-?digits` with an optional `.digits` part. They must be followed by whitespace, `,` or the end of the statement.
-
-| Input | Number? |
+| Term | Meaning |
 |---|---|
-| `10`, `-5`, `0.5`, `12.25` | yes |
-| `.5`, `+3`, `5.`, `1e2`, `10px`, `10x` | no |
-
-- **Rule:** Before each number, optional whitespace, one optional `,` and optional whitespace are skipped. So `10 20`, `10,20`, `10, 20`, `10 , 20` and `,10 ,20` all give the same numbers. Two commas in a row (`10,,20`) stop number parsing.
-
-### 2.3 Labels and quoting
-
-- **Rule:** The label is what is left after the numbers and the trailing flags are removed. Runs of whitespace in the label collapse to one space. Leading and trailing whitespace is removed. This also applies inside quotes.
-- **Rule:** If the label starts with `"` and ends with `"` and has at least 2 characters, that outer pair is removed. Other quote characters stay in the label.
-- Quotes do not escape anything. There is no escape character. Every `"` in the file toggles quote mode, also one in the middle of a label.
-
-### 2.4 Aliases
-
-| Alias | Command | Alias | Command |
-|---|---|---|---|
-| `box` | `b` | `button` | `btn` |
-| `img` | `i` | `avatar` | `av` |
-| `text` | `t` | `toggle` | `tog` |
-| `line` | `l` | `check` | `chk` |
-| `arrow` | `a` | `para` | `p` |
-| `note` | `n` | `input` | `in` |
-
-Only these 12 aliases exist. Aliases are resolved after lowercasing. Warnings show the resolved name.
-
-### 2.5 Grammar
-
-```ebnf
-file        = { statement } ;                  (* split on newline and ";", see 2.1 *)
-statement   = op , [ ws , rest ] ;
-op          = ? 1+ non-whitespace characters, lowercased ? ;
-rest        = [ numbers ] , [ label ] , { ws , flag } ;
-numbers     = number , { sep , number } ;      (* count depends on op, see 4.1 *)
-number      = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
-sep         = [ ws ] , [ "," ] , [ ws ] ;
-label       = ? any text; parts separated by "|" (see 5.2) ? ;
-flag        = "." , { "a".."z" } , { "0".."9" } ;   (* at least one character after "." *)
-ws          = ? whitespace ? ;
-```
-
-Decision order for a statement, in this order:
-
-1. `op` matches `^\d+x\d+$` : set canvas size, stop. Rest is ignored.
-2. `op` is a preset name: set canvas size, stop. Rest is ignored.
-3. Read up to N numbers (N = 4 for boxes, 2 for points/`g`/`s`, 1 for `dim`/`blur`/`z`, else 0).
-4. `s`, `g`, `z`, `style`: apply and stop (never create an item).
-5. Box with fewer than 4 numbers: drop the numbers (they become label text). Point with fewer than 2: warning, stop.
-6. Unknown `op`: warning, stop.
-7. Strip trailing flags, build the label, create an item.
+| statement | One command with its arguments. Ends at a newline or `;` ([6.1](#61-statements-and-comments)) |
+| command | The first word of a statement: `btn`, `t`, `g`, `phone`, `400x300`. Aliases are other names for a command ([6.2](#62-command-names-aliases-and-numbers)) |
+| box command | A command that takes the four numbers `x1 y1 x2 y2` (a rectangle). 33 commands are box commands ([5.1](#51-box-and-point-commands)) |
+| point command | `t`, `n`, `h`: they take two numbers `x y` |
+| setting command | `g s z style dim blur`, the presets and `WxH`. They set state or draw a full-canvas layer |
+| rectangle | The area given by `x1 y1 x2 y2` of a box command |
+| `b` command | The plain rectangle command `b` (alias `box`). The word "box" alone is not used for it |
+| label | The text of a statement: what is left after the numbers and the trailing flags are removed ([6.3](#63-quotes-and-the-label)) |
+| parts | The pieces of a label split at `\|` ([6.4](#64-parts-and-the-active-marker)) |
+| active part | A part that starts with `*` |
+| flag | A trailing word `.word`, `.5`, `.r8` or `.z2` ([6.5](#65-trailing-flags)). Kinds: named flag, numeric flag `.N`, radius flag `.rN`, layer flag `.zN` |
+| canvas | The drawing area, W x H px, origin top-left ([4](#4-canvas)) |
+| image | The output file: the canvas plus padding on all sides |
+| frame | The rounded outline the style draws around the canvas ([4.2](#42-padding-frame-and-clipping)) |
+| docked | A box command written without coordinates that takes a default rectangle ([5.3](#53-docking)) |
+| paint order | Items sorted by layer, then by source order ([8.1](#81-paint-order)). Later items cover earlier ones |
+| item | One drawn result of a statement (statements that only set state create no item) |
+| opaque | An item whose fill hides what is under it ([8.2](#82-opaque-and-transparent-components)) |
+| style | A named look: `clean`, `sketch`, ... ([7](#7-styles)) |
+| colour roles | The style colours: background, surface, ink, strong, muted, accent, button text ([7.1](#71-colour-roles)) |
+| font factor | The style's text size multiplier. Drawn size = nominal size x font factor ([7.2](#72-stroke-font-radius-and-extras)) |
+| nominal size | A text size as written in this document or in a `.N` flag, before the font factor |
 
 ---
 
-## 3. Canvas
+## 3. Rules that bite
 
-### 3.1 Size
+1. **Never put an unquoted `#`, `;` or `"` in a label.**
+   - `#` ends the statement text right there. `t 5 5 Item #3` has the label `Item`. So hex colours cannot appear unquoted.
+   - `;` ends the statement. `t 5 5 a; b` is the statement `t 5 5 a` and a second statement `b` (here a warning).
+   - `"` toggles quote mode for the whole file. A single `"` swallows `;`, `#` and newlines up to the next `"` or the end of the file and merges statements.
+   - There is no escape character. To use `#` or `;`, wrap the whole label in quotes: `t 5 5 "Item #3; ok"`. A label cannot contain a `"` that is meant as text. Details: [6.1](#61-statements-and-comments), [6.3](#63-quotes-and-the-label).
+2. **A trailing `.word` or `.5` is a flag, not text.** `Visit example .com` loses `.com`. `Save .5` is the label `Save` with size 5. Quote the label to keep it: `"Save .5"`. Details: [6.5](#65-trailing-flags).
+3. **Text is never measured, wrapped, clipped or aligned inside rectangles.** Long labels overflow. One line per `t` statement. Size shapes from character counts: [10.1](#101-text-fitting).
+4. **All four numbers or none.** A box command with 0 to 3 leading numbers uses none of them. They become label text. A command that can dock (`nav`, `status`, `tabs`, `kbd`, `modal`, `sheet`, `toast`) docks silently; every other box command gets a warning. Box commands take corners `x1 y1 x2 y2`, never `x y w h`. Details: [5.1](#51-box-and-point-commands).
+5. **`style` takes the raw rest of the line.** `style dark` works. `style "dark"` and `style dark .f` silently fall back to `clean`. Style names are lower case. Details: [7.4](#74-choosing-a-style).
+6. **`y` of `t`, `n`, `h` is the top of the text line**, not the baseline ([`t`](#t)).
+7. **Fills hide what is under them, and paint order is layer, then source order.** Write the background first and overlays last ([8](#8-layering)).
 
-Default canvas: 390 x 844 (same as `phone`). Last size statement wins.
+---
+
+## 4. Canvas
+
+### 4.1 Size
+
+Default canvas: 390 x 844 (same as `phone`). The last size statement wins.
 
 | Statement | Effect |
 |---|---|
-| `WxH` | `W`, `H` are digits only (`390x844`). No decimals, no spaces. |
-| `s W H` | Two numbers (decimals and negatives parse). With fewer than 2 numbers: silently ignored. |
-| preset | See table. |
-
-| Preset | W x H |
-|---|---|
-| `phone` | 390 x 844 |
-| `tablet` | 820 x 1180 |
-| `desktop` | 1440 x 900 |
-| `laptop` | 1280 x 800 |
-| `watch` | 198 x 242 |
-| `square` | 600 x 600 |
+| [`WxH`](#wxh) | `W`, `H` are digits only (`390x844`) |
+| [`s W H`](#s) | Two numbers. Decimals and negatives parse. Fewer than 2 numbers: silently ignored |
+| [preset](#presets) | `phone`, `tablet`, `desktop`, `laptop`, `watch`, `square` |
 
 ```wf
 desktop
@@ -150,31 +171,35 @@ desktop
 s 400 260
 ```
 
-### 3.2 Padding and frame
+### 4.2 Padding, frame and clipping
 
 - **Rule:** The image is the canvas plus a padding on all four sides. Padding is 20 px, or 38 px in the `spec` style. Image size = `W + 2*pad` by `H + 2*pad`.
-- **Rule:** The canvas origin is the top-left corner of the canvas, at `(pad, pad)` in the image. x grows right, y grows down. Items are clipped to the canvas rectangle, which has rounded corners (radius = 2 x the style's default radius).
-- **Rule:** A frame (rounded rectangle outline, stroke = style ink, width `max(1, style stroke)`) is drawn on top of all items. The `blocks` style has no frame.
-- The image background is the style background colour. The frame, `spec` annotations and rulers are drawn outside the dim/blur layer (section 7).
-- `-x` (CLI) only scales PNG output. SVG `width`/`height` are not scaled by the CLI.
+- **Rule:** The canvas origin is the top-left corner of the canvas, at `(pad, pad)` in the image. x grows right, y grows down.
+- **Rule:** Items are clipped to the canvas rectangle. Its corners are rounded with radius = 2 x the style radius.
+- **Rule:** The frame is a rounded rectangle outline (stroke = ink, width `max(1, style stroke)`) drawn on top of all items. The `blocks` style has no frame.
+- The image background is the style background colour. The frame, the `spec` annotations and the rulers are drawn outside the dim and blur layers.
+- The CLI option `-x` scales PNG output only ([12.2](#122-cli)).
 
-### 3.3 Grid units
+### 4.3 Grid units
 
-`g GX GY` divides the canvas into `GX` by `GY` cells.
+`g GX GY` divides the canvas into `GX` by `GY` cells ([`g`](#g)).
 
 - **Rule:** x coordinates are multiplied by `W / GX`, y coordinates by `H / GY`. If `GX` (or `GY`) is 0 or never set, that axis has factor 1.
-- **Rule:** `g` needs both numbers; otherwise it is silently ignored. The last valid `g` wins, wherever it appears in the file (it applies to all items, also earlier ones).
-- **Rule:** Grid units scale ONLY the explicit coordinates of boxes and points (`x1 y1 x2 y2`, `x y`).
+- **Rule:** `g` needs both numbers, otherwise it is silently ignored. The last valid `g` wins, wherever it appears. It applies to all items, also earlier ones.
+- **Rule:** Grid units scale only the explicit coordinates of box and point commands (`x1 y1 x2 y2`, `x y`).
+- A negative `GX` or `GY` makes a negative factor: coordinates are mirrored.
 
 Not scaled by the grid:
 
 | Not scaled | Example |
 |---|---|
-| Text size, `.NUM` flags | `t 2 2 Hi .20` is always 20 px |
-| Radius `.rN` and style radius | |
+| Text size and every `.N` flag | `t 2 2 Hi .20` is always 20 px |
+| Radius `.rN` and the style radius | |
 | Internal paddings, icon sizes, stroke widths | |
-| Docked and default rectangles | `status`, `nav`, `tabs`, `kbd`, `sheet`, `modal`, `toast` without coordinates |
+| Docked rectangles | `status`, `nav`, `tabs`, `kbd`, `sheet`, `modal`, `toast` without coordinates |
 | Canvas size, `dim` and `blur` arguments, `z` | |
+
+How to pick divisors that give round pixels: [10.3](#103-choosing-grid-divisors).
 
 ```wf
 phone
@@ -186,31 +211,31 @@ t 3 22 Grid text stays 15 px
 
 ---
 
-## 4. Coordinates
+## 5. Coordinates and docking
 
-### 4.1 Boxes, points, and the "all four or none" rule
+### 5.1 Box and point commands
 
 | Kind | Numbers | Commands |
 |---|---|---|
-| Box | `x1 y1 x2 y2` | `b i o av p l a btn in search chk radio tog slider prog list card video seg sel chip badge modal sheet toast table side ico chart kbd nav tabs status` |
-| Point | `x y` | `t n h` |
-| Other | see section 6.1 | `g s z dim blur style` |
+| Box command | `x1 y1 x2 y2` | `a av b badge btn card chart chip chk i ico in kbd l list modal nav o p prog radio search seg sel sheet side slider status table tabs toast tog video` |
+| Point command | `x y` | `t n h` |
+| Setting command | see [9](#9-commands-a-z) | `g s z style dim blur`, presets, `WxH` |
 
-- **Rule:** Numbers are read greedily from the start of `rest`, up to the count the command wants. Reading stops at the first non-number.
-- **Rule (all four or none):** A box command with exactly 4 leading numbers uses them. With 0, 1, 2 or 3 leading numbers, none are used. The numbers are put back and become part of the label.
-- **Rule:** A box command with no coordinates is docked if it has a default rectangle (4.3). Otherwise it is skipped with a warning (section 9).
+- **Rule:** Numbers are read greedily from the start of the rest of the statement, up to the count the command wants. Reading stops at the first non-number ([6.2](#62-command-names-aliases-and-numbers)).
+- **Rule (all four or none):** A box command with exactly 4 leading numbers uses them. With 0, 1, 2 or 3 leading numbers, none are used: the numbers are put back and become part of the label.
+- **Rule:** A box command without coordinates is docked if it has a default rectangle ([5.3](#53-docking)). Otherwise it is skipped with a warning ([11.1](#111-warnings)).
 - **Rule:** A point command with fewer than 2 numbers is skipped with a warning.
-- **Rule:** A fifth number is label text: `btn 0 0 100 40 5 stars` has label `5 stars`.
+- **Rule:** A fifth number is label text: `btn 0 0 100 40 5 stars` has the label `5 stars`.
 
-### 4.2 Corner order
+### 5.2 Corner order
 
-- **Rule:** For all boxes except `l` and `a`, corners are normalised: if `x1 > x2` they are swapped, same for y. `b 100 50 0 0` equals `b 0 0 100 50`.
+- **Rule:** For all box commands except `l` and `a`, corners are normalised: if `x1 > x2` they are swapped, same for y. `b 100 50 0 0` equals `b 0 0 100 50`.
 - **Rule:** `l` and `a` keep their direction. The arrowhead of `a` is at `(x2, y2)`.
-- Zero and negative sizes are accepted. Zero-size boxes draw degenerate shapes.
+- Zero and negative sizes are accepted. Zero-size rectangles draw degenerate shapes. A few components give invalid SVG when the rectangle is too small: [11.4](#114-extreme-values).
 
-### 4.3 Docking (box commands without coordinates)
+### 5.3 Docking
 
-Docking happens at render time. Cursors `top` (starts 0) and `bot` (starts at canvas height) track the used space.
+Docking happens at render time. Two docking cursors track the used space: `top` (starts at 0) and `bot` (starts at the canvas height H).
 
 | Command | Default rectangle `x1 y1 x2 y2` | Cursor effect |
 |---|---|---|
@@ -218,16 +243,16 @@ Docking happens at render time. Cursors `top` (starts 0) and `bot` (starts at ca
 | `nav` | `0, top, W, top+52` | `top += 52` |
 | `tabs` | `0, bot-72, W, bot` | `bot -= 72` |
 | `kbd` | `0, bot-260, W, bot` | `bot -= 260` |
-| `sheet` | `0, 0.55*H, W, H` (drawn to `H+20`) | none |
-| `modal` | `w=min(W-48, 340)`, `h=190`, centred: `((W-w)/2, (H-h)/2, (W+w)/2, (H+h)/2)` | none |
-| `toast` | `w=min(W-64, 320)`, centred, `y1 = bot-60`, `y2 = bot-16` | none |
+| `sheet` | `0, 0.55*H, W, H` (drawn down to `H+20`) | none |
+| `modal` | `w = min(W-48, 340)`, `h = 190`, centred: `((W-w)/2, (H-h)/2, (W+w)/2, (H+h)/2)` | none |
+| `toast` | `w = min(W-64, 320)`, centred, `y1 = bot-60`, `y2 = bot-16` | none |
 
-- **Rule:** Docking order is paint order (section 7), not source order. A `z` or `.zN` change can change which `nav` gets which slot.
-- **Rule:** `toast` sits above the current `bot`, so it moves up if `tabs`/`kbd` were painted before it.
-- **Rule:** An explicit-coordinates command never moves the cursors.
+- **Rule:** Only these 7 commands dock.
+- **Rule:** Docking order is paint order ([8.1](#81-paint-order)), not source order. A `z` statement or `.zN` flag can change which `nav` gets which slot.
+- **Rule:** `toast` sits above the current `bot`, so it moves up if `tabs` or `kbd` were painted before it.
+- **Rule:** A command with explicit coordinates never moves the cursors.
 - **Rule:** Docked rectangles use canvas pixels, never grid units.
-- **Rule:** Only the 7 commands above dock. `list`, `search`, `btn` and all others without 4 numbers produce a warning.
-- The `spec` style draws a size label only on boxes with explicit coordinates.
+- Only box commands with explicit coordinates get a size label in the `spec` style.
 
 ```wf
 phone
@@ -237,20 +262,21 @@ tabs Home | *Search | Me
 toast Saved
 ```
 
-### 4.4 Labels that start with a number
+### 5.4 Labels that start with a number
 
-Numbers at the start of `rest` are always tried as coordinates first.
+Numbers at the start of the rest of a statement are always tried as coordinates first.
 
 | Statement | Result |
 |---|---|
 | `nav 2024 Report` | 1 number, not 4: docked `nav`, label `2024 Report` |
-| `btn 0 0 100 40 5 stars` | box, label `5 stars` |
+| `btn 0 0 100 40 5 stars` | rectangle, label `5 stars` |
 | `t 10 20 30 Hi` | point `(10,20)`, label `30 Hi` |
 | `t 10 20 5` | point `(10,20)`, label `5` |
-| `nav 1 2 3 4` | box `1 2 3 4`, no label |
+| `nav 1 2 3 4` | rectangle `1 2 3 4`, no label |
 | `status 9:41` | docked, label `9:41` (`9:41` is not a number) |
 
-**Rule:** To make a label start with four numbers on a dockable command, put a non-number first or use explicit coordinates. A typo in the coordinates of a dockable command (for example 3 numbers) silently docks the command and puts the numbers in the label.
+- **Rule:** To start a label with a number on a dockable command, put a non-number first or use explicit coordinates.
+- A typo in the coordinates of a dockable command (for example `nav 0 0 100`, 3 numbers) silently docks it and puts the numbers in the label.
 
 ```wf
 phone
@@ -260,377 +286,207 @@ t 20 100 30 days left
 
 ---
 
-## 5. Labels, parts, flags
+## 6. Labels, parts, flags
 
-### 5.1 Label
+### 6.1 Statements and comments
 
-The label is the text of the statement after coordinates and trailing flags (2.3). Each command decides if and where the label is drawn. An empty label draws no text and is never a warning.
+- **Rule:** A statement ends at a newline or at `;`. Statements are trimmed (Unicode whitespace). Empty statements are dropped.
+- **Rule:** `#` starts a comment that runs to the end of the line, also in the middle of a label (`Item #3` becomes `Item`). The newline still ends the statement.
+- **Rule:** A `"` toggles quote mode. In quote mode `;`, `#` and newlines do not end the statement or start a comment. A newline inside quotes stays in the statement and later collapses to one space ([6.3](#63-quotes-and-the-label)).
+- **Rule:** Quote state is per file, not per statement. An unbalanced `"` swallows everything up to the next `"` (or the end of the file).
+- **Rule:** A `"` inside a `#` comment does not toggle quote mode. The comment is skipped to the end of the line first.
+- **Rule:** Only the line feed (`\n`) ends a line. A lone carriage return, `U+0085` and `U+2028` do not: inside a statement they are whitespace. `\r\n` works because the trailing `\r` is trimmed.
+- **Rule:** A leading byte order mark (`U+FEFF`) is not whitespace. It becomes part of the first command name, which is then unknown ([11.1](#111-warnings)).
+- A statement that spans lines inside quotes produces a warning that spans lines too ([11.1](#111-warnings)).
 
-### 5.2 Parts (`|`) and the active marker (`*`)
+```wf
+# a comment line
+phone ; status          # two statements on one line
+t 20 100 "a; b # c"     # quotes protect ; and #
+# a quote in a comment is harmless: "
+t 20 130 Item #3 is cut at the hash
+```
 
-- **Rule:** For every command, the label is split at every `|`. Each part is trimmed. An empty label has no parts. A trailing or doubled `|` creates an empty part (`A|B|` has 3 parts).
+### 6.2 Command names, aliases and numbers
+
+A statement is `command rest`. The command is the first run of non-whitespace characters. Everything after it is the rest.
+
+- **Rule:** The command is lowercased before lookup. Command names, aliases, presets and `WxH` are case-insensitive: `BTN`, `Btn` and `btn` are the same.
+- **Rule:** Labels keep their case. Flags are lower case only (`.B` stays in the label). Style names are case-sensitive.
+- **Rule:** Whitespace is any Unicode whitespace.
+- **Rule:** A number is `-?digits` with an optional `.digits` part. It must be followed by whitespace, `,` or the end of the statement.
+
+| Input | Number? |
+|---|---|
+| `10`, `-5`, `0.5`, `12.25` | yes |
+| `.5`, `+3`, `5.`, `1e2`, `10px`, `10x`, `10-5`, `1.5.2` | no |
+
+- **Rule:** Before each number, optional whitespace, one optional `,` and optional whitespace are skipped. So `10 20`, `10,20`, `10, 20`, `10 , 20` and `,10 ,20` give the same numbers. Two commas in a row (`10,,20`) stop number reading.
+- **Rule:** A comma after the last number stays in the label: `btn 0 0 100 40, hi` has the label `, hi`, and `btn 10,20,30,40,Go` has the label `,Go`.
+
+Aliases (resolved after lowercasing; only these 12 exist):
+
+| Alias | Command | Alias | Command |
+|---|---|---|---|
+| `box` | `b` | `button` | `btn` |
+| `img` | `i` | `avatar` | `av` |
+| `text` | `t` | `toggle` | `tog` |
+| `line` | `l` | `check` | `chk` |
+| `arrow` | `a` | `para` | `p` |
+| `note` | `n` | `input` | `in` |
+
+### 6.3 Quotes and the label
+
+- **Rule:** The label is what is left after the numbers and the trailing flags are removed. The remaining words are joined with single spaces: runs of whitespace collapse to one space, also inside quotes.
+- **Rule:** Quote stripping happens last. If the joined label starts with `"` and ends with `"` and has at least 2 characters, that outer pair is removed. Spaces next to the quotes stay: `"  hi  "` gives ` hi ` (one space each side), and `" "` draws a single space.
+- **Rule:** Other `"` characters stay in the label. Quotes do not escape anything. Every `"` in the file toggles quote mode.
+- A label that must keep a flag-like ending is quoted whole: `"Save .5"` is the label `Save .5` ([6.5](#65-trailing-flags)).
+
+### 6.4 Parts and the active marker
+
+- **Rule:** Only these commands split the label at `|`: `list seg side table nav tabs modal`. On every other command the `|` is drawn as text (`t 1 1 a | b` draws `a | b`).
+- **Rule:** For these commands the label is split at every `|`. Each part is trimmed. An empty label has no parts. A trailing or doubled `|` creates an empty part (`A|B|` has 3 parts).
 - **Rule:** A part that starts with `*` is active. One leading `*` is removed from the part text. The text is not trimmed again: `* hi` gives ` hi`.
-- Commands that use parts: `list seg modal side table nav tabs`. Other commands ignore `|` and draw it as text.
-- Commands that use only the `*` prefix of the whole label: `chk radio tog` (see 6.4). `*` has no meaning on other commands and is drawn as text.
+- **Rule:** `chk`, `radio` and `tog` do not split. They look only at a `*` at the very start of the whole label: it switches the control on and is removed (once). `* hi` is on, with the text ` hi`.
+- `*` has no meaning on other commands: it is drawn as text.
 
 Effect of an active part:
 
 | Command | Active part effect |
 |---|---|
 | `list` | row text is bold |
-| `seg` | segment filled with accent colour, text in button-text colour, bold |
-| `side` | row highlighted, icon and text in accent colour, bold |
-| `tabs` | icon and text in accent colour, bold |
-| `modal` | bold text, only on parts 3 and up (buttons) |
-| `nav`, `table` | the `*` is removed, nothing else changes |
+| `seg` | segment filled with the accent colour, text in the button text colour, bold |
+| `side` | row highlighted, icon and text in the accent colour, bold |
+| `tabs` | icon and text in the accent colour, bold |
+| `modal` | bold text, only on parts 3 and up (the buttons) |
+| `nav`, `table` | the `*` is removed, nothing else changes. The same holds for the title and body parts of `modal` |
 
-### 5.3 Trailing flags
+### 6.5 Trailing flags
 
-- **Rule:** The statement is split into words (whitespace-separated). Words are removed from the END while they match `^\.[a-z]*\d*$` with at least one character after the dot. Removal stops at the first word that does not match.
-- **Rule:** A flag is only a flag at the end. `Save .5 now` keeps `.5` in the label. A flag inside a quoted label stays in the label only if the quote closes after it (`"Hi .5"`). `"Hi" .5` has the flag `.5`.
+- **Rule:** The statement rest is split into words (whitespace-separated). Words are removed from the END while they match `^\.[a-z]*\d*$` with at least one character after the dot. Removal stops at the first word that does not match.
+- **Rule:** A flag is only a flag at the end. `Save .5 now` keeps `.5` in the label. A quoted label whose closing quote is attached to the last word keeps the word: `"Hi .5"` is the label `Hi .5`. `"Hi" .5` has the flag `.5`.
 - **Rule:** Each removed word is classified in this order:
 
-| Form | Class | Meaning |
+| Form | Kind | Meaning |
 |---|---|---|
-| `.zN` (`z` + digits) | z flag | item layer = N (section 7) |
-| `.rN` (`r` + digits) | radius flag | corner radius N px |
-| `.N` (digits only) | numeric flag | command specific value N (5.5) |
-| anything else, e.g. `.b`, `.on` | named flag | set of names, see 5.4 |
+| `.zN` (`z` + digits) | layer flag | item layer = N ([8.1](#81-paint-order)) |
+| `.rN` (`r` + digits) | radius flag | corner radius N px ([6.8](#68-radius-flag-rn)) |
+| `.N` (digits only) | numeric flag | command-specific value N ([6.7](#67-numeric-flag-n)) |
+| anything else, e.g. `.b`, `.on`, `.com` | named flag | one of the names in [6.6](#66-named-flags); other names are ignored |
 
-- **Rule:** If a class appears more than once, the leftmost occurrence wins (words are removed right to left, later removals overwrite).
-- **Rule:** Unknown named flags are silently ignored, but they are still removed from the label. `.zero`, `.r` and `.z` (no digits) are named flags, not z/radius.
+- **Rule:** If a kind appears more than once, the leftmost occurrence wins (words are removed right to left, later removals overwrite).
+- **Rule:** Unknown named flags are silently ignored, but they are still removed from the label. `.zero`, `.r` and `.z` (no digits) are named flags, not layer or radius.
 - Flags cannot be negative or decimal: `.z-1` and `.2.5` are not flags and stay in the label.
 
-### 5.4 Named flags
+### 6.6 Named flags
 
 | Flag | Commands | Effect |
 |---|---|---|
-| `.b` | `t n h` | bold text (`h` is always bold) |
-| `.c` | `t n h` | centre anchor (the x is the text centre) |
-| `.r` | `t n h` | right anchor (x is the text end). `.c` wins over `.r` |
-| `.m` | `t h` | muted colour. Ignored by `n` (always accent) |
-| `.f` | `b i video o chip` | fill with the style's "strong" colour |
-| `.o` | `b i video` | fill with the surface colour, solid (opaque). In hand-drawn styles `.f` is hatching, `.o` is solid |
+| `.b` | `t n` | bold text. (`h` is always bold) |
+| `.c` | `t n h` | centre anchor: x is the text centre. `.c` wins over `.r` |
+| `.r` | `t n h` | right anchor: x is the text end |
+| `.m` | `t h` | muted colour. Ignored by `n`, which is always the accent colour |
+| `.f` | `b i video o chip` | fill with the strong colour. Opacity: [8.2](#82-opaque-and-transparent-components) |
+| `.o` | `b i video` | fill with the surface colour. Opacity: [8.2](#82-opaque-and-transparent-components) |
 | `.d` | `b i video l a` | dashed stroke (`6 4`) |
 | `.s` | `btn` | secondary button: accent outline, accent text, no fill |
 | `.n` | `a` | arrow in the accent colour |
-| `.on` | `chk radio tog` | switched on (same as a `*` label prefix) |
+| `.on` | `chk radio tog` | switched on (same as a leading `*` on the label) |
 
-`av` always has the strong fill. `.d` on `o`, `av`, `btn` and others is ignored.
+A command ignores named flags that are not listed for it (`.d` on `o`, `av` or `btn` does nothing).
 
-### 5.5 Numeric flag `.N`
+### 6.7 Numeric flag `.N`
 
 | Command | Meaning of `.N` | Default |
 |---|---|---|
-| `t n h` | font size in px (before the style font factor) | `t` 15, `n` 12, `h` 24 |
+| `t n h` | nominal text size in px | `t` 15, `n` 12, `h` 24 |
 | `slider` | handle position, percent of width | 50 |
 | `prog` | filled part, percent of width | 50 |
 | `list` | number of rows, only when the label is empty | 4 |
 | `table` | number of body rows (a header row is added) | 4 |
 | `chart` | number of bars | 6 |
 
-- **Rule:** `.0` means "default" for every command (a value of 0 is treated as not set).
-- Percent values are not clamped (`.150` draws past the end). Counts have no upper limit (see 11).
+- **Rule:** `.0` means "use the default" for `t n h list table chart`. On `slider` and `prog`, `.0` means 0 percent: it is the only way to get an empty bar or a handle at the left end.
+- Percent values are not clamped (`.150` draws past the end). Counts have no upper limit ([11.4](#114-extreme-values)).
 - All other commands ignore `.N`.
 
-### 5.6 Radius flag `.rN`
+### 6.8 Radius flag `.rN`
 
 - **Rule:** `.rN` sets the corner radius in px on: `b i video btn in seg sel card modal sheet`. All other commands ignore it.
 - **Rule:** The radius is clamped to `[0, min(w, h)/2]`. `.r0` gives square corners.
 - Without `.rN`: `b i video btn in seg sel` use the style radius, `card` 1.5 x, `modal` 2 x, `sheet` 16.
 
-### 5.7 z flag `.zN`
-
-`.zN` puts one item on layer N. See section 7.
-
-```wf
-phone
-b 20 20 200 80 Dashed .d
-b 20 100 200 160 Filled .f
-btn 20 180 200 224 Secondary .s
-btn 20 240 200 284 Square .r0
-slider 20 310 200 330 .30
-t 20 350 Big and centred .c .24
-```
-
 ---
 
-## 6. Command reference
+## 7. Styles
 
-### 6.1 Canvas and settings commands
+A style controls colours, stroke width, font and size factor, hand-drawn wobble, double stroking and hatch fills, default corner radius, a background grid, upper-casing, `spec` annotations, the `blocks` mode and the default `dim` opacity. A style never changes the geometry that the file specifies.
 
-None of these draws a label. `s`, `g`, `z`, `style` and the size statements only set state; `dim` and `blur` draw a full-canvas layer.
+### 7.1 Colour roles
 
-| Command | Syntax | Notes |
-|---|---|---|
-| presets | `phone` `tablet` `desktop` `laptop` `watch` `square` | Set size. Rest of the statement ignored |
-| `WxH` | `390x844` | Set size. Digits only |
-| `s` | `s W H` | Set size. Needs 2 numbers, else silently ignored |
-| `g` | `g GX GY` | Grid units (3.3). Needs 2 numbers, else silently ignored |
-| `style` | `style NAME` | Choose a style (section 8). The value is the rest of the statement, trimmed, case-sensitive |
-| `z` | `z N` | Set the layer for all following items (section 7). No number = reset to 0 |
-| `dim` | `dim [PERCENT]` | Draw a black overlay (section 7) |
-| `blur` | `blur [RADIUS]` | Blur everything painted so far (section 7) |
-
-`dim` and `blur` create an item, so they take `.zN` and take part in sorting. Their label is ignored.
-
-```wf
-square
-g 60 60
-style dark
-z 0
-b 5 5 55 55 Card
-dim 30
-modal Title | Body text | Cancel | *OK
-```
-
-### 6.2 Shapes
-
-| Command | Syntax | Flags | Notes |
-|---|---|---|---|
-| `b` | `b x1 y1 x2 y2 [label]` | `.f .o .d .rN` | Rectangle. Label centred, 14 px. No fill unless `.f` (strong) or `.o` (surface) |
-| `i` | `i x1 y1 x2 y2 [label]` | `.f .o .d .rN` | Image placeholder: rectangle with two diagonals. A non-empty label is drawn in the centre (13 px, muted) on a background-coloured strip. In `blocks`: filled block, no diagonals, no label |
-| `video` | `video x1 y1 x2 y2` | `.f .o .d .rN` | Like `i`, plus a play button (circle with triangle) at the centre. Label ignored |
-| `o` | `o x1 y1 x2 y2 [label]` | `.f` | Ellipse inscribed in the box. Label centred, bold, size `min(14, 0.4*h)` |
-| `av` | `av x1 y1 x2 y2 [label]` | - | Like `o`, always filled strong. For initials |
-| `p` | `p x1 y1 x2 y2` | - | Paragraph placeholder: grey lines. Line gap = `max(9, 13 * font factor)`. Line count = `max(1, floor(h / gap))`. Last line is 60% wide if there is more than one line. Label ignored |
-| `l` | `l x1 y1 x2 y2` | `.d` | Line from point 1 to point 2. Label ignored |
-| `a` | `a x1 y1 x2 y2` | `.d .n` | Line with an arrowhead (9 px barbs, +/-0.45 rad) at `(x2, y2)`. Label ignored |
-| `ico` | `ico x1 y1 x2 y2` | - | Icon placeholder: rounded square (radius 22% of the short side) with a circle (20% of w and h). Label ignored |
-
-```wf
-s 400 300
-b 10 10 100 60 Box
-i 110 10 200 60 Photo
-video 210 10 300 60
-o 10 70 60 120 Ring .f
-av 70 70 120 120 AB
-p 130 70 300 120
-l 10 140 100 140 .d
-a 110 140 200 190 .n
-ico 210 130 250 170
-```
-
-### 6.3 Text
-
-| Command | Syntax | Default size | Colour | Notes |
-|---|---|---|---|---|
-| `t` | `t x y label` | 15 | ink | Text. Flags `.b .c .r .m .N` |
-| `h` | `h x y label` | 24 | ink, bold | Heading. Flags `.c .r .m .N` (`.b` has no extra effect) |
-| `n` | `n x y label` | 12 | accent | Note or annotation. Flags `.b .c .r .N` |
-
-- **Rule:** `y` is the TOP of the text line, not the baseline: the line is centred at `y + size * font factor / 2`.
-- **Rule:** The final size is `N * font factor` of the style (section 8).
-- Text is one line. There is no wrapping and no width measuring (section 11). An empty label draws nothing.
-- In the `blocks` style text is drawn as a rounded bar of width `max(size, chars * size * 0.5)` and height `0.55 * size`. In `blueprint` text is upper-cased.
-
-```wf
-s 300 160
-h 20 10 Heading
-t 20 50 Body text
-t 280 50 Right aligned .r
-t 150 80 Centred and bold .c .b
-n 20 110 A note in the accent colour .12
-```
-
-### 6.4 Controls
-
-| Command | Syntax | Flags | Notes |
-|---|---|---|---|
-| `btn` | `btn x1 y1 x2 y2 label` | `.s .rN` | Solid accent button, bold button-text label. `.s`: outline variant, accent text |
-| `in` | `in x1 y1 x2 y2 [placeholder]` | `.rN` | Text field. Label is the muted placeholder, 12 px from the left, vertically centred |
-| `search` | `search x1 y1 x2 y2 [label]` | - | Pill field with magnifier icon. Label default `Search` |
-| `chk` | `chk x1 y1 x2 y2 [label]` | `.on` | Checkbox, square `min(h, 18)` at the left, vertically centred. On when `.on` or the label starts with `*`. Label at `x1 + size + 9` |
-| `radio` | `radio x1 y1 x2 y2 [label]` | `.on` | Like `chk`, circular, dot when on |
-| `tog` | `tog x1 y1 x2 y2 [label]` | `.on` | Switch 38 x 22 at the RIGHT edge (`x2`). Label at the left edge. On when `.on` or `*` prefix |
-| `slider` | `slider x1 y1 x2 y2` | `.N` | Track at the vertical centre, handle at `.N` percent (default 50). Label ignored |
-| `prog` | `prog x1 y1 x2 y2` | `.N` | Progress bar filling the whole box height, `.N` percent (default 50). Label ignored |
-| `seg` | `seg x1 y1 x2 y2 A\|*B\|C` | `.rN` | Segmented control: equal columns, one per part. `*` part is filled. No parts: nothing drawn but the outline |
-| `sel` | `sel x1 y1 x2 y2 [label]` | `.rN` | Dropdown: outline, label at left, down chevron at right |
-| `chip` | `chip x1 y1 x2 y2 [label]` | `.f` | Pill (radius h/2), label centred, 12 px |
-| `badge` | `badge x1 y1 x2 y2 [label]` | - | Accent-filled pill, bold label 11 px |
-
-For `chk`, `radio` and `tog` the leading `*` is removed from the label; for other commands `*` is drawn.
-
-```wf
-s 400 420
-btn 10 10 190 50 Primary
-btn 210 10 390 50 Secondary .s
-in 10 60 390 100 Email address
-search 10 110 390 150
-chk 10 160 200 190 *Remember me
-radio 10 200 200 230 Option .on
-tog 10 240 390 270 Notifications .on
-slider 10 280 390 300 .30
-prog 10 310 390 322 .70
-seg 10 335 390 370 Day | *Week | Month
-sel 10 380 190 410 Country
-chip 210 380 290 410 Tag .f
-badge 300 385 340 405 12
-```
-
-### 6.5 Blocks
-
-| Command | Syntax | Flags | Notes |
-|---|---|---|---|
-| `list` | `list x1 y1 x2 y2 [row \| row ...]` | `.N` | Rows of equal height. Row count = number of parts, or `.N` (default 4) when the label is empty. Each row: text at `x1+14`, right chevron, bottom separator. Empty label: rows show grey placeholder lines |
-| `card` | `card x1 y1 x2 y2 [title]` | `.rN` | Card: image area (top 55%, with diagonals), bold title (default `Title`), grey text lines. Opaque. Default radius 1.5 x style radius |
-| `table` | `table x1 y1 x2 y2 [col \| col ...]` | `.N` | Header with the part labels (default 3 columns), `.N` body rows (default 4). Body cells are grey bars of random length (seeded, section 10) |
-| `chart` | `chart x1 y1 x2 y2` | `.N` | Bar chart, `.N` bars (default 6) with random heights (seeded). The second-last bar uses the accent colour. Axes on the left and bottom. Label ignored |
-| `side` | `side x1 y1 x2 y2 item \| *item ...` | - | Sidebar panel with a right border. One 40 px row per part from `y1 + 12`, each with a small square icon. Opaque |
-| `kbd` | `kbd [x1 y1 x2 y2]` | - | On-screen keyboard (4 rows). Docked at the bottom, 260 px. Label ignored. Opaque |
-
-```wf
-s 400 560
-list 10 10 190 130 Inbox | *Sent | Drafts
-list 210 10 390 130 .3
-card 10 140 190 290 Trip
-table 210 140 390 290 Name | Role | Team .3
-chart 10 300 190 400 .5
-side 210 300 390 400 Home | *Reports | Admin
-kbd 0 420 400 560
-```
-
-### 6.6 Bars (docked)
-
-| Command | Syntax | Notes |
-|---|---|---|
-| `status` | `status [label]` | Phone status bar: label (default `9:41`, bold, 13 px) at left, signal and battery icons at right. Docked 44 px at the top. No background fill |
-| `nav` | `nav [title \| back \| action]` | Navigation bar, opaque, bottom border. Title (part 1) centred, bold, 16 px. Part 2: back label with a left chevron, accent colour. Part 3: right action, accent colour. Empty parts are skipped. Docked 52 px at the top |
-| `tabs` | `tabs [tab \| *tab ...]` | Tab bar, opaque, top border. Equal columns, each with a rounded square icon and a label (10.5 px). Docked 72 px at the bottom |
-
-The chevron of `nav` is drawn by the command: write `Back`, not `< Back`.
-
-```wf
-phone
-status 10:30
-nav Settings | Back | Done
-tabs Home | *Search | Me
-```
-
-### 6.7 Overlays
-
-All three are opaque and are usually drawn last (or on a higher layer).
-
-| Command | Syntax | Flags | Notes |
-|---|---|---|---|
-| `modal` | `modal [x1 y1 x2 y2] title \| body \| btn \| btn ...` | `.rN` | Dialog. Part 1: title (17 px, bold, centred). Part 2: body (13 px, muted); empty or missing: grey placeholder lines. Parts 3 and up: buttons in a 46 px row at the bottom, equal width, accent text, `*` = bold. Default radius 2 x. Default rectangle in 4.3 |
-| `sheet` | `sheet [x1 y1 x2 y2] [title]` | `.rN` | Bottom sheet with a grab handle. Title centred, bold 16 px. Rectangle is drawn 20 px taller than `y2` (clipped by the canvas). Default radius 16 |
-| `toast` | `toast [x1 y1 x2 y2] [label]` | - | Dark pill (style ink fill) with a label in the background colour, 13 px |
-
-```wf
-phone
-b 20 20 370 300 Content below
-dim
-modal Delete item? | This cannot be undone. | Cancel | *Delete
-toast Deleted
-```
-
-### 6.8 Layer commands
-
-`z`, `dim` and `blur` are described in section 7. Syntax summary: `z N`, `dim [PERCENT]`, `blur [RADIUS]`, `.zN` on any item.
-
----
-
-## 7. Layering
-
-### 7.1 Paint order
-
-- **Rule:** Items are sorted by layer `z` (ascending), then by source order. The sort is stable. Items are painted in that order: later items paint over earlier ones.
-- **Rule:** The layer of an item is the value set by the last `z N` statement before it (default 0), unless the item has a `.zN` flag, which overrides it for that item only.
-- `z N` takes one number (decimals and negatives allowed: `z -1`, `z 1.5`). `z` with no valid number resets to 0 (`z 5px` also resets).
-- `.zN` takes digits only, so layers from flags are integers `>= 0`.
-- `dim` and `blur` are items. They have a layer like any other item.
-- The grid cursor of docking (4.3) follows this sorted order.
-
-```wf
-phone
-z 1
-t 20 60 Painted second, written first
-z 0
-b 10 10 380 150 Painted first
-btn 20 200 370 244 Top .z5
-```
-
-### 7.2 dim
-
-`dim [PERCENT]`: paints a black rectangle over the whole canvas with opacity `PERCENT / 100`.
-
-- **Rule:** It darkens everything painted before it in sorted order. Items after it are not darkened.
-- **Rule:** Without a number the opacity is the style default: 0.45 for most styles, 0.55 `blueprint`, 0.6 `dark` and `terminal`. The value is not clamped (`dim 150` gives opacity 1.5, which renders as 1).
-- Multiple `dim` statements stack.
-
-### 7.3 blur
-
-`blur [RADIUS]`: blurs everything painted before it in sorted order.
-
-- **Rule:** The argument is the Gaussian standard deviation in px. Default 4. `blur 0` is valid.
-- **Rule:** Everything painted so far is wrapped in one group with an opaque background-colour rectangle behind it, and that group is blurred. A second `blur` wraps the first group again (the blur adds up).
-- **Rule:** The background grid of `blueprint` and `notebook` is drawn behind the canvas content. The opaque blur background covers it, so the grid is no longer visible inside the canvas after a `blur` (it stays visible in the padding).
-- Items after the `blur` are sharp.
-
-```wf
-phone
-b 20 20 370 200 Background content
-i 20 220 370 400
-blur 6
-dim
-modal Sharp dialog | On top of a blurred page | OK
-```
-
-### 7.4 Opaque and transparent components
-
-A component is opaque if it paints a fill that hides what is under it. Most outline-only components are transparent: earlier content shows through them.
-
-| Opaque (fill) | Transparent (outline or no fill) |
+| Role | Used for |
 |---|---|
-| `btn` (not `.s`), `badge`, `toast`, `prog`, `card`, `modal`, `sheet`, `side`, `nav`, `tabs`, `kbd`, `av`, `tog` track | `b`, `i`, `video`, `o`, `in`, `search`, `sel`, `seg`, `list`, `table` body, `chk`, `radio`, `slider`, `chart` frame, `chip`, `l`, `a`, `t`, `h`, `n`, `status`, `ico`, `p` |
+| background | image and canvas background, `i` label strip, `toast` text |
+| surface | fill of `.o`, `card`, `modal`, `sheet`, `nav`, `tabs`, `side`, key caps, slider handle |
+| ink | text, outlines, the frame, `toast` pill |
+| strong | `.f` fills, `av`, progress track, selected rows, table header, keyboard |
+| muted | placeholders, separators, placeholder lines, `.m` text |
+| accent | `btn`, `badge`, active parts, `n`, `.n`, switches that are on |
+| button text | text on accent fills (`btn`, `badge`, active `seg` part) |
 
-- `.o` makes `b`, `i`, `video` opaque. `.f` fills with the strong colour; in hand-drawn styles (`sketch`, `drawn`, `notebook`) that fill is hatching and not opaque.
-- In the `blocks` style every outline component has a surface fill, so they are opaque.
-- To place a transparent component over a busy area, put an opaque `b ... .o` under it.
+Every colour per style. The `dim` column is the default opacity of [`dim`](#dim).
 
----
-
-## 8. Styles
-
-### 8.1 What a style controls
-
-Colours (background, surface, ink, strong, muted, accent, button text), stroke width, font family, weight and size factor, hand-drawn wobble (`rough`), double stroking and hatch fills, default corner radius, a background grid, upper-casing, `spec` annotations, "blocks" mode, and the default `dim` opacity. A style never changes the geometry that the file specifies.
-
-| Style | Background | Ink | Accent | Stroke | Font (size factor) | Radius | Wobble | Extras |
+| Style | Background | Surface | Ink | Strong | Muted | Accent | Button text | Dim |
 |---|---|---|---|---|---|---|---|---|
-| `clean` (default) | `#ffffff` | `#2b2f36` | `#2563eb` | 1.5 | sans (1.00) | 6 | none | |
-| `sketch` | `#fbf8f1` | `#33312e` | `#e4572e` | 1.6 | Patrick Hand (1.15) | 0 | 1.6 | double stroke, hatch fills |
-| `drawn` | `#ffffff` | `#1e1e1e` | `#1971c2` | 1.7 | Indie Flower (1.12) | 9 | 2.1 | double stroke, hatch fills |
-| `blueprint` | `#1d4f91` | `#eaf2ff` | `#ffd166` | 1.2 | mono (0.92) | 0 | none | line grid 20 px, UPPER-CASE text, dim 0.55 |
-| `dark` | `#15171c` | `#d8dce4` | `#7c9cff` | 1.5 | sans (1.00) | 8 | none | dim 0.6 |
-| `whiteboard` | `#fdfdfd` | `#1e3a8a` | `#dc2626` | 3.0 | Permanent Marker (0.95) | 0 | 1.3 | single stroke |
-| `notebook` | `#fffef8` | `#55585e` | `#2a6fdb` | 1.1 | Kalam (1.05) | 0 | 1.1 | dot grid 16 px, double stroke, hatch fills |
-| `terminal` | `#0b0f0b` | `#39ff7a` | `#39ff7a` | 1.0 | mono (0.92) | 0 | none | dim 0.6 |
-| `blocks` | `#eef0f3` | `#9aa1ac` | `#6b7280` | 0 | sans (1.00) | 8 | none | no outlines, no frame, text as bars |
-| `spec` | `#ffffff` | `#4b5563` | `#d6249f` | 1.0 | sans (1.00) | 0 | none | rulers, size labels, padding 38 |
-| `bold` | `#ffffff` | `#000000` | `#000000` | 3.5 | sans bold (1.08) | 10 | none | |
+| `clean` (default) | `#ffffff` | `#ffffff` | `#2b2f36` | `#e9ecf0` | `#a3a9b3` | `#2563eb` | `#ffffff` | 0.45 |
+| `sketch` | `#fbf8f1` | `#fbf8f1` | `#33312e` | `#cfc8b8` | `#9b958a` | `#e4572e` | `#ffffff` | 0.45 |
+| `drawn` | `#ffffff` | `#ffffff` | `#1e1e1e` | `#b8c4d6` | `#8a8f98` | `#1971c2` | `#ffffff` | 0.45 |
+| `blueprint` | `#1d4f91` | `#1d4f91` | `#eaf2ff` | `#3566a8` | `#8fb3e6` | `#ffd166` | `#1d4f91` | 0.55 |
+| `dark` | `#15171c` | `#1b1e25` | `#d8dce4` | `#2a2f3a` | `#5d6470` | `#7c9cff` | `#0d1017` | 0.6 |
+| `whiteboard` | `#fdfdfd` | `#fdfdfd` | `#1e3a8a` | `#dbe4f5` | `#94a3b8` | `#dc2626` | `#ffffff` | 0.45 |
+| `notebook` | `#fffef8` | `#fffef8` | `#55585e` | `#c4c4c4` | `#a9abb0` | `#2a6fdb` | `#ffffff` | 0.45 |
+| `terminal` | `#0b0f0b` | `#0b0f0b` | `#39ff7a` | `#123a1f` | `#1f8a45` | `#39ff7a` | `#0b0f0b` | 0.6 |
+| `blocks` | `#eef0f3` | `#ffffff` | `#9aa1ac` | `#d3d7dd` | `#c3c8d0` | `#6b7280` | `#ffffff` | 0.45 |
+| `spec` | `#ffffff` | `#ffffff` | `#4b5563` | `#e9ecf0` | `#a3a9b3` | `#d6249f` | `#ffffff` | 0.45 |
+| `bold` | `#ffffff` | `#ffffff` | `#000000` | `#dddddd` | `#777777` | `#000000` | `#ffffff` | 0.45 |
 
-Other `clean` values: surface `#ffffff`, strong `#e9ecf0`, muted `#a3a9b3`, button text `#ffffff`, dim 0.45. Every style overrides only some of these, the rest are the `clean` values. SVG font names are `Inter`, `Patrick Hand`, `Indie Flower`, `Permanent Marker`, `Kalam`, `Share Tech Mono`, each with a fallback. The CLI embeds the fonts for PNG output.
+### 7.2 Stroke, font, radius and extras
 
-Details:
+Font class: plain (`Inter`, fallback Liberation Sans), hand-drawn (a different family per style), mono (`Share Tech Mono`). The CLI embeds all the fonts for PNG output. The font factor multiplies every text size: drawn size = nominal size x font factor.
 
-- `spec`: boxes with explicit coordinates (not lines, not docked) get a small label `x,y WxH` at their top-left, using rounded canvas pixels. Rulers with ticks every 50 px and numbers every 100 px are drawn above and left of the canvas.
-- `blocks`: text becomes grey bars, outlines vanish, shapes get surface fills, `i`/`video`/`card` images are plain blocks.
+| Style | Stroke | Font class and family | Font factor | Radius | Wobble | Extras |
+|---|---|---|---|---|---|---|
+| `clean` | 1.5 | plain | 1.00 | 6 | none | none |
+| `sketch` | 1.6 | hand-drawn, Patrick Hand | 1.15 | 0 | 1.6 | double stroke, hatch fills |
+| `drawn` | 1.7 | hand-drawn, Indie Flower | 1.12 | 9 | 2.1 | double stroke, hatch fills |
+| `blueprint` | 1.2 | mono | 0.92 | 0 | none | line grid every 20 px, UPPER-CASE text |
+| `dark` | 1.5 | plain | 1.00 | 8 | none | none |
+| `whiteboard` | 3.0 | hand-drawn, Permanent Marker | 0.95 | 0 | 1.3 | single stroke |
+| `notebook` | 1.1 | hand-drawn, Kalam | 1.05 | 0 | 1.1 | dot grid every 16 px, double stroke, hatch fills |
+| `terminal` | 1.0 | mono | 0.92 | 0 | none | none |
+| `blocks` | none (0) | plain | 1.00 | 8 | none | no outlines, no frame, text drawn as bars |
+| `spec` | 1.0 | plain (rulers and size labels in mono) | 1.00 | 0 | none | rulers, size labels, padding 38 |
+| `bold` | 3.5 | plain, bold weight | 1.08 | 10 | none | none |
+
+### 7.3 Style details
+
+- `spec`: box commands with explicit coordinates (not `l`, not `a`, not docked) get a small label `x,y W×H` at their top-left (it uses the character `×`, not `x`), in rounded canvas pixels. Rulers with ticks every 50 px and numbers every 100 px are drawn above and left of the canvas.
+- `blocks`: text becomes grey rounded bars of width `max(size, chars * size * 0.5)` and height `0.55 * size`. Outlines vanish, shapes get fills, `i`, `video` and `card` images are plain blocks.
 - `blueprint`: all text is upper-cased.
+- Hand-drawn styles (`sketch`, `drawn`, `whiteboard`, `notebook`) wobble every line, outline and ellipse using the seeded generator ([12.3](#123-determinism-and-seed)). Hatch fills: [8.2](#82-opaque-and-transparent-components).
 
-### 8.2 Choosing a style
+### 7.4 Choosing a style
 
 Order of precedence, highest first:
 
 1. CLI `-s NAME`.
-2. `style NAME` statement (the last one in the file).
+2. The last `style NAME` statement in the file.
 3. `clean`.
 
-- **Rule:** The CLI flag wins over the `style` statement.
+- **Rule:** The CLI option wins over the `style` statement.
 - **Rule:** `-s all` and `-s a,b,c` render a sheet of tiles. The `style` statement is ignored in a sheet.
-- **Rule:** Style names are case-sensitive. An unknown name falls back to `clean` silently, with no warning (also `style` with no name and `-s nosuch`).
+- **Rule:** `style` takes the whole rest of the statement, trimmed, as the name. Names are case-sensitive and there is no quote handling or flag stripping: `style "dark"` and `style dark .f` are not `dark`.
+- **Rule:** An unknown name falls back to `clean` silently, with no warning. This also holds for `style` without a name and for `-s nosuch`.
 - Custom themes are not supported: only the 11 built-in styles exist.
 
 ```wf
@@ -642,17 +498,799 @@ t 20 120 Labels are upper-case here
 
 ---
 
-## 9. Errors and warnings
+## 8. Layering
 
-### 9.1 Warnings
+### 8.1 Paint order
 
-A warning never stops rendering. The statement that caused it is skipped. Warnings go to stderr as `warning: MESSAGE`, one per line. Parser warnings come first (source order), then renderer warnings (paint order).
+- **Rule:** Items are sorted by layer (ascending), then by source order. The sort is stable. Items are painted in that order: later items paint over earlier ones.
+- **Rule:** The layer of an item is the value set by the last [`z N`](#z) statement before it (default 0), unless the item has a `.zN` flag, which overrides it for that item only.
+- `z N` takes one number (decimals and negatives allowed: `z -1`, `z 1.5`). `z` without a valid number resets to 0 (`z 5px` also resets).
+- `.zN` takes digits only, so layers from flags are integers `>= 0`.
+- [`dim`](#dim) and [`blur`](#blur) are items. They have a layer like any other item and affect only items painted before them.
+- **Rule:** The docking cursors ([5.3](#53-docking)) follow this sorted order.
+
+```wf
+phone
+z 1
+t 20 60 Painted second, written first
+z 0
+b 10 10 380 150 Painted first
+btn 20 200 370 244 Top .z5
+```
+
+### 8.2 Opaque and transparent components
+
+A component is opaque if it paints a fill that hides what is under it. Outline-only components are transparent: earlier content shows through them.
+
+| Class | Components |
+|---|---|
+| Always opaque | `av`, `badge`, `btn` (not with `.s`), `card`, `kbd`, `modal`, `nav`, `prog`, `sheet`, `side`, `tabs`, `toast`, `tog` (the switch track) |
+| Opaque with a fill flag | `b`, `i`, `video` with `.f` or `.o`. `o` and `chip` with `.f` |
+| Transparent | `b i video o chip` without a fill flag, `btn .s`, `in search sel seg list table chart chk radio slider status ico p l a t h n` |
+
+- Parts of transparent components can be filled (the `table` header row, `chart` bars, the active `seg` segment). The rest of the component stays transparent.
+- **Exception, hatching:** in `sketch`, `drawn` and `notebook`, `.f` on `b`, `i` and `video` draws hatch lines instead of a solid fill when the radius is smaller than a third of the height. Hatch lines do not hide what is under them. `.o` on `i` and `video` is hatched the same way (with the surface colour). `.o` on `b`, `.f` on `o` and `.f` on `chip` are solid in every style. A large radius (`.r` of at least a third of the height) makes `.f` solid again.
+- In `blocks`, `b i video in search sel seg chip table ico` and the rows of `list` get fills, so they hide what is under them. `o`, `l`, `a`, `slider`, `p` and `chart` do not.
+- To place a transparent component over a busy area, put an opaque `b ... .o` under it. A fill drawn after text covers the text (`o ... .f` after a `t` hides it).
+
+---
+
+## 9. Commands A-Z
+
+Entry format: syntax, then a line `Alias / Parts / Flags / Docks / Opaque`, then notes and an example. Text sizes are nominal ([2](#2-glossary)); the drawn size is nominal x font factor. "Label" means the label after numbers and flags ([6.3](#63-quotes-and-the-label)). "Rectangle" is `x1 y1 x2 y2` ([5.1](#51-box-and-point-commands)).
+
+### `a`
+
+`a x1 y1 x2 y2` : arrow. Line from point 1 to point 2 with an arrowhead (two 9 px barbs, +/-0.45 rad) at `(x2, y2)`.
+
+Alias: `arrow`. Parts: no. Flags: `.d` dashed, `.n` accent colour. Docks: no. Opaque: no. The label is ignored. Direction is kept (no corner normalisation).
+
+```wf
+a 10 10 200 80 .n
+```
+
+### `av`
+
+`av x1 y1 x2 y2 [initials]` : avatar. Ellipse inscribed in the rectangle, always filled with the strong colour. The label is drawn centred, bold, size `min(14, 0.4 * h)`.
+
+Alias: `avatar`. Parts: no. Flags: none. Docks: no. Opaque: yes.
+
+```wf
+av 10 10 60 60 AB
+```
+
+### `b`
+
+`b x1 y1 x2 y2 [label]` : the plain rectangle (alias `box`). The label is always centred in the rectangle, 14 px, not bold. To title a container, draw the title with a separate `t` or `h`.
+
+Alias: `box`. Parts: no. Flags: `.f` strong fill, `.o` surface fill, `.d` dashed, `.rN`. Docks: no. Opaque: only with `.f` or `.o` ([8.2](#82-opaque-and-transparent-components)).
+
+```wf
+b 10 10 200 80 Centred label .f
+```
+
+### `badge`
+
+`badge x1 y1 x2 y2 [label]` : accent-filled pill (radius h/2), bold label 11 px in the button text colour, centred. Use at least 18 px height.
+
+Parts: no. Flags: none. Docks: no. Opaque: yes.
+
+```wf
+badge 10 10 40 28 12
+```
+
+### `blur`
+
+`blur [RADIUS]` : blurs everything painted before it ([8.1](#81-paint-order)). The argument is the Gaussian standard deviation in px (default 4). `blur 0` is valid. Use values of 0 or more: a negative value writes an invalid negative `stdDeviation` ([11.4](#114-extreme-values)).
+
+Flags: `.zN` only. The label is ignored. Opaque: not applicable.
+
+- **Rule:** Everything painted so far is wrapped in one group with an opaque background-colour rectangle behind it, and that group is blurred. A second `blur` wraps the first group again, so the blur adds up.
+- **Rule:** The background grid of `blueprint` and `notebook` is behind the canvas content. The opaque group background covers it, so the grid is gone inside the canvas after a `blur` (it stays in the padding).
+- Items after the `blur` are sharp. Recipe: [10.4](#104-dialog-and-sheet-over-a-page).
+
+```wf
+b 20 20 370 200 Background content
+blur 6
+```
+
+### `btn`
+
+`btn x1 y1 x2 y2 label` : button. Solid accent fill and outline, bold 14 px label in the button text colour, centred. With `.s`: no fill, accent outline, accent text (the secondary button).
+
+Parts: no. Flags: `.s`, `.rN`. Docks: no. Opaque: yes, except with `.s`.
+
+```wf
+btn 16 20 374 64 Send
+btn 16 80 374 124 Cancel .s
+```
+
+### `card`
+
+`card x1 y1 x2 y2 [title]` : card. Surface fill, radius 1.5 x the style radius. The top 55% is an image area (strong fill, diagonals). Below: a bold 14 px title at `x1+12` (default `Title`) and grey text lines down to `y2-8`.
+
+Parts: no. Flags: `.rN`. Docks: no. Opaque: yes.
+
+```wf
+card 10 10 190 160 Trip
+```
+
+### `chart`
+
+`chart x1 y1 x2 y2` : bar chart. `.N` bars (default 6) with random heights (25% to 95% of `h - 12`, seeded, [12.3](#123-determinism-and-seed)). The second-last bar uses the accent colour. Axes on the left and bottom. The label is ignored.
+
+Parts: no. Flags: `.N`. Docks: no. Opaque: no (bars are filled, the rest is not).
+
+Minimum size: `w >= 16 + 8 * bars` and `h > 12`, otherwise bars get a negative size ([11.4](#114-extreme-values)).
+
+```wf
+chart 10 10 190 120 .5
+```
+
+### `chip`
+
+`chip x1 y1 x2 y2 [label]` : pill (radius h/2), label centred, 12 px. Without `.f` it is an outline.
+
+Parts: no. Flags: `.f`. Docks: no. Opaque: only with `.f`.
+
+```wf
+chip 10 10 80 38 Tag .f
+```
+
+### `chk`
+
+`chk x1 y1 x2 y2 [label]` : checkbox. A square of `min(h, 18)` at the left, vertically centred, with a check mark in the accent colour when on. The 14 px label starts at `x1 + size + 9`.
+
+Parts: no (only the leading `*` counts, [6.4](#64-parts-and-the-active-marker)). Flags: `.on`. Docks: no. Opaque: no. On when `.on` is given or the label starts with `*`.
+
+```wf
+chk 10 10 200 40 *Remember me
+```
+
+### `dim`
+
+`dim [PERCENT]` : paints a black rectangle over the whole canvas with opacity `PERCENT / 100`. Without a number the opacity is the style default ([7.1](#71-colour-roles): 0.45, 0.55 `blueprint`, 0.6 `dark` and `terminal`). `dim 0` is opacity 0 (invisible), not the default.
+
+Flags: `.zN` only. The label is ignored.
+
+- **Rule:** It darkens everything painted before it in paint order. Items after it are not darkened.
+- Values outside 0 to 100 are not clamped (`dim 150` writes opacity 1.5, which renderers treat as 1). Several `dim` statements stack.
+
+```wf
+b 20 20 370 200 Page
+dim 40
+```
+
+### `g`
+
+`g GX GY` : sets grid units ([4.3](#43-grid-units)). Needs both numbers, otherwise silently ignored. Creates no item.
+
+```wf
+g 39 84.4
+b 2 8 37 20 Card
+```
+
+### `h`
+
+`h x y label` : heading. Default nominal size 24, bold, ink colour. `y` is the top of the text line.
+
+Parts: no. Flags: `.c`, `.r`, `.m`, `.N` (`.b` has no extra effect). Docks: no. Opaque: no.
+
+```wf
+h 20 20 Heading
+```
+
+### `i`
+
+`i x1 y1 x2 y2 [label]` : image placeholder. A rectangle with two diagonals. A non-empty label is drawn in the centre (13 px, muted) on a background-coloured strip 20 px high and `7.5 * font factor` px per UTF-16 unit plus 12 px wide. In `blocks`: a filled block, no diagonals, no label.
+
+Alias: `img`. Parts: no. Flags: `.f`, `.o`, `.d`, `.rN`. Docks: no. Opaque: only with a fill flag ([8.2](#82-opaque-and-transparent-components)).
+
+```wf
+i 10 10 200 120 Photo
+```
+
+### `ico`
+
+`ico x1 y1 x2 y2` : icon placeholder. A rounded square (radius 22% of the short side) with a circle (20% of w and h). The label is ignored. In `blocks`: a filled square.
+
+Parts: no. Flags: none. Docks: no. Opaque: no.
+
+```wf
+ico 10 10 50 50
+```
+
+### `in`
+
+`in x1 y1 x2 y2 [placeholder]` : text field. An outline. The label is the muted placeholder, 14 px, 12 px from the left, vertically centred.
+
+Alias: `input`. Parts: no. Flags: `.rN`. Docks: no. Opaque: no.
+
+```wf
+in 10 10 300 54 Email address
+```
+
+### `kbd`
+
+`kbd [x1 y1 x2 y2]` : on-screen keyboard, 4 rows of keys (10, 9, 7 and 3 keys) on a strong-colour panel. The label is ignored.
+
+Parts: no. Flags: none. Docks: yes, `0, bot-260, W, bot` (260 px at the bottom). Opaque: yes.
+
+Minimum size with explicit coordinates: `w >= 80` and `h >= 60` are safe (`w` below 72 or `h` below 54 gives keys a negative size) ([11.4](#114-extreme-values)).
+
+```wf
+kbd
+```
+
+### `l`
+
+`l x1 y1 x2 y2` : line from point 1 to point 2. The label is ignored. Direction is kept.
+
+Parts: no. Flags: `.d`. Docks: no. Opaque: no.
+
+```wf
+l 10 10 200 10 .d
+```
+
+### `list`
+
+`list x1 y1 x2 y2 [row | row ...]` : list of rows of equal height `h / rows`. Row count = number of parts, or `.N` (default 4) when the label is empty. Each row: 14 px text at `x1+14`, a right chevron at `x2-16`, a bottom separator. An empty label shows grey placeholder lines in the rows. `.N` is ignored when there is a label.
+
+Parts: yes (an active part is bold). Flags: `.N`. Docks: no. Opaque: no.
+
+```wf
+list 10 10 300 190 Inbox | *Sent | Drafts
+list 10 200 300 380 .3
+```
+
+### `modal`
+
+`modal [x1 y1 x2 y2] title | body | button | button ...` : dialog. Part 1: title (17 px, bold, centred). Part 2: body (13 px, muted, one line); empty or missing: grey placeholder lines. Parts 3 and up: buttons in a 46 px row at the bottom, equal width, accent text, bold when active. Radius default 2 x the style radius.
+
+Parts: yes (`*` is removed from title and body without effect). Flags: `.rN`. Docks: yes, centred, `w = min(W-48, 340)`, `h = 190` ([5.3](#53-docking)). Opaque: yes.
+
+```wf
+modal Delete item? | This cannot be undone. | Cancel | *Delete
+```
+
+### `n`
+
+`n x y label` : note or annotation. Default nominal size 12, always the accent colour. `y` is the top of the text line.
+
+Parts: no. Flags: `.b`, `.c`, `.r`, `.N` (`.m` is ignored). Docks: no. Opaque: no.
+
+```wf
+n 20 20 A note in the accent colour
+```
+
+### `nav`
+
+`nav [title | back | action]` : navigation bar, 52 px, surface fill, bottom border. Part 1: title, centred, bold, 16 px. Part 2: back label with a left chevron (drawn by the command: write `Back`, not `< Back`), accent colour. Part 3: right action, accent colour. Empty parts are skipped.
+
+Parts: yes (`*` is removed without effect). Flags: none. Docks: yes, `0, top, W, top+52`. Opaque: yes.
+
+```wf
+nav Settings | Back | Done
+```
+
+### `o`
+
+`o x1 y1 x2 y2 [label]` : ellipse inscribed in the rectangle. The label is centred, bold, size `min(14, 0.4 * h)`.
+
+Parts: no. Flags: `.f` strong fill. Docks: no. Opaque: only with `.f`.
+
+```wf
+o 10 10 60 60 Ring .f
+```
+
+### `p`
+
+`p x1 y1 x2 y2` : paragraph placeholder of grey lines. Line gap = `max(9, 13 * font factor)`. Line count = `max(1, floor(h / gap))`. The last line is 60% wide if there is more than one line. The label is ignored.
+
+Parts: no. Flags: none. Docks: no. Opaque: no.
+
+```wf
+p 10 10 200 80
+```
+
+### Presets
+
+`phone` `tablet` `desktop` `laptop` `watch` `square` : set the canvas size. The rest of the statement is ignored.
+
+| Preset | W x H |
+|---|---|
+| `phone` | 390 x 844 |
+| `tablet` | 820 x 1180 |
+| `desktop` | 1440 x 900 |
+| `laptop` | 1280 x 800 |
+| `watch` | 198 x 242 |
+| `square` | 600 x 600 |
+
+```wf
+tablet
+```
+
+### `prog`
+
+`prog x1 y1 x2 y2` : progress bar. A pill filling the whole rectangle height: strong track, accent fill to `.N` percent (default 50; `.0` is 0 percent). The label is ignored.
+
+Parts: no. Flags: `.N`. Docks: no. Opaque: yes.
+
+```wf
+prog 10 10 300 20 .70
+```
+
+### `radio`
+
+`radio x1 y1 x2 y2 [label]` : like `chk`, but a circle of diameter `min(h, 18)` with a dot in the accent colour when on.
+
+Parts: no (only the leading `*` counts). Flags: `.on`. Docks: no. Opaque: no.
+
+```wf
+radio 10 10 200 40 Option .on
+```
+
+### `s`
+
+`s W H` : sets the canvas size. Two numbers (decimals and negatives parse). With fewer than 2 numbers it is silently ignored. Creates no item.
+
+```wf
+s 400 300
+```
+
+### `search`
+
+`search x1 y1 x2 y2 [label]` : pill field (radius h/2) with a magnifier icon. The muted 14 px label starts at `x1 + h/2 + 18`; an empty label shows `Search`.
+
+Parts: no. Flags: none. Docks: no. Opaque: no.
+
+```wf
+search 10 10 300 50
+```
+
+### `seg`
+
+`seg x1 y1 x2 y2 A | *B | C` : segmented control: equal columns, one per part, 13 px labels centred. The active part is filled with the accent colour. No parts: only the outline is drawn.
+
+Parts: yes. Flags: `.rN`. Docks: no. Opaque: no (the active segment is filled).
+
+```wf
+seg 10 10 300 44 Day | *Week | Month
+```
+
+### `sel`
+
+`sel x1 y1 x2 y2 [label]` : dropdown. An outline, the 14 px label at the left (`x1+12`), a down chevron at the right.
+
+Parts: no. Flags: `.rN`. Docks: no. Opaque: no.
+
+```wf
+sel 10 10 200 50 Country
+```
+
+### `sheet`
+
+`sheet [x1 y1 x2 y2] [title]` : bottom sheet with a grab handle. Surface fill, default radius 16. The title is centred, bold, 16 px. The rectangle is drawn 20 px taller than `y2` (clipped by the canvas).
+
+Parts: no. Flags: `.rN`. Docks: yes, `0, 0.55*H, W, H`. Opaque: yes. Items that should appear inside the sheet are written after it ([10.4](#104-dialog-and-sheet-over-a-page)).
+
+```wf
+sheet Share
+```
+
+### `side`
+
+`side x1 y1 x2 y2 item | *item ...` : sidebar panel with a right border. One 40 px row per part, starting at `y1 + 12`, each with a small square icon and a 13 px label. The active row is highlighted, with accent icon and bold text. It does not dock: coordinates are required.
+
+Parts: yes. Flags: none. Docks: no. Opaque: yes.
+
+```wf
+side 0 0 200 300 Home | *Reports | Admin
+```
+
+### `slider`
+
+`slider x1 y1 x2 y2` : track at the vertical centre, handle (radius 8) at `.N` percent of the width (default 50; `.0` is 0 percent). Use a height of at least 16. The label is ignored.
+
+Parts: no. Flags: `.N`. Docks: no. Opaque: no.
+
+```wf
+slider 10 10 300 30 .30
+```
+
+### `status`
+
+`status [label]` : phone status bar. The label (default `9:41`, bold, 13 px) at `x1+24`, battery and signal icons at the right. No background fill.
+
+Parts: no. Flags: none. Docks: yes, `0, top, W, top+44`. Opaque: no.
+
+```wf
+status 10:30
+```
+
+### `style`
+
+`style NAME` : chooses a style ([7.4](#74-choosing-a-style)). The value is the raw rest of the statement, trimmed, case-sensitive. Creates no item.
+
+```wf
+style sketch
+b 20 20 200 80 Sketch
+```
+
+### `t`
+
+`t x y label` : text, one line. Default nominal size 15, ink colour. `y` is the TOP of the text line: the line is centred at `y + size * font factor / 2`. An empty label draws nothing. In `blocks` text is a bar; in `blueprint` it is upper-cased.
+
+Parts: no (`|` is drawn). Flags: `.b` bold, `.c` centre anchor, `.r` right anchor, `.m` muted, `.N` size. Docks: no. Opaque: no.
+
+```wf
+t 20 20 Body text
+t 280 50 Right aligned .r
+t 150 80 Centred and bold .c .b
+```
+
+### `table`
+
+`table x1 y1 x2 y2 [col | col ...]` : table. A header row with the part labels (bold 12 px; default 3 columns when there is no label) and `.N` body rows (default 4), so row height = `h / (N + 1)`. Body cells are grey bars of random length (seeded, [12.3](#123-determinism-and-seed)): body cells cannot hold text from the label. Put text with separate `t` statements.
+
+Parts: yes (`*` is removed without effect). Flags: `.N`. Docks: no. Opaque: no (the header row is filled).
+
+```wf
+table 10 10 300 160 Name | Role | Team .3
+```
+
+### `tabs`
+
+`tabs [tab | *tab ...]` : tab bar, 72 px, surface fill, top border. Equal columns, each with a rounded square icon and a 10.5 px label. The active tab uses the accent colour and bold.
+
+Parts: yes. Flags: none. Docks: yes, `0, bot-72, W, bot`. Opaque: yes.
+
+```wf
+tabs Home | *Search | Me
+```
+
+### `toast`
+
+`toast [x1 y1 x2 y2] [label]` : dark pill (ink fill) with a 13 px label in the background colour.
+
+Parts: no. Flags: none. Docks: yes, 44 px high, `y1 = bot-60`, `y2 = bot-16`, `w = min(W-64, 320)`. Opaque: yes.
+
+```wf
+toast Saved
+```
+
+### `tog`
+
+`tog x1 y1 x2 y2 [label]` : switch. A 38 x 22 switch at the RIGHT edge (`x2`), the 14 px label at the left edge (`x1`). On when `.on` is given or the label starts with `*`.
+
+Alias: `toggle`. Parts: no (only the leading `*` counts). Flags: `.on`. Docks: no. Opaque: yes (the switch track).
+
+```wf
+tog 10 10 300 40 Notifications .on
+```
+
+### `video`
+
+`video x1 y1 x2 y2` : like `i`, plus a play button (circle with triangle) at the centre. The label is ignored. In `blocks`: a filled block with the play button, no diagonals.
+
+Parts: no. Flags: `.f`, `.o`, `.d`, `.rN`. Docks: no. Opaque: only with a fill flag ([8.2](#82-opaque-and-transparent-components)).
+
+```wf
+video 10 10 200 120
+```
+
+### `WxH`
+
+`390x844` : sets the canvas size. `W` and `H` are digits only: no decimals, no spaces. Case-insensitive (`400X300`). The rest of the statement is ignored.
+
+```wf
+400x300
+```
+
+### `z`
+
+`z N` : sets the layer of all following items ([8.1](#81-paint-order)). Decimals and negatives are allowed. No valid number resets to 0. Creates no item.
+
+```wf
+z 1
+t 20 20 Painted after layer 0
+z 0
+b 10 10 200 80 Painted first
+```
+
+---
+
+## 10. Recipes
+
+Every example below renders without warnings. The numbers were checked by rendering the PNG.
+
+### 10.1 Text fitting
+
+Text is not measured ([3](#3-rules-that-bite)). Widths below are measured on PNG output of the CLI (embedded fonts) at the default sizes.
+
+Width per character as a fraction of the nominal size N (the font factor is already inside the numbers). Typical means mixed-case English words.
+
+| Style | Typical | ALL CAPS | Digits |
+|---|---|---|---|
+| `clean`, `dark`, `spec` (plain) | 0.45 | 0.61 | 0.54 |
+| `bold` (plain, bold weight) | 0.53 | 0.67 | 0.58 |
+| `sketch` (hand-drawn) | 0.42 | 0.51 | 0.47 |
+| `drawn` (hand-drawn) | 0.48 | 0.60 | 0.46 |
+| `notebook` (hand-drawn) | 0.46 | 0.59 | 0.53 |
+| `whiteboard` (hand-drawn) | 0.48 | 0.61 | 0.52 |
+| `blueprint`, `terminal` (mono) | 0.49 | 0.49 | 0.49 |
+| `blocks` (bars) | 0.50 | 0.50 | 0.50 |
+
+- **Planning rule:** text width = characters x 0.6 x N. It holds for every style and every typical text. For ALL CAPS and digit-heavy text use 0.7 x N. Bold button text is already inside the 0.6.
+- Nominal sizes of built-in labels: `b`, `btn`, `in`, `sel`, `chk`, `list`, `card` 14; `chip` 12; `badge` 11; `modal` title 17, body 13; `nav` title 16; `tabs` 10.5; `t` 15; `n` 12; `h` 24.
+- Shape width = characters x 0.6 x N + 2 x padding. Padding: 12 for `btn`, `in`, `sel`, `list`, `chip`; 6 for `badge`; 14 for a chat bubble.
+- A viewer that renders the SVG with another font can be wider. Keep 10% slack.
+
+Maximum characters per rectangle width, for mixed-case text (planning rule, 12 px padding on each side):
+
+| Rectangle width | N = 12 | N = 14 | N = 15 | N = 18 |
+|---|---|---|---|---|
+| 60 | 5 | 4 | 4 | 3 |
+| 80 | 7 | 6 | 6 | 5 |
+| 100 | 10 | 9 | 8 | 7 |
+| 120 | 13 | 11 | 10 | 8 |
+| 160 | 18 | 16 | 15 | 12 |
+| 200 | 24 | 20 | 19 | 16 |
+| 280 | 35 | 30 | 28 | 23 |
+| 358 | 46 | 39 | 37 | 30 |
+
+For ALL CAPS divide by 1.2. Longer text: break it by hand into several `t` statements, 20 px apart for nominal size 14 (pitch 1.4 x N). To centre a `t` line vertically in a rectangle, use `y = rectangle centre - N x font factor / 2` (for `clean`: centre - 7 for N = 14).
+
+```wf
+s 390 330
+# bubble width = chars x 0.6 x 14 + 28  (26 chars -> 246)
+b 16 16 262 56 .r16
+t 28 29 Are we still on for lunch? .14
+# 29 chars -> 272, right-aligned to x2 = 374
+b 102 66 374 106 .r16 .f
+t 116 79 Yes! 12:30 at the usual place .14
+# manual line breaks: one t per line, pitch 20; longest line 21 chars -> 204
+b 16 116 220 196 .r16
+t 28 126 Your parcel has shipped. .14
+t 28 146 It should arrive on .14
+t 28 166 Thursday before noon. .14
+# chip: chars x 0.6 x 12 + 24  (6 chars -> 67)
+chip 16 220 84 248 Unread .f
+chip 94 220 154 248 Today
+# button: chars x 0.6 x 14 + 24  (16 chars -> 158)
+btn 16 270 174 314 Mark all as read
+```
+
+### 10.2 Safe content area
+
+Phone canvas, 390 x 844 ([5.3](#53-docking)). Content y range between the bars:
+
+| Bars (in this paint order) | Safe y range |
+|---|---|
+| `status` | 44 to 844 |
+| `status`, `nav` | 96 to 844 |
+| `status`, `nav`, `tabs` | 96 to 772 |
+| `status`, `nav`, `kbd` | 96 to 584 |
+| `status`, `nav`, `tabs`, `kbd` | 96 to 512 (`kbd` 512 to 772 sits above `tabs`) |
+| `status`, `nav`, `kbd`, `tabs` | 96 to 512, but `tabs` (512 to 584) sits above `kbd` (584 to 844). Leave `tabs` out when the keyboard is open |
+
+Standard margins: 16 px left and right (x from 16 to 374 on a phone), 12 to 16 px between rows of content.
+
+| Component | Height | Why |
+|---|---|---|
+| `btn`, `in`, `sel` | 44 | touch size; text is centred |
+| `search` | 36 to 44 | pill, radius h/2 |
+| `list` row | 52 to 60 | list height = rows x row height (5 rows x 56 = 280) |
+| `seg` | 32 to 40 | |
+| `chip` | 28 to 32 | |
+| `badge` | 18 to 22 | 11 px text |
+| `tog` | 28 to 44 | switch is 22 high |
+| `chk`, `radio` | 24 to 32 | the square is 18 |
+| `slider` | 20 to 30 | handle is 16 |
+| `prog` | 6 to 12 | fills the whole height |
+
+```wf
+phone
+status
+nav Settings | Back
+tabs Home | *Search | Me
+# safe content area with status + nav + tabs: y 96 .. 772, margins 16
+b 0 96 390 772 .d
+in 16 112 374 156 Name
+sel 16 168 374 212 Country
+list 16 224 374 504 Profile | Privacy | Billing | Help | About
+btn 16 520 374 564 Save
+tog 16 580 374 608 Notifications .on
+prog 16 624 374 634 .60
+t 16 660 Row height 56: 5 rows x 56 = 280 .14
+```
+
+### 10.3 Choosing grid divisors
+
+With `g GX GY` one unit is `W / GX` by `H / GY` px ([4.3](#43-grid-units)). Pick `GX = W / cell` and `GY = H / cell` for a round cell size. Fractions are fine.
+
+| Canvas | 10 px cells | 20 px cells | 5 px cells |
+|---|---|---|---|
+| `phone` 390 x 844 | `g 39 84.4` | `g 19.5 42.2` | `g 78 168.8` |
+| `tablet` 820 x 1180 | `g 82 118` | `g 41 59` | `g 164 236` |
+| `desktop` 1440 x 900 | `g 144 90` | `g 72 45` | `g 288 180` |
+| `laptop` 1280 x 800 | `g 128 80` | `g 64 40` | `g 256 160` |
+| `watch` 198 x 242 | `g 19.8 24.2` | `g 9.9 12.1` | `g 39.6 48.4` |
+| `square` 600 x 600 | `g 60 60` | `g 30 30` | `g 120 120` |
+
+Text sizes and `.N` stay in px, so only positions are in units. Coordinates are rounded to 0.1 px in the output.
+
+```wf
+phone
+g 39 84.4
+# 1 unit = 10 px: x 1..38 is 10..380, y 8..20 is 80..200
+b 1 8 38 20 Card
+btn 1 22 38 26 Go
+```
+
+### 10.4 Dialog and sheet over a page
+
+Statement order matters: a `blur` or `dim` affects only what is written (and sorted) before it ([8.1](#81-paint-order)). Write the page, then `blur`, then `dim`, then the dialog.
+
+```wf
+phone
+status
+nav Files | | Edit
+list 0 96 390 500 Report.pdf | Budget.xlsx | Photos | Notes | Archive | Trash
+tabs Files | *Recent | Shared
+# order matters: the page first, then blur, then dim, then the dialog
+blur 5
+dim 40
+modal Delete file? | Report.pdf will be removed. | Cancel | *Delete
+```
+
+A sheet is drawn over the page the same way. Items that belong inside the sheet are written after it, on the same layer.
+
+```wf
+phone
+status
+nav Photos | | Select
+i 16 112 374 400 Photo
+t 16 416 Sunset .b
+dim
+# the sheet is written after dim, so it is not darkened
+sheet Share
+# content of the sheet: written after it, same layer
+btn 16 560 374 604 Copy link
+btn 16 620 374 664 Send to a contact .s
+btn 16 680 374 724 Cancel .s
+```
+
+### 10.5 Several screens in one image
+
+The language has one canvas ([12.5](#125-what-the-language-cannot-do)). Put several screens on a wide canvas. Give `status`, `nav`, `tabs` and `kbd` explicit coordinates (docked bars always span the whole canvas). Use fixed offsets: screen k at `x0 = 20 + 340 * k`, width 300, gutter 40 between screens. Draw each screen outline first with an opaque `b ... .r0 .o`, then its bars. Arrows go in the gutter at the height of the tapped element.
+
+```wf
+s 1020 640
+# three screens, each 300 x 580, at x0 = 20, 360, 700; top y = 40; gutter x0+300 .. x0+340
+n 20 14 1. Inbox
+n 360 14 2. Message
+n 700 14 3. Reply
+# screen 1 (x0 = 20): status 40-84, nav 84-136, tabs 548-620
+b 20 40 320 620 .r0 .o
+status 20 40 320 84
+nav 20 84 320 136 Inbox | | Edit
+list 20 136 320 436 Ana | Ben | Cleo | Dan | Eva
+tabs 20 548 320 620 Mail | *Chat | Me
+# screen 2 (x0 = 360)
+b 360 40 660 620 .r0 .o
+status 360 40 660 84
+nav 360 84 660 136 Ana | Back
+p 376 156 644 256
+btn 376 276 644 320 Reply
+tabs 360 548 660 620 Mail | *Chat | Me
+# screen 3 (x0 = 700)
+b 700 40 1000 620 .r0 .o
+status 700 40 1000 84
+nav 700 84 1000 136 Reply | Cancel | Send
+in 716 156 984 200 Write a message
+kbd 700 360 1000 620
+# arrows in the gutters, at the height of the tapped element
+a 324 240 356 240 .n
+a 664 298 696 298 .n
+```
+
+### 10.6 Annotations and error states
+
+- Put markers and notes in a gutter outside the screen (here the right gutter) so they never cover content.
+- A numbered marker is an `av` with the number as label (a 24 px disc). Join it to the element with `a ... .n` that ends at the element edge. Notes are `n` statements.
+- Draw annotations last (or on a high layer, `.z9`) so nothing covers them.
+
+Marking an error state with today's means ([12.5](#125-what-the-language-cannot-do)): there is no error colour. Combine a dashed outline `b ... .d` around the field, a `badge` with `!` inside it, and an accent `n` note below. Disabled and selected states are marked the same way (dashed outline plus a note, or `chk .on`, active `*` parts).
+
+```wf
+s 640 420
+# the screen sits in x 20..340; markers and notes live in the right gutter x 350..620
+b 20 20 340 400 .r0
+nav 20 20 340 72 Sign up | Back
+in 36 96 324 140 Email
+# error state: dashed outline around the field, accent note below, badge at the right
+b 32 92 328 144 .d
+badge 296 108 316 128 !
+n 36 148 Enter a valid email address .12
+in 36 180 324 224 Password
+btn 36 252 324 296 Create account
+# markers: numbered discs in the gutter, an arrow from each to the element edge
+av 356 107 380 131 1
+a 356 119 328 119 .n
+av 356 253 380 277 2
+a 356 265 324 265 .n
+n 392 113 1. Error state: field and message .12
+n 392 259 2. Disabled until the form is valid .12
+```
+
+### 10.7 Repeated structures
+
+There are no loops or repeat statements: write one statement per cell. Use `g` so that the numbers stay small, and `table` for the skeleton. Day numbers are `t` statements at fractional unit positions (0.15 unit = 9 px); the text size stays in px.
+
+```wf
+s 420 360
+# 420 / 7 = 60 px columns, 360 / 6 = 60 px rows: one grid unit = one cell
+g 7 6
+table 0 0 7 6 Mon | Tue | Wed | Thu | Fri | Sat | Sun .5
+t 0.15 1.1 1 .12
+t 1.15 1.1 2 .12
+t 2.15 1.1 3 .12
+t 3.15 1.1 4 .12
+t 4.15 1.1 5 .12
+t 5.15 1.1 6 .12
+t 6.15 1.1 7 .12
+t 0.15 2.1 8 .12
+t 1.15 2.1 9 .12
+# one highlighted cell: a rectangle exactly one cell large
+b 3 2 4 3 .d
+```
+
+The grey bars in the body cells of a `table` are random filler ([`table`](#table)).
+
+### 10.8 Which component for what
+
+| Need | Use |
+|---|---|
+| Page title | `h` (or `nav` title on phone) |
+| Body text, one line | `t`; several lines: several `t` |
+| Paragraph filler | `p` |
+| Photo, map, illustration | `i` (with a label), `video` for video |
+| Small icon | `ico` |
+| Profile picture | `av` with initials |
+| Main action | `btn`; secondary action `btn .s` |
+| Single-line input | `in`; dropdown `sel`; search `search` |
+| Yes/no | `tog` (settings), `chk` (forms) |
+| One of many | `radio`, `seg` (2 to 4 choices) |
+| Value in a range | `slider`; progress `prog` |
+| Filter or tag | `chip`; count or status dot `badge` |
+| Rows that open something | `list` |
+| Tabular data | `table` |
+| Trend or bars | `chart` |
+| Sidebar menu | `side` |
+| Product or article tile | `card` |
+| Phone chrome | `status`, `nav`, `tabs`, `kbd` |
+| Blocking dialog | `modal` (after `dim`) |
+| Bottom menu | `sheet` (after `dim`) |
+| Short feedback | `toast` |
+| Container with a title | `b` plus `t` or `h` above or inside it |
+| Callout or comment | `n`, `a .n`, numbered `av` |
+
+---
+
+## 11. Warnings and exit codes
+
+### 11.1 Warnings
+
+A warning never stops rendering. The statement that caused it is skipped. Warnings go to stderr as `warning: MESSAGE`, one message per warning. Parser warnings come first (source order), then renderer warnings (paint order). In a style sheet (`-s all`) the warnings come from the first tile only.
 
 | Message | When |
 |---|---|
-| `"STATEMENT": needs x y` | `t`, `n` or `h` with fewer than 2 leading numbers. `STATEMENT` is the trimmed statement text, flags included |
-| `"STATEMENT": unknown command "OP"` | The first word is not a command, alias, preset or `WxH`. `OP` is lowercased |
-| `"OP LABEL": needs x1 y1 x2 y2` | A box command without 4 numbers and without a docking default (4.3). `OP` is the resolved name, `LABEL` the label without flags (so `"b ": ...` when empty) |
+| `"STATEMENT": needs x y` | `t`, `n` or `h` with fewer than 2 leading numbers. `STATEMENT` is the trimmed statement as written (case kept, flags included). An alias is not resolved: `text 5` warns with `text` |
+| `"STATEMENT": unknown command "OP"` | The first word is not a command, alias, preset or `WxH`. `OP` is the first word lowercased (a leading BOM is part of it). `STATEMENT` is the statement as written |
+| `"OP LABEL": needs x1 y1 x2 y2` | A box command without 4 numbers and without a docking default ([5.3](#53-docking)). `OP` is the resolved, lowercased command (`BTN` becomes `btn`). `LABEL` is the label without flags, with the numbers put back (`"b ": ...` when empty) |
+
+A statement that spans several lines inside quotes puts those lines into the message, so one warning prints as several stderr lines.
 
 ```wf warn
 phone
@@ -661,31 +1299,89 @@ t 10
 frobnicate 1 2
 ```
 
-### 9.2 Accepted silently
+### 11.2 Accepted silently
 
 | Input | Result |
 |---|---|
 | `s`, `g` with fewer than 2 numbers | ignored |
 | `z` without a number or with junk | layer 0 |
-| Unknown flags, flags that a command ignores | ignored |
+| Unknown flags, flags that a command ignores | ignored (still removed from the label) |
 | Unknown style name | `clean` |
 | Rest of a preset or `WxH` statement | ignored |
 | Label on commands that do not draw it | ignored |
 | Empty label | nothing drawn |
 | Empty file | empty canvas, exit 0 |
-| Numbers and sizes of any magnitude, zero, or negative | accepted |
+| Zero, negative or huge numbers | accepted, see [11.4](#114-extreme-values) |
 | Labels longer than the shape | overflow, no clipping except at the canvas edge |
+| A box command with 1 to 3 numbers that can dock | docks, numbers become label |
 
-### 9.3 Exit codes
+### 11.3 Exit codes
 
 | Code | When |
 |---|---|
-| 0 | Success, with or without warnings |
-| 1 | CLI usage error or I/O error: missing option value, `-x`/`--seed` not a number, unreadable `-f` file, unreadable stdin, unwritable output, PNG error |
+| 0 | Success, with or without warnings. Also when the output file is invalid ([11.4](#114-extreme-values)) |
+| 1 | `wf: MESSAGE` on stderr, for: a missing option value; `-x` or `--seed` not a number; an unreadable `-f` file or stdin (including invalid UTF-8); an unwritable output path; a PNG that cannot be made |
 
-The language has no errors, only warnings. The message of an exit-1 error is `wf: MESSAGE` on stderr.
+PNG errors (exit 1) happen when the SVG is not valid XML or has no valid size:
 
-### 9.4 CLI
+| Cause | Message |
+|---|---|
+| A control character in a label (`U+0000` to `U+0008`, `U+000E` to `U+001F`) | `SVG data parsing failed ...` |
+| Image width or height of 0 or less (canvas smaller than `-2*pad`, e.g. `s -50 10`) | `SVG has an invalid size` |
+
+The same inputs with `-o x.svg` exit 0 and write the invalid SVG. The `.wf` language itself has no errors, only warnings.
+
+### 11.4 Extreme values
+
+These give invalid or useless output silently (exit 0 for SVG). Keep inside the safe range.
+
+| Input | What happens | Safe range |
+|---|---|---|
+| Canvas `W` or `H` negative, or `W + 2*pad <= 0` | negative `width` or `height` in the SVG; PNG exits 1 | `W >= 1`, `H >= 1` |
+| Canvas from a number with hundreds of digits | `inf` in the SVG, not valid | finite, up to 5000 |
+| `blur` with a negative radius | negative `stdDeviation`, invalid in browsers | `0` or more |
+| `dim` outside 0 to 100 | opacity is not clamped; above 100 acts as 100 | 0 to 100 |
+| `chart` narrower than `16 + 8 * bars`, or `h < 12` | bars with a negative `width` or `height` | see [`chart`](#chart) |
+| `kbd` narrower than 72 or lower than 54 | keys with a negative size | see [`kbd`](#kbd) |
+| `.N` counts on `list`, `table`, `chart` | no limit; each row, cell or bar is written to the SVG, so output grows linearly (`chart ... .1000000` writes about 100 MB) | keep below 200 |
+| `.N` percent on `slider`, `prog` | not clamped (`.150` draws past the end) | 0 to 100 |
+| A control character in a label | invalid XML; PNG exits 1 | none: leave them out |
+| `-x` very large | PNG of `-x` times the size, no cap | keep the image under a few thousand px |
+
+---
+
+## 12. Appendix
+
+### 12.1 Grammar
+
+```ebnf
+file        = { statement } ;                   (* split on newline and ";" outside quotes, see 6.1 *)
+statement   = command , [ ws , rest ] ;
+command     = ? 1+ non-whitespace characters, lowercased ? ;
+rest        = [ numbers ] , [ label ] , { ws , flag } ;
+numbers     = number , { sep , number } ;       (* count depends on the command, see 5.1 *)
+number      = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] , number-end ;
+number-end  = ? lookahead, not consumed: the next character is whitespace, "," or the end of the statement ? ;
+sep         = ( ws , [ "," , [ ws ] ] ) | ( "," , [ ws ] ) ;   (* never empty: a number ends at whitespace, comma or end *)
+label       = ? any text; for list seg side table nav tabs modal parts are separated by "|" ? ;
+flag        = "." , { "a".."z" } , { "0".."9" } ;   (* at least one character after "." *)
+ws          = ? Unicode whitespace ? ;
+```
+
+Because of `number-end`, `12` is one number (never `1` and `2`), and `10-5`, `1.5.2`, `5.`, `1e2` and `10px` are not numbers: reading stops there and the text becomes the label (or, on a box command, makes the "all four or none" rule drop the numbers).
+
+Decision order for a statement:
+
+1. The command is the first word, lowercased, with aliases resolved.
+2. It matches `^\d+x\d+$`: set the canvas size, stop. The rest is ignored.
+3. It is a preset name: set the canvas size, stop. The rest is ignored.
+4. Read up to N numbers: N = 4 for box commands, 2 for point commands, `g` and `s`, 1 for `dim`, `blur` and `z`, otherwise 0.
+5. `s`, `g`, `z`, `style`: apply and stop (never create an item). `style` takes the raw rest, trimmed.
+6. Box command with fewer than 4 numbers: drop the numbers (they become label text). Point command with fewer than 2: warning, stop.
+7. Unknown command: warning, stop.
+8. Strip trailing flags, build the label, create an item.
+
+### 12.2 CLI
 
 ```text
 wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [-h]
@@ -694,24 +1390,22 @@ wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [-h]
 | Option | Behaviour |
 |---|---|
 | input | `-f FILE` if given, else the remaining arguments joined with a space, else stdin. With `-f`, extra text arguments are silently ignored |
-| `-s STYLE` | a style, a comma list (`sketch,dark`) or `all` (sheet of every style) |
-| `-o OUT` | Name ends with `.svg`: SVG. Anything else (including `-`) : PNG. `-` writes to stdout. Default `wf.png`. Prints the absolute output path to stdout, except for `-o -` |
-| `-x SCALE` | PNG pixel scale. Ignored for SVG |
-| `--seed N` | seed (section 10) |
+| `-s STYLE` | a style, a comma list (`sketch,dark`) or `all` (sheet of every style). Unknown names render as `clean`; `-s ,` renders a sheet of two `clean` tiles with empty captions |
+| `-o OUT` | name ends with exactly `.svg` (case-sensitive; `x.SVG` writes a PNG): SVG. Anything else, including `-`: PNG. `-` writes to stdout. Default `wf.png`. Prints the absolute output path to stdout, except for `-o -` |
+| `-x SCALE` | PNG pixel scale. Ignored for SVG. A value that is 0, negative, `nan` or `inf` is silently ignored (scale 1). No upper cap: a large value makes a huge PNG |
+| `--seed N` | seed, see [12.3](#123-determinism-and-seed) |
 | `--time` | timings on stderr |
 | `-h`, `--help` | help, exit 0 |
 
-An argument that is not a known option is text, even if it starts with `-`: `wf -q` is parsed as the statement `-q` (unknown command warning).
+An argument that is not a known option is text, even if it starts with `-`: `wf -q` is parsed as the statement `-q` (unknown command warning). `-x` and `--seed` accept what Rust parses as a float (`7`, `-1`, `0.5`, `1e3`, `nan`, `inf`); anything else exits 1. Exit codes: [11.3](#113-exit-codes).
 
----
-
-## 10. Determinism
+### 12.3 Determinism and seed
 
 - **Rule:** Same source, style, seed and `wf` version give byte-identical SVG.
-- The generator is mulberry32. Default seed 7. `--seed N`: the number is truncated to an integer and taken modulo 2^32. `--seed 0` is the same as the default seed 7.
-- One generator per image. It is advanced in paint order, so adding, removing or re-layering an item can change the wobble of later items.
+- The generator is mulberry32, default seed 7. One generator per image, advanced in paint order, so adding, removing or re-layering an item can change the wobble of later items.
+- **Rule:** The seed is mapped like this: `0`, `-0` and `nan` give the default 7. Any other number is truncated toward zero and taken modulo 2^32 (negative values wrap: `-1` is `4294967295`); `inf`, `-inf` and values that truncate to 0 (`0.5`, `4294967296`) give the generator state 0, which is NOT the default seed. So only exactly 0 maps to 7. `7.9` is 7, `4294967303` is 7.
 - What uses the generator:
-  - Hand-drawn styles (`sketch`, `drawn`, `whiteboard`, `notebook`): the wobble of every line, rectangle outline and ellipse, and hatch lines.
+  - Hand-drawn styles (`sketch`, `drawn`, `whiteboard`, `notebook`): the wobble of every line, outline and ellipse, and hatch lines.
   - Every style: the bar heights of `chart` and the cell bar lengths of `table`.
 - In the other styles (`clean`, `blueprint`, `dark`, `terminal`, `blocks`, `spec`, `bold`) the seed changes only `chart` and `table`.
 - In a sheet each tile uses the same seed.
@@ -722,38 +1416,44 @@ chart 10 10 140 150 .5
 table 160 10 290 150 A | B
 ```
 
----
+### 12.4 Quirks
 
-## 11. Known limitations and quirks
+Each quirk is described where it applies; this is the index.
 
-| # | Item |
+| Quirk | Where |
 |---|---|
-| 1 | No text measuring. Text is never wrapped, clipped or fitted. Long labels overflow. The only width estimates: `i` label strip (`7.5 * factor` px per UTF-16 unit) and `blocks` text bars (`0.5 * size` per unit) |
-| 2 | Labels are one line. `|` is the only structure. A label cannot contain `|` for commands that use parts |
-| 3 | Flag ambiguity: a label ending in a flag-like word loses it (`Save .5` is label `Save` + size 5, `Version 1 .final` loses `.final`). Quote the label and put real flags after it: `"Save .5" .f` |
-| 4 | Quotes do not escape. A single `"` opens quote mode and swallows `;`, `#` and newlines until the next `"` |
-| 5 | "All four or none": a coordinate typo on a dockable command (`nav 0 0 100`) docks the command and moves the numbers into the label. On non-dockable commands it gives a warning |
-| 6 | Docking follows paint order, not source order (4.3) |
-| 7 | `y` of `t n h` is the top of the line, not the baseline |
-| 8 | `.s` is the secondary (outline) button and `.o` means opaque surface fill, not "outlined" |
-| 9 | `chk`, `radio`, `tog`: only a `*` at the very start of the label counts: `* hi` is on and the text is ` hi` (with a leading space) |
-| 10 | `nav` draws its own back chevron: `< Back` shows two arrows |
-| 11 | `*` on `nav`, `table` and on a modal title/body is removed without effect |
-| 12 | `--seed 0` equals seed 7 |
-| 13 | Unknown style name (flag or statement) is silent and gives `clean`. A `style` statement is ignored when `-s` is set |
-| 14 | Unknown CLI options become label text; `-f` silently wins over text arguments |
-| 15 | Counts from `.N` (`list`, `table`, `chart`) have no limit. `chart 0 0 100 100 .1000000` writes a 100 MB SVG |
-| 16 | `blur` puts an opaque background-colour rectangle under all earlier content, so the `blueprint` and `notebook` grid disappears inside the canvas after a blur |
-| 17 | `dim 150` is not clamped (opacity 1.5 is treated as 1 by renderers). Percent flags are not clamped either |
-| 18 | `sheet` is drawn 20 px taller than its rectangle, so it overflows the canvas by 20 px (clipped) |
-| 19 | The grid affects only explicit coordinates (3.3). Docked defaults, sizes and `.N` are in px |
-| 20 | `z` accepts decimals and negatives, `.zN` does not. `.zN` and `z N` use different syntax rules |
-| 21 | Warnings in a style sheet (`-s all`) come from the first tile only. They are the same for every tile |
-| 22 | `README.md` describes `.s` as "solid button" and `.o` as "outlined"; this document and the code say the opposite (8 above) |
-| 23 | Multiple spaces inside a quoted label collapse to one. A label cannot keep double spaces |
+| Unquoted `#`, `;`, `"` in labels; flag-like last words; four numbers or none | [3](#3-rules-that-bite) |
+| `style` takes the raw rest; unknown names fall back silently | [7.4](#74-choosing-a-style) |
+| Docking follows paint order, not source order | [5.3](#53-docking) |
+| `.0` is "default" except on `slider` and `prog` | [6.7](#67-numeric-flag-n) |
+| `y` of `t`, `n`, `h` is the top of the line | [`t`](#t) |
+| `nav` draws its own chevron: `< Back` shows two arrows | [`nav`](#nav) |
+| `*` is removed without effect on `nav`, `table`, and on the `modal` title and body | [6.4](#64-parts-and-the-active-marker) |
+| `sheet` is drawn 20 px taller than its rectangle | [`sheet`](#sheet) |
+| `blur` hides the `blueprint` and `notebook` grid inside the canvas | [`blur`](#blur) |
+| `dim 0` is opacity 0, not the default | [`dim`](#dim) |
+| `z N` accepts decimals and negatives, `.zN` does not | [8.1](#81-paint-order) |
+| Only box commands with 4 explicit numbers get a `spec` label | [7.3](#73-style-details) |
+| Unknown CLI options become label text; `-f` wins over text arguments | [12.2](#122-cli) |
+| Seed: only exactly 0 maps to 7 | [12.3](#123-determinism-and-seed) |
+| Control characters, negative sizes, extreme numbers give invalid output | [11.4](#114-extreme-values) |
+| BOM and lone CR handling | [6.1](#61-statements-and-comments) |
 
----
+### 12.5 What the language cannot do
 
-## 12. Versioning
+| Missing | Today's workaround |
+|---|---|
+| Text wrapping and measuring, bubbles that fit their text | character-count rule and manual `t` lines ([10.1](#101-text-fitting)) |
+| Text alignment inside rectangles (`b` always centres) | separate `t` with `.c` or `.r` |
+| Error, disabled and selected states | dashed outline, badge, note ([10.6](#106-annotations-and-error-states)) |
+| Loops, repeated rows, grid rows | one statement per item ([10.7](#107-repeated-structures)) |
+| Per-item colour | none (only the style colours; `.f`, `.o`, `.n`, `.m`) |
+| Several screens (frames) on one canvas with docked bars | explicit coordinates ([10.5](#105-several-screens-in-one-image)) |
+| Icons and callout pins | `ico` placeholder, numbered `av` ([10.6](#106-annotations-and-error-states)) |
+| Labels on arrows | a separate `n` or `t` next to the arrow |
+| Escaping `"` inside a label | none |
+| Custom styles, fonts | none |
 
-This document describes `wf` 0.1.0 (`wf-core` 0.1.0, `wf-cli` 0.1.0), as implemented on `main` at commit `88a6349` plus this document. The language has no version marker inside a file. Behaviour changes are expected to update this document in the same change.
+### 12.6 Version
+
+This document describes `wf` 0.1.0 (`wf-core` 0.1.0, `wf-cli` 0.1.0), as implemented on `main` at commit `88a6349` plus this document. The language has no version marker inside a file. Behaviour changes update this document in the same change.
