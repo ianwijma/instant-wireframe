@@ -1,0 +1,23 @@
+# Tablet split view: list pane on the left (320 px), detail pane on the right.
+tablet
+status
+
+# left pane
+h 20 64 Mail
+search 20 108 300 148 Search
+list 0 164 320 524 *Anna Bakker|Jesse de Vries|Mila Kovac|Tom Berg|Sara Lind|Noor Aziz
+
+# divider between panes
+l 320 44 320 1180
+
+# right pane
+h 352 64 Trip photos
+t 352 104 From Anna Bakker, today 09:41 .m .14
+btn 696 60 800 100 Reply .s
+l 352 136 800 136
+p 352 160 800 280
+i 352 304 568 464 Photo 1
+i 584 304 800 464 Photo 2
+p 352 488 800 568
+chk 352 600 800 624 *Mark as read
+btn 352 1080 800 1132 Send reply

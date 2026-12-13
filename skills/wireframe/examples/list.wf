@@ -1,0 +1,39 @@
+# List screen: docked bars, search, segmented filter, repeating rows 72 px apart.
+phone
+status
+nav Projects | Back | New
+search 16 108 374 148 Search projects
+seg 16 160 374 192 *All|Active|Archived
+
+# row 1
+av 16 212 60 256 WR
+t 76 214 Website redesign .b
+t 76 236 Due Friday, 6 tasks left .m .13
+badge 336 218 366 236 3
+l 16 280 374 280
+
+# row 2
+av 16 292 60 336 MA
+t 76 294 Mobile app .b
+t 76 316 Due next week, 12 tasks left .m .13
+badge 336 298 366 316 8
+l 16 360 374 360
+
+# row 3
+av 16 372 60 416 API
+t 76 374 API documentation .b
+t 76 396 Due in 3 weeks, 2 tasks left .m .13
+l 16 440 374 440
+
+# row 4
+av 16 452 60 496 OB
+t 76 454 Onboarding flow .b
+t 76 476 No due date .m .13
+l 16 520 374 520
+
+# row 5
+av 16 532 60 576 BL
+t 76 534 Billing cleanup .b
+t 76 556 Due in 2 months .m .13
+
+tabs *Projects|Tasks|Inbox|Profile

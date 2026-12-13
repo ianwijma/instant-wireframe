@@ -1,0 +1,68 @@
+# Every widget once. The small blue notes name the command (and flags) that draws the item below them.
+s 900 820
+
+# left column
+n 20 14 "b .o  /  b .d  /  b .f"
+b 20 34 150 74 Box .o
+b 165 34 295 74 Dashed .d
+b 310 34 440 74 Filled .f
+
+n 20 90 "btn  /  btn .s"
+btn 20 110 225 154 Primary
+btn 235 110 440 154 Secondary .s
+
+n 20 170 "in  /  search  /  sel"
+in 20 190 440 232 Placeholder text
+search 20 242 440 284
+sel 20 294 440 336 Choose one
+
+n 20 352 "chk  /  radio  /  tog   (* = on)"
+chk 20 374 220 396 *Checked
+chk 240 374 440 396 Unchecked
+radio 20 408 220 430 *Selected
+radio 240 408 440 430 Other
+tog 20 446 440 478 *Switch on
+tog 20 486 440 518 Switch off
+
+n 20 536 "seg  /  chip  /  chip .f  /  badge"
+seg 20 558 440 594 *One|Two|Three
+chip 20 610 100 638 Chip
+chip 110 610 190 638 Filled .f
+badge 200 612 232 632 12
+
+n 20 656 "slider .30  /  prog .70"
+slider 20 680 440 700 .30
+prog 20 722 440 732 .70
+
+n 20 752 "h  /  t  /  t .b  /  t .m"
+h 20 772 Heading
+t 150 780 Text
+t 210 780 Bold .b
+t 280 780 Muted .m
+
+# right column
+n 480 14 "i  /  video"
+i 480 34 660 134 Image
+video 680 34 880 134
+
+n 480 150 "o  /  av  /  ico"
+o 480 170 540 230
+av 560 170 620 230 AB
+ico 640 170 700 230
+
+n 480 246 "l  /  l .d  /  a  /  a .n"
+l 480 268 880 268
+l 480 284 880 284 .d
+a 480 302 880 302
+a 480 322 880 322 .n
+
+n 480 346 "p  (placeholder text lines)"
+p 480 368 880 428
+
+n 480 446 "card  /  list"
+card 480 468 660 628 Card title
+list 680 468 880 628 One|Two|*Three
+
+n 480 646 "table .3  /  chart .5"
+table 480 668 700 800 A|B|C .3
+chart 720 668 880 800 .5

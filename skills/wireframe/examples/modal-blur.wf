@@ -1,0 +1,29 @@
+# Confirm dialog over a blurred screen. Paint order: screen, blur, dim, modal.
+# blur and dim act on everything above them in the file; the modal comes last so it stays sharp.
+phone
+status
+nav Files | Back | Select
+
+search 16 108 374 148 Search files
+av 16 168 60 212 PD
+t 76 170 report-final.pdf .b
+t 76 192 2.4 MB, edited today .m .13
+l 16 232 374 232
+av 16 244 60 288 XL
+t 76 246 budget-2026.xlsx .b
+t 76 268 640 KB, edited yesterday .m .13
+l 16 308 374 308
+av 16 320 60 364 DOC
+t 76 322 meeting-notes.docx .b
+t 76 344 88 KB, edited last week .m .13
+l 16 384 374 384
+av 16 396 60 440 ZIP
+t 76 398 assets.zip .b
+t 76 420 18 MB, edited last month .m .13
+
+tabs *Files|Recent|Shared|Account
+
+blur 3
+dim 40
+# explicit box (x1 y1 x2 y2) so the dialog is only as tall as its content
+modal 35 340 355 480 Delete file? | report-final.pdf will be removed for good. | Cancel | *Delete

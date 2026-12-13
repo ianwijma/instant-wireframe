@@ -1,0 +1,28 @@
+# Bottom sheet over a map. The docked sheet fills the lower 45 percent of the screen.
+# Content placed after the sheet in the file paints on top of it.
+phone
+status
+i 0 44 390 844 Map
+chip 16 60 96 88 Cafes .f
+chip 106 60 196 88 Parks
+chip 206 60 306 88 Museums
+dim 35
+sheet Share this place
+
+# people, y 520 to 600 (sheet starts at y 464)
+av 24 516 72 564 AB
+av 106 516 154 564 JD
+av 188 516 236 564 MK
+av 270 516 318 564 +
+t 48 574 Anna .c .13
+t 130 574 Jesse .c .13
+t 212 574 Mila .c .13
+t 294 574 More .c .13
+
+l 24 612 366 612
+t 24 632 Copy link
+t 366 632 Copied .r .m
+l 24 668 366 668
+t 24 688 Send as message
+
+btn 24 744 366 792 Done
