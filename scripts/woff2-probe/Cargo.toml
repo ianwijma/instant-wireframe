@@ -1,0 +1,12 @@
+[package]
+name = "woff2-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Standalone: not a member of the root workspace. Used by scripts/size-matrix.sh
+# to test whether the rasteriser's font database accepts a given font file.
+[workspace]
+
+[dependencies]
+wf-core = { path = "../../crates/wf-core", default-features = false, features = ["png"] }

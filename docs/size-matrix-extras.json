@@ -1,0 +1,180 @@
+{
+ "generated": "2026-12-13",
+ "versions": {
+  "kind": "versions",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "wasm_bindgen": "wasm-bindgen 0.2.130",
+  "wasm_opt": "wasm-opt version 120",
+  "twiggy": "twiggy-opt 0.8.0",
+  "node": "v22.22.1",
+  "esbuild": "0.28.2",
+  "ttf2woff2": "8.0.1",
+  "gzip": "gzip 1.14",
+  "resvg": "0.51.0",
+  "tiny_skia": "0.12.0",
+  "cargo_profile_wasm": "inherits release; opt-level=z lto=true codegen-units=1 panic=abort strip=true",
+  "wasm_opt_flags": "-Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-multivalue --enable-reference-types",
+  "wasm_bindgen_flags": "--target web --no-typescript",
+  "brotli": "node zlib.brotliCompressSync quality 11, default lgwin",
+  "gzip_flags": "-9"
+ },
+ "fonts": [
+  {
+   "kind": "font",
+   "name": "IndieFlower-Regular",
+   "ttf_raw": 108196,
+   "ttf_gz": 54236,
+   "ttf_br": 49096,
+   "woff2_raw": 43944,
+   "woff2_gz": 43998,
+   "woff2_br": 43948
+  },
+  {
+   "kind": "font",
+   "name": "Kalam-Regular",
+   "ttf_raw": 427360,
+   "ttf_gz": 191162,
+   "ttf_br": 158148,
+   "woff2_raw": 141136,
+   "woff2_gz": 141199,
+   "woff2_br": 141141
+  },
+  {
+   "kind": "font",
+   "name": "LiberationSans-Bold",
+   "ttf_raw": 414456,
+   "ttf_gz": 212559,
+   "ttf_br": 170316,
+   "woff2_raw": 152100,
+   "woff2_gz": 151206,
+   "woff2_br": 151010
+  },
+  {
+   "kind": "font",
+   "name": "LiberationSans-Regular",
+   "ttf_raw": 410712,
+   "ttf_gz": 210544,
+   "ttf_br": 169061,
+   "woff2_raw": 150272,
+   "woff2_gz": 149208,
+   "woff2_br": 149021
+  },
+  {
+   "kind": "font",
+   "name": "PatrickHand-Regular",
+   "ttf_raw": 214772,
+   "ttf_gz": 88460,
+   "ttf_br": 74190,
+   "woff2_raw": 64060,
+   "woff2_gz": 64114,
+   "woff2_br": 64064
+  },
+  {
+   "kind": "font",
+   "name": "PermanentMarker-Regular",
+   "ttf_raw": 74632,
+   "ttf_gz": 41678,
+   "ttf_br": 33476,
+   "woff2_raw": 31216,
+   "woff2_gz": 31158,
+   "woff2_br": 31220
+  },
+  {
+   "kind": "font",
+   "name": "ShareTechMono-Regular",
+   "ttf_raw": 43272,
+   "ttf_gz": 21525,
+   "ttf_br": 19958,
+   "woff2_raw": 16748,
+   "woff2_gz": 16799,
+   "woff2_br": 16752
+  }
+ ],
+ "woff2_probe": {
+  "kind": "woff2_probe",
+  "ttf_faces_after_add": 1,
+  "woff2_faces_after_add": 0
+ },
+ "native": {
+  "kind": "native",
+  "raw": 5434608,
+  "gz": 2492528,
+  "br": 1954893
+ },
+ "wfjs": {
+  "kind": "wfjs",
+  "src_raw": 31487,
+  "src_gz": 9344,
+  "src_br": 8360,
+  "min_raw": 20078,
+  "min_gz": 7871,
+  "min_br": 7161
+ },
+ "scenarios": [
+  {
+   "name": "svg-clean",
+   "desc": "SVG only, 1 style",
+   "first_use": {
+    "gz": 73941,
+    "br": 65170
+   }
+  },
+  {
+   "name": "svg-all",
+   "desc": "SVG only, all 11 styles",
+   "first_use": {
+    "gz": 75282,
+    "br": 66000
+   }
+  },
+  {
+   "name": "png-clean-sans-embedded",
+   "desc": "PNG, clean, Liberation Sans embedded",
+   "first_use": {
+    "gz": 1269707,
+    "br": 959157
+   }
+  },
+  {
+   "name": "png-all-embedded",
+   "desc": "PNG, all styles, all fonts embedded",
+   "first_use": {
+    "gz": 1667560,
+    "br": 1285466
+   }
+  },
+  {
+   "name": "png-all-fetch-3",
+   "desc": "PNG, all styles, no embedded fonts, fetch sans(R+B)+patrick+mono as TTF",
+   "first_use": {
+    "gz": 1380274,
+    "br": 1087230
+   }
+  },
+  {
+   "name": "png-all-fetch-all",
+   "desc": "PNG, all styles, no embedded fonts, fetch all 7 TTFs",
+   "first_use": {
+    "gz": 1667350,
+    "br": 1327950
+   }
+  },
+  {
+   "name": "png-clean-fetch-sans",
+   "desc": "PNG, clean, no embedded fonts, fetch Liberation Sans R+B",
+   "first_use": {
+    "gz": 1268815,
+    "br": 991801
+   }
+  },
+  {
+   "name": "svg-all-then-png-lazy",
+   "desc": "SVG all styles first; on first PNG fetch PNG wasm (all styles, no fonts)+3 fonts (total after first PNG)",
+   "first_use": {
+    "gz": 1455556,
+    "br": 1153230
+   }
+  }
+ ]
+}

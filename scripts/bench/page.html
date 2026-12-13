@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>wf bench</title>
+<script type="module">
+// Scenarios, chosen by query string. The result lands in window.__result.
+//   ?s=base                           init + render + font registration timings
+//   ?s=strategy&mode=M&style=S        time to first PNG, M = embedded|ondemand|preload|provided
+import * as L from "/wf-loader.js";
+
+const q = new URLSearchParams(location.search);
+const med = (a) => { const s = [...a].sort((x, y) => x - y); const n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const now = () => performance.now();
+const FONT_FILES = {
+  sans: ["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf"],
+  mono: ["ShareTechMono-Regular.ttf"],
+  "patrick-hand": ["PatrickHand-Regular.ttf"],
+  "indie-flower": ["IndieFlower-Regular.ttf"],
+  kalam: ["Kalam-Regular.ttf"],
+  "permanent-marker": ["PermanentMarker-Regular.ttf"],
+};
+const getBytes = async (f) => new Uint8Array(await (await fetch("/fonts/" + f)).arrayBuffer());
+const isPng = (b) => b.length > 100 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+
+async function base() {
+  const srcP = fetch("/inbox.wf").then((r) => r.text());
+  const fonts = {};
+  for (const [n, fs] of Object.entries(FONT_FILES)) fonts[n] = await Promise.all(fs.map(getBytes));
+  const src = await srcP;
+  const r = {};
+  // svg build: import + fetch + compile + instantiate
+  let t = now();
+  const svg = await import("/pkg/svg/wf_wasm.js");
+  await svg.default({ module_or_path: fetch("/pkg/svg/wf_wasm_bg.wasm") });
+  r.svgInit = now() - t;
+  t = now();
+  const first = svg.render_svg(src, "clean", 7);
+  r.svgFirst = now() - t;
+  if (!first.svg.startsWith("<svg")) throw new Error("bad svg");
+  const steady = [];
+  for (let i = 0; i < 50; i++) { t = now(); svg.render_svg(src, "clean", 7); steady.push(now() - t); }
+  r.svgSteady = med(steady);
+  // png build
+  t = now();
+  const png = await import("/pkg/png/wf_wasm.js");
+  await png.default({ module_or_path: fetch("/pkg/png/wf_wasm_bg.wasm") });
+  r.pngInit = now() - t;
+  r.reg = {};
+  const reg = (name) => { t = now(); for (const b of fonts[name]) png.register_font(b); r.reg[name] = now() - t; };
+  const pass = (style, key) => {
+    t = now();
+    const out = png.render_png(src, style, 1, 7);
+    r[key + "First"] = now() - t;
+    if (!isPng(out)) throw new Error("bad png " + style);
+    const s = [];
+    for (let i = 0; i < 15; i++) { t = now(); png.render_png(src, style, 1, 7); s.push(now() - t); }
+    r[key + "Steady"] = med(s);
+  };
+  reg("sans"); pass("clean", "pngClean");
+  reg("patrick-hand"); pass("sketch", "pngSketch");
+  for (const n of ["mono", "indie-flower", "kalam", "permanent-marker"]) reg(n);
+  return r;
+}
+
+async function strategy() {
+  const mode = q.get("mode"), style = q.get("style");
+  const need = style === "clean" ? ["sans"] : ["patrick-hand"];
+  const opts = { base: "/" };
+  if (mode === "embedded") {
+    opts.pkg = { png: "/extra/" + (style === "clean" ? "sans" : "patrick-hand") };
+    opts.pngEmbedded = need;
+  }
+  const srcP = fetch("/inbox.wf").then((r) => r.text());
+  if (mode === "preload") L.preload({ png: true, fonts: need, ...opts });
+  let fontMs = 0;
+  let prov = null;
+  if (mode === "provided") {
+    const t = now();
+    prov = await Promise.all(need.flatMap((n) => FONT_FILES[n]).map(getBytes));
+    fontMs = now() - t;
+  }
+  await L.init(opts);
+  const src = await srcP;
+  if (prov) for (const b of prov) L.addFont(need[0], b);
+  const t0 = now();
+  const out = await L.renderPng(src, { style });
+  const t1 = now();
+  if (!isPng(out)) throw new Error("bad png");
+  // fromCall: renderPng call to bytes. fromNav: navigation start to bytes
+  // (page-provided font fetch time is subtracted, bytes are assumed free).
+  return { fromCall: t1 - t0, fromNav: t1 - fontMs };
+}
+
+try {
+  window.__result = { ok: true, ...(await (q.get("s") === "base" ? base() : strategy())) };
+} catch (e) {
+  window.__result = { ok: false, error: String(e && e.stack || e) };
+}
+</script>

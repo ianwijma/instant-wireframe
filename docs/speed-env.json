@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-13",
+ "machine": "AMD Ryzen 9 7945HX with Radeon Graphics",
+ "threads": 16,
+ "os": "Linux 7.0.0-48-generic",
+ "node": "v22.22.1",
+ "rttMs": 50,
+ "linksMbit": [
+  10,
+  50
+ ],
+ "repeats": 9,
+ "nativeRuns": 15,
+ "chromium": "160.0.8195.19",
+ "brotliBytes": {
+  "svg": {
+   "js": 2377,
+   "wasm": 63729
+  },
+  "png": {
+   "js": 2711,
+   "wasm": 650776
+  },
+  "embSans": {
+   "js": 2711,
+   "wasm": 957169
+  },
+  "embPatrick": {
+   "js": 2711,
+   "wasm": 724179
+  },
+  "fonts": {
+   "sans": [
+    169061,
+    170316
+   ],
+   "mono": [
+    19958
+   ],
+   "patrick-hand": [
+    74190
+   ]
+  }
+ }
+}

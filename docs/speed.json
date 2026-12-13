@@ -1,0 +1,743 @@
+[
+ {
+  "group": "native",
+  "name": "inbox.wf -> png (clean)",
+  "value": 18.45,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 15,
+  "notes": "whole process wall time, spawn included; min 17.87, max 21.66"
+ },
+ {
+  "group": "native",
+  "name": "inbox.wf -> svg (clean)",
+  "value": 2.41,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 15,
+  "notes": "whole process wall time, spawn included; min 2.23, max 5.19"
+ },
+ {
+  "group": "native",
+  "name": "inbox.wf -> png (sketch)",
+  "value": 21.47,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 15,
+  "notes": "whole process wall time, spawn included; min 20.81, max 23.09"
+ },
+ {
+  "group": "native",
+  "name": "inbox.wf -> svg (sketch)",
+  "value": 2.7,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 15,
+  "notes": "whole process wall time, spawn included; min 2.44, max 3.45"
+ },
+ {
+  "group": "native",
+  "name": "modal.wf -> png (clean, blur)",
+  "value": 27.21,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 15,
+  "notes": "whole process wall time, spawn included; min 26.52, max 28.37"
+ },
+ {
+  "group": "native",
+  "name": "inbox.wf -> png (clean, -x 0.5)",
+  "value": 8.16,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 15,
+  "notes": "whole process wall time, spawn included; min 7.96, max 8.52"
+ },
+ {
+  "group": "browser-init",
+  "name": "svg build fetch+compile+instantiate (cold)",
+  "value": 3.6,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "import js + fetch + compile + instantiate; local server, brotli; cold = new context, empty cache"
+ },
+ {
+  "group": "browser-init",
+  "name": "svg build fetch+compile+instantiate (warm)",
+  "value": 1.9,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "second reload, same context (HTTP cache, code cache if any)"
+ },
+ {
+  "group": "browser-init",
+  "name": "png build fetch+compile+instantiate (cold)",
+  "value": 20.6,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "no fonts embedded"
+ },
+ {
+  "group": "browser-init",
+  "name": "png build fetch+compile+instantiate (warm)",
+  "value": 14.4,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9
+ },
+ {
+  "group": "browser-render",
+  "name": "first svg render (clean)",
+  "value": 3.1,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "inbox.wf, cold loads; steady = median of 50 (svg) or 15 (png) after the first"
+ },
+ {
+  "group": "browser-render",
+  "name": "steady svg render (clean)",
+  "value": 0.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "inbox.wf, cold loads; steady = median of 50 (svg) or 15 (png) after the first"
+ },
+ {
+  "group": "browser-render",
+  "name": "first png render (clean)",
+  "value": 105.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "inbox.wf, cold loads; steady = median of 50 (svg) or 15 (png) after the first; fonts registered before"
+ },
+ {
+  "group": "browser-render",
+  "name": "steady png render (clean)",
+  "value": 68.4,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "inbox.wf, cold loads; steady = median of 50 (svg) or 15 (png) after the first"
+ },
+ {
+  "group": "browser-render",
+  "name": "first png render (sketch)",
+  "value": 81,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "inbox.wf, cold loads; steady = median of 50 (svg) or 15 (png) after the first; fonts registered before"
+ },
+ {
+  "group": "browser-render",
+  "name": "steady png render (sketch)",
+  "value": 80.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "inbox.wf, cold loads; steady = median of 50 (svg) or 15 (png) after the first"
+ },
+ {
+  "group": "font-register",
+  "name": "register sans (Liberation Sans R+B, 2 files)",
+  "value": 1.5,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "bytes already in memory; register_font into the png build"
+ },
+ {
+  "group": "font-register",
+  "name": "register mono",
+  "value": 0,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "bytes already in memory; register_font into the png build"
+ },
+ {
+  "group": "font-register",
+  "name": "register patrick-hand",
+  "value": 0,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "bytes already in memory; register_font into the png build"
+ },
+ {
+  "group": "font-register",
+  "name": "register indie-flower",
+  "value": 0.1,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "bytes already in memory; register_font into the png build"
+ },
+ {
+  "group": "font-register",
+  "name": "register kalam",
+  "value": 0,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "bytes already in memory; register_font into the png build"
+ },
+ {
+  "group": "font-register",
+  "name": "register permanent-marker",
+  "value": 0,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "bytes already in memory; register_font into the png build"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded clean from-call (cold)",
+  "value": 135.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded clean from-call (warm)",
+  "value": 92,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded clean from-nav (cold)",
+  "value": 150,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded clean from-nav (warm)",
+  "value": 99,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand clean from-call (cold)",
+  "value": 127.3,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand clean from-call (warm)",
+  "value": 90.9,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand clean from-nav (cold)",
+  "value": 142.9,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand clean from-nav (warm)",
+  "value": 98.1,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "preload clean from-call (cold)",
+  "value": 104.4,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "preload clean from-call (warm)",
+  "value": 73.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "preload clean from-nav (cold)",
+  "value": 141.4,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "preload clean from-nav (warm)",
+  "value": 100.3,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "provided clean from-call (cold)",
+  "value": 121,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "provided clean from-call (warm)",
+  "value": 84.7,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "provided clean from-nav (cold)",
+  "value": 135.9,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "provided clean from-nav (warm)",
+  "value": 92.9,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded sketch from-call (cold)",
+  "value": 144.3,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded sketch from-call (warm)",
+  "value": 103.4,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded sketch from-nav (cold)",
+  "value": 159.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "embedded sketch from-nav (warm)",
+  "value": 110.3,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png build with the font compiled in (extra build)"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand sketch from-call (cold)",
+  "value": 142.1,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand sketch from-call (warm)",
+  "value": 102.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand sketch from-nav (cold)",
+  "value": 156.8,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "ondemand sketch from-nav (warm)",
+  "value": 109.3,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "png wasm and fonts fetched at first renderPng"
+ },
+ {
+  "group": "first-png",
+  "name": "preload sketch from-call (cold)",
+  "value": 119.9,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "preload sketch from-call (warm)",
+  "value": 99,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "preload sketch from-nav (cold)",
+  "value": 152.7,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "preload sketch from-nav (warm)",
+  "value": 108.4,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "preload({png, fonts}) at page start, parallel with the svg build"
+ },
+ {
+  "group": "first-png",
+  "name": "provided sketch from-call (cold)",
+  "value": 139.2,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "provided sketch from-call (warm)",
+  "value": 101.1,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "provided sketch from-nav (cold)",
+  "value": 159.6,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png",
+  "name": "provided sketch from-nav (warm)",
+  "value": 110.3,
+  "unit": "ms",
+  "kind": "measured",
+  "runs": 9,
+  "notes": "font bytes already in a JS ArrayBuffer; their fetch time is excluded"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded clean from-call @10Mbit",
+  "value": 1003.1,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded clean from-nav @10Mbit",
+  "value": 1159.59,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand clean from-call @10Mbit",
+  "value": 750.09,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand clean from-nav @10Mbit",
+  "value": 906.57,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload clean from-call @10Mbit",
+  "value": 593.6,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload clean from-nav @10Mbit",
+  "value": 753.69,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided clean from-call @10Mbit",
+  "value": 743.79,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided clean from-nav @10Mbit",
+  "value": 900.27,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded sketch from-call @10Mbit",
+  "value": 825.81,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded sketch from-nav @10Mbit",
+  "value": 982.3,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand sketch from-call @10Mbit",
+  "value": 764.89,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand sketch from-nav @10Mbit",
+  "value": 921.37,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload sketch from-call @10Mbit",
+  "value": 608.4,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload sketch from-nav @10Mbit",
+  "value": 768.49,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided sketch from-call @10Mbit",
+  "value": 761.99,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided sketch from-nav @10Mbit",
+  "value": 918.47,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded clean from-call @50Mbit",
+  "value": 388.78,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded clean from-nav @50Mbit",
+  "value": 502.96,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand clean from-call @50Mbit",
+  "value": 331.86,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand clean from-nav @50Mbit",
+  "value": 446.03,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload clean from-call @50Mbit",
+  "value": 217.68,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload clean from-nav @50Mbit",
+  "value": 335.46,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided clean from-call @50Mbit",
+  "value": 325.56,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided clean from-nav @50Mbit",
+  "value": 439.73,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded sketch from-call @50Mbit",
+  "value": 360.6,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "embedded sketch from-nav @50Mbit",
+  "value": 474.78,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand sketch from-call @50Mbit",
+  "value": 346.66,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "ondemand sketch from-nav @50Mbit",
+  "value": 460.83,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload sketch from-call @50Mbit",
+  "value": 232.48,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "preload sketch from-nav @50Mbit",
+  "value": 350.26,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided sketch from-call @50Mbit",
+  "value": 343.76,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ },
+ {
+  "group": "first-png-modelled",
+  "name": "provided sketch from-nav @50Mbit",
+  "value": 457.93,
+  "unit": "ms",
+  "kind": "modelled",
+  "notes": "modelled: 50 ms RTT per request, brotli sizes of the served files, parallel = max, serial = sum, plus measured local compute"
+ }
+]

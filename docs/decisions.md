@@ -1,0 +1,20 @@
+# Decisions
+
+Append only. Confirmed by the user.
+
+| # | Decision | Written into |
+|---|---|---|
+| 1 | The real tool is written in Rust: one core library, a CLI binary and a WASM build for the browser. | this file |
+| 2 | The CLI ships everything: SVG and PNG output, all styles, all fonts embedded. Its size is not a concern. | this file |
+| 3 | Custom themes are dropped for now. Only the built-in styles exist. | this file |
+| 4 | The input format is the one from the prototype in `explore/`: corner coordinates, optional grid units, dot flags, paint-order layering with `dim`, `blur`, `z` and `.zN`. | this file |
+| 6 | Browser default is SVG only. PNG is a separate WASM file loaded on demand. | docs/size-matrix.md (data) |
+| 7 | Every browser build includes all 11 styles. | docs/size-matrix.md (data) |
+| 8 | The browser renderer is the Rust WASM build only. No separate JavaScript renderer. | this file |
+| 9 | The README shows current size and speed numbers, and its graphs are drawn by the tool itself. | README.md |
+| 10 | Browser fonts are never embedded. A font is fetched when a style first needs it; the loader also offers a preload call and accepts font bytes from the page. | web/wf-loader.js, README.md |
+| 11 | The browser PNG build offers three fonts: plain, hand-drawn, mono. All 11 styles map onto these. The CLI keeps every font (decision 2). | web/wf-loader.js, README.md |
+| 12 | The project lives in a public GitHub repository. The tool work goes straight to main; the release setup comes as one separate PR. | git history |
+| 13 | Releases follow the pr-reviewer pattern: started by hand with a major/minor/patch choice, tag `vX.Y.Z`, tar.gz per target with checksums on a GitHub release, plus an install script. The installable CLI comes first. | .github/workflows/release.yml |
+| 14 | The browser build is attached to the GitHub release as a bundle. npm publishing is wanted later, not now. | .github/workflows/release.yml |
+| 5 | The browser build's size is the main concern. What it includes (PNG, which styles, which fonts) is decided after the size matrix is measured. | this file |

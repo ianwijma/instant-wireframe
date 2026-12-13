@@ -1,0 +1,38 @@
+s 867 468
+h 24 32 Time to first PNG in the browser (clean) .20
+t 24 58 Milliseconds from the renderPng call, inbox.wf, svg build already loaded. As of 2026-12-13. .m .13
+b 24 78 40 92 .r2 .f
+t 50 83 measured, local, cold .12
+b 219 78 235 92 .r2
+t 245 83 modelled, 10 Mbit .12
+b 387 78 403 92 .r2 .d
+t 413 83 modelled, 50 Mbit .12
+t 195 153 Embedded in wasm .r .13
+b 207 124 266 140 .r2 .f
+t 274 131 135 ms measured .12
+b 207 146 647 162 .r2
+t 655 153 1003 ms modelled, 10 Mbit .12
+b 207 168 378 184 .r2 .d
+t 386 175 389 ms modelled, 50 Mbit .12
+t 195 235 Fetched on demand .r .13
+b 207 206 263 222 .r2 .f
+t 271 213 127 ms measured .12
+b 207 228 536 244 .r2
+t 544 235 750 ms modelled, 10 Mbit .12
+b 207 250 353 266 .r2 .d
+t 361 257 332 ms modelled, 50 Mbit .12
+t 195 317 Preloaded at page start .r .13
+b 207 288 253 304 .r2 .f
+t 261 295 104 ms measured .12
+b 207 310 467 326 .r2
+t 475 317 594 ms modelled, 10 Mbit .12
+b 207 332 302 348 .r2 .d
+t 310 339 218 ms modelled, 50 Mbit .12
+t 195 399 Bytes provided by page .r .13
+b 207 370 260 386 .r2 .f
+t 268 377 121 ms measured .12
+b 207 392 533 408 .r2
+t 541 399 744 ms modelled, 10 Mbit .12
+b 207 414 350 430 .r2 .d
+t 358 421 326 ms modelled, 50 Mbit .12
+l 207 114 207 454

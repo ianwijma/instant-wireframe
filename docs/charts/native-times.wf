@@ -1,0 +1,22 @@
+s 788 328
+h 24 32 Native CLI wall time .20
+t 24 58 Milliseconds per whole command, median, as of 2026-12-13. .m .13
+t 254 105 inbox.wf -> png (clean) .r .13
+b 266 96 564 116 .r2 .f
+t 572 105 18 ms .12
+t 254 141 inbox.wf -> svg (clean) .r .13
+b 266 132 305 152 .r2 .f
+t 313 141 2.4 ms .12
+t 254 177 inbox.wf -> png (sketch) .r .13
+b 266 168 613 188 .r2 .f
+t 621 177 21 ms .12
+t 254 213 inbox.wf -> svg (sketch) .r .13
+b 266 204 310 224 .r2 .f
+t 318 213 2.7 ms .12
+t 254 249 modal.wf -> png (clean, blur) .r .13
+b 266 240 706 260 .r2 .f
+t 714 249 27 ms .12
+t 254 285 inbox.wf -> png (clean, -x 0.5) .r .13
+b 266 276 398 296 .r2 .f
+t 406 285 8.2 ms .12
+l 266 86 266 314
