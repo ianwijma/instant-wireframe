@@ -201,6 +201,8 @@ cargo run -p wf-testgen                # after editing crates/wf-testgen/src/tab
 
 `cargo test --workspace` runs both. On failure, open `target/golden-report/report.html`.
 
+The golden suite runs in CI on every PR (`.github/workflows/spec-tests.yml`); a failed run uploads the report as an artifact.
+
 Add a case: write `tests/cases/<layer>/<section>/<name>.wf`. Add a `cases.toml` entry only if not default. Approve.
 
 | Layer | Meaning | Inputs | SVG | PNG | Text |
