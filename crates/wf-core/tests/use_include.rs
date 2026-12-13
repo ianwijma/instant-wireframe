@@ -148,6 +148,25 @@ fn warnings_name_file_and_line() {
 }
 
 #[test]
+fn check_orders_by_expanded_statement_order() {
+    let m = Mem::new(&[("p.wf", "bogus a\nt 1 1 x\nt 2 2 y\nbogus b")]);
+    let d = parse_with("t 1 1 top\nuse p.wf\nbogus c\nbtn 0 0 50 50 A\nbtn 10 10 60 60 B", None, &m);
+    let r = check(&d, "", None);
+    let w: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert_eq!(
+        w,
+        [
+            "p.wf line 1: \"bogus a\": unknown command \"bogus\"",
+            "p.wf line 4: \"bogus b\": unknown command \"bogus\"",
+            "line 3: \"bogus c\": unknown command \"bogus\"",
+        ]
+    );
+    // single-file output keeps plain line order
+    let r = check(&parse("bogus 1\nbogus 2; bogus 3"), "", None);
+    assert_eq!(r.warnings.iter().map(|w| w.line).collect::<Vec<_>>(), [1, 2, 2]);
+}
+
+#[test]
 fn findings_name_file_and_line() {
     let m = Mem::new(&[("p.wf", "t 1 1 x\nbtn 10 10 100 50 A\nbtn 20 20 110 60 B")]);
     let d = parse_with("btn 200 200 300 240 top\nuse p.wf", None, &m);

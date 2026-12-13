@@ -237,8 +237,11 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
     let lay = layout_with(doc, name, &st, measure);
     // the render warnings include the parser's and the layout's
     let mut warnings = render_doc(doc, &Opts { style: want.map(String::from), ..Opts::default() }).warnings;
-    // in source order (the sort is stable: warnings of one line keep their order)
-    warnings.sort_by_key(|w| w.line);
+    // in the order of the expanded document (the sort is stable: warnings of one line keep
+    // their order; an included file's warnings stand where its `use` is)
+    let rank = doc.rank_map();
+    let pos = |file: &Option<String>, line: usize| if line == 0 { 0 } else { rank.get(&(file.clone(), line)).copied().unwrap_or(usize::MAX) };
+    warnings.sort_by_key(|w| pos(&w.file, w.line));
 
     let mut findings: Vec<Finding> = Vec::new();
     let live: Vec<&Entry> = lay.entries.iter().filter(|e| !e.skipped).collect();
@@ -263,7 +266,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
                 }
             }
         }
-        warnings.sort_by_key(|w| w.line);
+        warnings.sort_by_key(|w| pos(&w.file, w.line));
     }
 
     // outside the canvas
@@ -384,7 +387,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
         Kind::TextOverflow => 2,
         Kind::Hidden => 3,
     };
-    findings.sort_by(|a, b| a.line.cmp(&b.line).then(kind_rank(a.kind).cmp(&kind_rank(b.kind))));
+    findings.sort_by(|a, b| pos(&a.file, a.line).cmp(&pos(&b.file, b.line)).then(kind_rank(a.kind).cmp(&kind_rank(b.kind))));
     if findings.len() > MAX_FINDINGS {
         let total = findings.len();
         findings.truncate(MAX_FINDINGS);

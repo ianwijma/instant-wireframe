@@ -160,6 +160,21 @@ pub struct Doc {
     pub style: Option<String>,
     pub items: Vec<Item>,
     pub warnings: Vec<Warning>,
+    /// `(file, line)` of every statement (`use` lines too) in the order of the expanded
+    /// document. Gives warnings and findings their place when files are included.
+    pub order: Vec<(Option<String>, usize)>,
+}
+
+impl Doc {
+    /// Position of each `(file, line)` in the expanded document (first one wins).
+    /// Line 0 (no position) is rank 0, so it sorts first.
+    pub fn rank_map(&self) -> std::collections::HashMap<(Option<String>, usize), usize> {
+        let mut m = std::collections::HashMap::new();
+        for (i, k) in self.order.iter().enumerate() {
+            m.entry(k.clone()).or_insert(i + 1);
+        }
+        m
+    }
 }
 
 fn put(cur: &mut String, start: &mut Option<usize>, line: usize, ch: char) {
@@ -519,11 +534,14 @@ struct Splicer<'a> {
     max_stmts: usize,
     /// `(id, key)` of the named files being read, outermost first.
     chain: Vec<(String, String)>,
+    /// `(file, line)` of every statement in expanded order.
+    order: Vec<(Option<String>, usize)>,
 }
 
 impl Splicer<'_> {
     fn splice(&mut self, stmts: Vec<(usize, String)>, file: Option<&str>, depth: usize) {
         for (line, st) in stmts {
+            self.order.push((file.map(String::from), line));
             let Some(path) = use_path(&st) else {
                 self.count += 1;
                 self.out.push(Flat::Stmt { file: file.map(String::from), line, st });
@@ -582,16 +600,17 @@ impl Splicer<'_> {
 }
 
 fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize, max_stmts: usize) -> Doc {
-    let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![] };
+    let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![], order: vec![] };
     let mut warns: Vec<Warning> = Vec::new();
     let src = cap_source(src, max_src, &At::NONE, &mut warns);
     let stmts = lex(src, &mut warns);
-    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new() };
+    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new(), order: Vec::new() };
     if let Some(n) = name {
         sp.chain.push((n.to_string(), res.canonical(n)));
     }
     sp.splice(stmts, None, 0);
     let total = sp.count;
+    doc.order = std::mem::take(&mut sp.order);
     let mut z = 0.0;
     let mut saved_z: Vec<f64> = Vec::new();
     let mut blurs = 0usize;
