@@ -2,7 +2,8 @@
 //! so adding or removing an item never changes the strokes of the others.
 
 use crate::limits::{self, fmt_num, shorten, warn, At, MAX_LOOP};
-use crate::parser::{parse, Doc, Item, Warning, COLORS, POINT};
+use crate::layout::layout_with;
+use crate::parser::{parse, Doc, Item, Warning, COLORS};
 use crate::style::{has_style, lookup, style_names, Style, MONO, SANS};
 use std::collections::HashMap;
 
@@ -204,14 +205,14 @@ struct O<'a> {
     color: Option<&'a str>,
 }
 
-struct Part {
-    on: bool,
-    t: String,
+pub(crate) struct Part {
+    pub(crate) on: bool,
+    pub(crate) t: String,
 }
 
 /// Splits a raw label on unescaped `|`. An unescaped leading `*` marks the
 /// active part. Returns the parts (at most 100) and whether some were dropped.
-fn parts_of(label: &str) -> (Vec<Part>, bool) {
+pub(crate) fn parts_of(label: &str) -> (Vec<Part>, bool) {
     if label.is_empty() {
         return (vec![], false);
     }
@@ -538,12 +539,6 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
     render_inner(doc, opts, limits::MAX_SVG)
 }
 
-/// A coordinate after grid scaling, kept within the coordinate limit.
-fn coord(v: f64, scale: f64, it: &Item, warns: &mut Vec<Warning>) -> f64 {
-    let s = v * scale;
-    limits::clamp(s, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", &fmt_num(s), &At { line: it.line, stmt: &it.stmt }, warns)
-}
-
 pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let mut warnings = doc.warnings.clone();
     let requested = match opts.style.as_deref() {
@@ -589,20 +584,16 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let mut defs: Vec<String> = Vec::new();
     let mut dims_out: Vec<String> = Vec::new();
 
-    let sx = if doc.gx != 0.0 && doc.gx.is_finite() { w_ / doc.gx } else { 1.0 };
-    let sy = if doc.gy != 0.0 && doc.gy.is_finite() { h_ / doc.gy } else { 1.0 };
-    let mut top = 0.0;
-    let mut bot = h_;
-
-    let mut items: Vec<&Item> = doc.items.iter().collect();
-    items.sort_by(|a, b| a.z.partial_cmp(&b.z).unwrap_or(std::cmp::Ordering::Equal).then(a.n.cmp(&b.n)));
+    // every rectangle comes from the layout: one source of truth with `check`
+    let lay = layout_with(doc, name, &base, None);
 
     let mut same: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut seen = 0usize; // entries of c.out already counted
     let mut bytes = 0usize;
     let mut capped = false;
 
-    for it in items {
+    for e in &lay.entries {
+        let it = &doc.items[e.index];
         while seen < c.out.len() {
             bytes += c.out[seen].len();
             seen += 1;
@@ -616,6 +607,8 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
         if dropped {
             warn(&mut warnings, &at, format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS));
         }
+        // placing warnings (coordinate clamps, missing numbers) come from the layout
+        warnings.extend(e.warns.iter().cloned());
         let has = |fl: &str| it.has(fl);
         // colour flag: replaces ink, accent and strong for this item only
         let st = match it.color.as_deref().and_then(|cn| COLORS.iter().position(|x| *x == cn)) {
@@ -673,13 +666,11 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             bytes = 0;
             continue;
         }
-        if POINT.contains(&it.op.as_str()) {
-            if it.nums.len() < 2 {
-                warn(&mut warnings, &at, "needs x y");
+        if e.is_point() {
+            if e.skipped {
                 continue;
             }
-            let x = coord(it.nums[0], sx, it, &mut warnings);
-            let y = coord(it.nums[1], sy, it, &mut warnings);
+            let [x, y, _, _] = e.geom;
             let size = it.size.unwrap_or(if it.op == "h" { 24.0 } else if it.op == "n" { 12.0 } else { 15.0 });
             let anchor = if has("c") {
                 "middle"
@@ -703,66 +694,12 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             );
             continue;
         }
-        let boxed: Option<[f64; 4]> = if it.nums.len() == 4 {
-            Some([
-                coord(it.nums[0], sx, it, &mut warnings),
-                coord(it.nums[1], sy, it, &mut warnings),
-                coord(it.nums[2], sx, it, &mut warnings),
-                coord(it.nums[3], sy, it, &mut warnings),
-            ])
-        } else {
-            match it.op.as_str() {
-                "status" => {
-                    let y1 = top;
-                    top += 44.0;
-                    Some([0.0, y1, w_, top])
-                }
-                "nav" => {
-                    let y1 = top;
-                    top += 52.0;
-                    Some([0.0, y1, w_, top])
-                }
-                "tabs" => {
-                    bot -= 72.0;
-                    Some([0.0, bot, w_, bot + 72.0])
-                }
-                "kbd" => {
-                    bot -= 260.0;
-                    Some([0.0, bot, w_, bot + 260.0])
-                }
-                "sheet" => Some([0.0, h_ * 0.55, w_, h_]),
-                "modal" => {
-                    let w = f64::min(w_ - 48.0, 340.0).max(1.0);
-                    let h = 190.0;
-                    Some([(w_ - w) / 2.0, (h_ - h) / 2.0, (w_ + w) / 2.0, (h_ + h) / 2.0])
-                }
-                "toast" => {
-                    let w = f64::min(w_ - 64.0, 320.0).max(1.0);
-                    Some([(w_ - w) / 2.0, bot - 60.0, (w_ + w) / 2.0, bot - 16.0])
-                }
-                _ => None,
-            }
-        };
-        let Some([mut x1, mut y1, mut x2, mut y2]) = boxed else {
-            warn(&mut warnings, &at, "needs x1 y1 x2 y2");
+        if e.skipped {
             continue;
-        };
-        let line = it.op == "l" || it.op == "a";
-        if !line {
-            if x1 > x2 {
-                std::mem::swap(&mut x1, &mut x2);
-            }
-            if y1 > y2 {
-                std::mem::swap(&mut y1, &mut y2);
-            }
-            // a zero-size box is drawn at least 1 px
-            if x2 - x1 < 1.0 {
-                x2 = x1 + 1.0;
-            }
-            if y2 - y1 < 1.0 {
-                y2 = y1 + 1.0;
-            }
         }
+        // boxes are already normalised (at least 1 px); `l` and `a` keep their end points
+        let [x1, y1, x2, y2] = e.geom;
+        let line = e.is_line();
         let w = x2 - x1;
         let h = y2 - y1;
         let cx = (x1 + x2) / 2.0;

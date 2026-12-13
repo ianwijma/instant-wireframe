@@ -1489,8 +1489,12 @@ frobnicate 1 2
 
 | Code | When |
 |---|---|
-| 0 | Success, with or without warnings |
-| 1 | `wf: MESSAGE` on stderr, for: a missing option value; `-x` or `--seed` not a number; an unreadable `-f` file or stdin (including invalid UTF-8); an unwritable output path; a PNG that cannot be made |
+| 0 | Success, with or without warnings (with `--check`: nothing found, no warnings) |
+| 1 | `wf: MESSAGE` on stderr, for: a missing option value; `-x` or `--seed` not a number; `--json` or `--items` without `--check`; an unreadable `-f` file or stdin (including invalid UTF-8); an unwritable output path; a PNG that cannot be made |
+| 3 | `--check` only: no findings, but warnings |
+| 4 | `--check` only: findings (overlap, outside, text-overflow, hidden), with or without warnings |
+
+Plain rendering (no `--check`) always exits 0 on warnings. `--check` exits 0 only when it finds nothing and there are no warnings.
 
 The `.wf` language itself has no errors, only warnings. The SVG is always valid: control characters are removed, sizes are never negative and there is no `NaN` or `inf` in it.
 
@@ -1575,7 +1579,7 @@ Decision order for a statement:
 ### 12.2 CLI
 
 ```text
-wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [-h]
+wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [--check [--json] [--items]] [-h]
 ```
 
 | Option | Behaviour |
@@ -1586,9 +1590,39 @@ wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--time] [-h]
 | `-x SCALE` | PNG pixel scale. Ignored for SVG. Clamped to 0.05 .. 16 with a warning (so 0 and negative values give 0.05). `nan` and `inf` warn and use 1. If the PNG would be over 64,000,000 pixels the scale is reduced to fit, with a warning |
 | `--seed N` | seed, see [12.3](#123-determinism-and-seed). `nan` and `inf` warn and use the default |
 | `--time` | timings on stderr |
+| `--check` | report problems instead of writing an image, see [Check mode](#check-mode). Without `-o` no image is written; with `-o` it is written too |
+| `--json` | with `--check`: the report as one JSON object. Without `--check`: usage error, exit 1 |
+| `--items` | with `--check`: also one line per item before the summary. Without `--check`: usage error, exit 1 |
 | `-h`, `--help` | help, exit 0 |
 
 An argument that is not a known option is text, even if it starts with `-`: `wf -q` is parsed as the statement `-q` (unknown command warning). `-x` and `--seed` accept what Rust parses as a float (`7`, `-1`, `0.5`, `1e3`, `nan`, `inf`); anything else exits 1. Exit codes: [11.3](#113-exit-codes).
+
+#### Check mode
+
+`wf --check` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first name of a list; for `all` the file's own), else the file's `style`, else `clean`. Text widths are measured with the embedded fonts (`width: glyphs`). Without fonts (the library without a rasteriser) they are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
+
+Findings, in source order:
+
+| Kind | When |
+|---|---|
+| `outside` | an item is partly or fully outside the canvas (`l` and `a` by their bounding box, `t n h` by the text box) |
+| `hidden` | a docked bar painted later overlaps an earlier item (positive area) and does not lie inside it. The message gives the covered share: `btn "Save" is 30% hidden under nav`. The pair gets no `overlap` finding. A card that holds the bar is not hidden |
+| `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, and everything painted after a `dim` or `blur`); two docked bars |
+| `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal`; a point command that runs past the right edge. More than 1 px counts |
+
+Every warning is listed with its line. Human output, one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, `line 4 warning: MESSAGE`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).
+
+JSON (`--check --json`):
+
+```text
+{"version":1,"style":"clean","canvas":{"w":390,"h":844},"width_method":"glyphs",
+ "warnings":[{"line":4,"stmt":"foo","msg":"unknown command \"foo\""}],
+ "items":[{"line":3,"op":"btn","label":"Save","rect":[16,700,374,748],"z":0,"docked":false,"overlay":false}],
+ "findings":[{"kind":"overlap","line":12,"stmt":"btn ...","msg":"btn \"Save\" overlaps b \"Card\"","other_line":9}],
+ "summary":{"findings":1,"overlap":1,"outside":0,"text-overflow":0,"hidden":0,"warnings":1,"items":14}}
+```
+
+`rect` is `[x1,y1,x2,y2]` in canvas pixels inside the frame (before the padding), rounded to 0.1. `other_line` is `null` when there is none. `kind` is `overlap`, `outside`, `text-overflow` or `hidden`. Items are in paint order (layer, then source order); items that could not be placed (missing numbers) are not listed. Exit codes: [11.3](#113-exit-codes).
 
 ### 12.3 Determinism and seed
 

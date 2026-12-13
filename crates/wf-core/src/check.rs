@@ -1,0 +1,534 @@
+//! Check mode: lays a document out and reports what is wrong with it, as text
+//! or JSON, so nobody has to look at the image to find out.
+
+use crate::layout::{layout_with, resolve, text_width, Entry, Measure};
+use crate::parser::{Doc, Warning};
+use crate::render::{parts_of, render_doc, unescape, Opts};
+
+/// Most findings listed; the rest are counted in one warning.
+pub const MAX_FINDINGS: usize = 2000;
+
+const EPS: f64 = 1e-6;
+/// Text may be this much wider than its space before it is reported (px).
+const SLACK: f64 = 1.0;
+
+/// What a finding is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Overlap,
+    Outside,
+    TextOverflow,
+    Hidden,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Overlap => "overlap",
+            Kind::Outside => "outside",
+            Kind::TextOverflow => "text-overflow",
+            Kind::Hidden => "hidden",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Finding {
+    pub kind: Kind,
+    pub line: usize,
+    pub stmt: String,
+    pub msg: String,
+    /// The other statement involved (`overlap`, `hidden`).
+    pub other_line: Option<usize>,
+}
+
+/// One placed item, as listed by `--items` and in the JSON.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReportItem {
+    pub line: usize,
+    pub op: String,
+    pub label: String,
+    pub rect: [f64; 4],
+    pub z: f64,
+    pub docked: bool,
+    pub overlay: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Summary {
+    pub overlap: usize,
+    pub outside: usize,
+    pub text_overflow: usize,
+    pub hidden: usize,
+    pub warnings: usize,
+    pub items: usize,
+}
+
+impl Summary {
+    pub fn findings(&self) -> usize {
+        self.overlap + self.outside + self.text_overflow + self.hidden
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Report {
+    pub style: String,
+    pub w: f64,
+    pub h: f64,
+    /// `glyphs` (real font advances) or `estimate` (per-em factor).
+    pub width_method: &'static str,
+    pub warnings: Vec<Warning>,
+    pub items: Vec<ReportItem>,
+    pub findings: Vec<Finding>,
+    pub summary: Summary,
+}
+
+fn cut(s: &str, max: usize) -> String {
+    if s.chars().count() > max {
+        let head: String = s.chars().take(max.saturating_sub(3)).collect();
+        format!("{}...", head)
+    } else {
+        s.to_string()
+    }
+}
+
+/// `btn "Save"`: the command and its label (cut to 24 characters).
+fn desc(e: &Entry) -> String {
+    if e.label.is_empty() {
+        e.op.clone()
+    } else {
+        format!("{} \"{}\"", e.op, cut(&e.label, 24))
+    }
+}
+
+fn area(r: &[f64; 4]) -> f64 {
+    f64::max(0.0, r[2] - r[0]) * f64::max(0.0, r[3] - r[1])
+}
+
+/// Area of the overlap of two rectangles (0 when they only touch).
+fn inter(a: &[f64; 4], b: &[f64; 4]) -> f64 {
+    let w = a[2].min(b[2]) - a[0].max(b[0]);
+    let h = a[3].min(b[3]) - a[1].max(b[1]);
+    if w > EPS && h > EPS {
+        w * h
+    } else {
+        0.0
+    }
+}
+
+/// `outer` holds `inner` completely (touching edges allowed).
+fn contains(outer: &[f64; 4], inner: &[f64; 4]) -> bool {
+    outer[0] <= inner[0] + EPS && outer[1] <= inner[1] + EPS && outer[2] >= inner[2] - EPS && outer[3] >= inner[3] - EPS
+}
+
+fn px(v: f64) -> String {
+    format!("{}", v.round())
+}
+
+/// Text that has to fit a space: `(text, px size before font scale, bold, space in px)`.
+type Fit = (String, f64, bool, f64);
+
+/// The texts of one box item and the width each has. Paddings are what `render` uses.
+fn fits(doc: &Doc, e: &Entry) -> Vec<Fit> {
+    let it = &doc.items[e.index];
+    let [x1, y1, x2, y2] = e.rect;
+    let (w, h) = (x2 - x1, y2 - y1);
+    let label = unescape(&it.label);
+    let plain = unescape(it.label.strip_prefix('*').unwrap_or(&it.label));
+    let (parts, _) = parts_of(&it.label);
+    let one = |size: f64, bold: bool, space: f64| -> Vec<Fit> { vec![(label.clone(), size, bold, space)] };
+    let cells = |size: f64, space: f64| -> Vec<Fit> { parts.iter().map(|p| (p.t.clone(), size, p.on, space)).collect() };
+    match it.op.as_str() {
+        "b" => one(14.0, false, w - 16.0),
+        "btn" => one(14.0, true, w - 16.0),
+        "i" => one(13.0, false, w - 12.0),
+        "o" | "av" => one(f64::min(14.0, h * 0.4), true, w * 0.7),
+        "in" => one(14.0, false, w - 24.0),
+        "search" => one(14.0, false, w - (h / 2.0 + 18.0) - 12.0),
+        "chk" | "radio" => vec![(plain, 14.0, false, w - f64::min(h, 18.0) - 9.0)],
+        "tog" => vec![(plain, 14.0, false, w - 38.0 - 8.0)],
+        "list" => cells(14.0, w - 42.0),
+        "card" => one(14.0, true, w - 24.0),
+        "seg" => cells(13.0, w / parts.len().max(1) as f64 - 16.0),
+        "sel" => one(14.0, false, w - 40.0),
+        "chip" => one(12.0, false, w - 16.0),
+        "badge" => one(11.0, true, w - 8.0),
+        "modal" => {
+            let mut v = Vec::new();
+            if let Some(p) = parts.first() {
+                v.push((p.t.clone(), 17.0, true, w - 32.0));
+            }
+            if let Some(p) = parts.get(1) {
+                v.push((p.t.clone(), 13.0, false, w - 32.0));
+            }
+            if parts.len() > 2 {
+                let bw = w / (parts.len() - 2) as f64;
+                for p in &parts[2..] {
+                    v.push((p.t.clone(), 14.0, p.on, bw - 16.0));
+                }
+            }
+            v
+        }
+        "sheet" => one(16.0, true, w - 32.0),
+        "toast" => one(13.0, false, w - 24.0),
+        "table" => parts.iter().map(|p| (p.t.clone(), 12.0, true, w / parts.len().max(1) as f64 - 20.0)).collect(),
+        "side" => cells(13.0, w - 44.0 - 8.0),
+        "nav" => {
+            let mut v = Vec::new();
+            if let Some(p) = parts.first() {
+                v.push((p.t.clone(), 16.0, true, w - 144.0));
+            }
+            for p in parts.iter().skip(1).take(2) {
+                v.push((p.t.clone(), 14.0, false, w / 3.0));
+            }
+            v
+        }
+        "tabs" => cells(10.5, w / parts.len().max(1) as f64 - 4.0),
+        "status" => one(13.0, true, w - 104.0),
+        _ => Vec::new(),
+    }
+}
+
+fn push(out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Option<usize>) {
+    out.push(Finding { kind, line: e.line, stmt: e.stmt.clone(), msg, other_line: other });
+}
+
+/// Lays `doc` out in `style` (empty = the document's own) and finds problems.
+/// `measure` gives real glyph widths; without it text widths are estimated
+/// (see `layout::EST_EM`).
+pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
+    let want = if style.is_empty() { None } else { Some(style) };
+    let (name, st) = resolve(doc, want);
+    let lay = layout_with(doc, name, &st, measure);
+    // the render warnings include the parser's and the layout's
+    let mut warnings = render_doc(doc, &Opts { style: want.map(String::from), ..Opts::default() }).warnings;
+    // in source order (the sort is stable: warnings of one line keep their order)
+    warnings.sort_by_key(|w| w.line);
+
+    let mut findings: Vec<Finding> = Vec::new();
+    let live: Vec<&Entry> = lay.entries.iter().filter(|e| !e.skipped).collect();
+    let (cw, ch) = (lay.w, lay.h);
+
+    // outside the canvas
+    for e in &live {
+        if e.op == "dim" || e.op == "blur" {
+            continue;
+        }
+        let r = e.rect;
+        if e.is_point() && r[2] - r[0] <= EPS {
+            continue;
+        }
+        let strict = e.is_line() || e.is_point();
+        let fully = if strict {
+            r[2] < -EPS || r[0] > cw + EPS || r[3] < -EPS || r[1] > ch + EPS
+        } else {
+            r[2] <= EPS || r[0] >= cw - EPS || r[3] <= EPS || r[1] >= ch - EPS
+        };
+        let partly = r[0] < -EPS || r[1] < -EPS || r[2] > cw + EPS || r[3] > ch + EPS;
+        if fully {
+            push(&mut findings, Kind::Outside, e, format!("{} is fully outside the canvas ({}x{})", desc(e), px(cw), px(ch)), None);
+        } else if partly {
+            push(&mut findings, Kind::Outside, e, format!("{} is partly outside the canvas ({}x{})", desc(e), px(cw), px(ch)), None);
+        }
+    }
+
+    // hidden and overlap: pairs of box items that are not overlays
+    let mut boxes: Vec<(usize, &Entry)> = live
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| !e.overlay && !e.is_point() && !e.is_line())
+        .map(|(paint, e)| (paint, *e))
+        .collect();
+    boxes.sort_by(|a, b| a.1.rect[0].partial_cmp(&b.1.rect[0]).unwrap_or(std::cmp::Ordering::Equal));
+    let mut pairs = 0usize;
+    'outer: for i in 0..boxes.len() {
+        for j in (i + 1)..boxes.len() {
+            let ((pa, a), (pb, b)) = (boxes[i], boxes[j]);
+            if b.rect[0] >= a.rect[2] - EPS {
+                break; // sorted by left edge: nothing further right touches `a`
+            }
+            if inter(&a.rect, &b.rect) == 0.0 {
+                continue;
+            }
+            if a.docked && b.docked {
+                continue;
+            }
+            pairs += 1;
+            if findings.len() > MAX_FINDINGS || pairs > 4 * MAX_FINDINGS {
+                break 'outer;
+            }
+            let ((_, early), (_, late)) = if pa < pb { ((pa, a), (pb, b)) } else { ((pb, b), (pa, a)) };
+            // a bar painted after an item can hide it
+            if late.docked && !early.docked && !contains(&early.rect, &late.rect) {
+                let share = inter(&early.rect, &late.rect) / area(&early.rect).max(EPS);
+                let pct = ((share * 100.0).round() as i64).clamp(1, 100);
+                push(&mut findings, Kind::Hidden, early, format!("{} is {}% hidden under {}", desc(early), pct, late.op), Some(late.line));
+                continue;
+            }
+            if contains(&a.rect, &b.rect) || contains(&b.rect, &a.rect) {
+                continue;
+            }
+            // reported at the statement that comes later in the source
+            let (first, second) = if (a.line, a.index) < (b.line, b.index) { (a, b) } else { (b, a) };
+            push(&mut findings, Kind::Overlap, second, format!("{} overlaps {}", desc(second), desc(first)), Some(first.line));
+        }
+    }
+
+    // text that does not fit
+    for e in &live {
+        if e.op == "dim" || e.op == "blur" {
+            continue;
+        }
+        if e.is_point() {
+            if e.rect[2] > cw + SLACK {
+                push(
+                    &mut findings,
+                    Kind::TextOverflow,
+                    e,
+                    format!("{} runs past the right edge (ends at {}, the canvas is {} wide)", desc(e), px(e.rect[2]), px(cw)),
+                    None,
+                );
+            }
+            continue;
+        }
+        if e.is_line() {
+            continue;
+        }
+        for (text, size, bold, space) in fits(doc, e) {
+            if text.is_empty() {
+                continue;
+            }
+            let tw = text_width(&text, size * st.fs, bold, &st, measure);
+            if tw > 0.0 && tw > space + SLACK {
+                let what = if text == e.label { desc(e) } else { format!("{} part \"{}\"", e.op, cut(&text, 24)) };
+                push(
+                    &mut findings,
+                    Kind::TextOverflow,
+                    e,
+                    format!("{} text is {}px wide, {}px fit", what, px(tw), px(f64::max(0.0, space))),
+                    None,
+                );
+            }
+        }
+    }
+
+    let kind_rank = |k: Kind| match k {
+        Kind::Overlap => 0,
+        Kind::Outside => 1,
+        Kind::TextOverflow => 2,
+        Kind::Hidden => 3,
+    };
+    findings.sort_by(|a, b| a.line.cmp(&b.line).then(kind_rank(a.kind).cmp(&kind_rank(b.kind))));
+    if findings.len() > MAX_FINDINGS {
+        let total = findings.len();
+        findings.truncate(MAX_FINDINGS);
+        warnings.push(Warning::new(0, "", format!("check: {}+ findings, only the first {} are listed", total.min(MAX_FINDINGS + 1), MAX_FINDINGS)));
+    }
+
+    let items: Vec<ReportItem> = live
+        .iter()
+        .map(|e| ReportItem { line: e.line, op: e.op.clone(), label: e.label.clone(), rect: e.rect, z: e.z, docked: e.docked, overlay: e.overlay })
+        .collect();
+    let mut report = Report {
+        style: name.to_string(),
+        w: cw,
+        h: ch,
+        width_method: if measure.is_some() { "glyphs" } else { "estimate" },
+        warnings,
+        items,
+        findings,
+        summary: Summary::default(),
+    };
+    report.recount();
+    report
+}
+
+fn r1(v: f64) -> f64 {
+    let r = (v * 10.0).round() / 10.0;
+    if r == 0.0 || !r.is_finite() {
+        0.0
+    } else {
+        r
+    }
+}
+
+fn num(v: f64) -> String {
+    format!("{}", r1(v))
+}
+
+/// A JSON string literal with every character that needs it escaped.
+pub fn json_str(s: &str) -> String {
+    let mut o = String::with_capacity(s.len() + 2);
+    o.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            '\n' => o.push_str("\\n"),
+            '\r' => o.push_str("\\r"),
+            '\t' => o.push_str("\\t"),
+            c if (c as u32) < 0x20 || c == '\u{7f}' || c == '\u{2028}' || c == '\u{2029}' => {
+                o.push_str(&format!("\\u{:04x}", c as u32));
+            }
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
+
+impl Report {
+    /// Recomputes the summary (call after changing `warnings`).
+    pub fn recount(&mut self) {
+        let mut s = Summary { warnings: self.warnings.len(), items: self.items.len(), ..Summary::default() };
+        for f in &self.findings {
+            match f.kind {
+                Kind::Overlap => s.overlap += 1,
+                Kind::Outside => s.outside += 1,
+                Kind::TextOverflow => s.text_overflow += 1,
+                Kind::Hidden => s.hidden += 1,
+            }
+        }
+        self.summary = s;
+    }
+
+    /// Adds warnings found outside the document (command line options).
+    pub fn add_warnings(&mut self, mut extra: Vec<Warning>) {
+        extra.append(&mut self.warnings);
+        self.warnings = extra;
+        self.recount();
+    }
+
+    /// 0 = clean, 3 = only warnings, 4 = findings.
+    pub fn exit_code(&self) -> i32 {
+        if self.summary.findings() > 0 {
+            4
+        } else if self.summary.warnings > 0 {
+            3
+        } else {
+            0
+        }
+    }
+
+    /// One line per warning and finding, then the summary line.
+    pub fn human(&self) -> String {
+        let mut o = String::new();
+        for w in &self.warnings {
+            if w.line == 0 {
+                o += &format!("warning: {}\n", w.msg);
+            } else {
+                o += &format!("line {} warning: {}\n", w.line, w.msg);
+            }
+        }
+        for f in &self.findings {
+            let other = f.other_line.map(|l| format!(" (line {})", l)).unwrap_or_default();
+            o += &format!("line {} {}: {}{}\n", f.line, f.kind.name(), f.msg, other);
+        }
+        let s = &self.summary;
+        o += &format!(
+            "check: {} findings ({} overlap, {} outside, {} text-overflow, {} hidden), {} warnings, {} items, width: {}\n",
+            s.findings(),
+            s.overlap,
+            s.outside,
+            s.text_overflow,
+            s.hidden,
+            s.warnings,
+            s.items,
+            self.width_method
+        );
+        o
+    }
+
+    /// One line per item: `line 3 btn [16,700,374,748] z0 docked=no`.
+    pub fn items_text(&self) -> String {
+        let mut o = String::new();
+        for it in &self.items {
+            o += &format!(
+                "line {} {} [{},{},{},{}] z{} docked={}{}\n",
+                it.line,
+                it.op,
+                num(it.rect[0]),
+                num(it.rect[1]),
+                num(it.rect[2]),
+                num(it.rect[3]),
+                num(it.z),
+                if it.docked { "yes" } else { "no" },
+                if it.overlay { " overlay=yes" } else { "" }
+            );
+        }
+        o
+    }
+
+    /// The report as one JSON object (version 1).
+    pub fn json(&self) -> String {
+        let mut o = String::new();
+        o += &format!("{{\"version\":1,\"style\":{},\"canvas\":{{\"w\":{},\"h\":{}}},", json_str(&self.style), num(self.w), num(self.h));
+        o += &format!("\"width_method\":{},\"warnings\":[", json_str(self.width_method));
+        let ws: Vec<String> = self
+            .warnings
+            .iter()
+            .map(|w| format!("{{\"line\":{},\"stmt\":{},\"msg\":{}}}", w.line, json_str(&w.stmt), json_str(&w.msg)))
+            .collect();
+        o += &ws.join(",");
+        o += "],\"items\":[";
+        let is: Vec<String> = self
+            .items
+            .iter()
+            .map(|i| {
+                format!(
+                    "{{\"line\":{},\"op\":{},\"label\":{},\"rect\":[{},{},{},{}],\"z\":{},\"docked\":{},\"overlay\":{}}}",
+                    i.line,
+                    json_str(&i.op),
+                    json_str(&i.label),
+                    num(i.rect[0]),
+                    num(i.rect[1]),
+                    num(i.rect[2]),
+                    num(i.rect[3]),
+                    num(i.z),
+                    i.docked,
+                    i.overlay
+                )
+            })
+            .collect();
+        o += &is.join(",");
+        o += "],\"findings\":[";
+        let fs: Vec<String> = self
+            .findings
+            .iter()
+            .map(|f| {
+                format!(
+                    "{{\"kind\":{},\"line\":{},\"stmt\":{},\"msg\":{},\"other_line\":{}}}",
+                    json_str(f.kind.name()),
+                    f.line,
+                    json_str(&f.stmt),
+                    json_str(&f.msg),
+                    f.other_line.map(|l| l.to_string()).unwrap_or_else(|| "null".to_string())
+                )
+            })
+            .collect();
+        o += &fs.join(",");
+        let s = &self.summary;
+        o += &format!(
+            "],\"summary\":{{\"findings\":{},\"overlap\":{},\"outside\":{},\"text-overflow\":{},\"hidden\":{},\"warnings\":{},\"items\":{}}}}}",
+            s.findings(),
+            s.overlap,
+            s.outside,
+            s.text_overflow,
+            s.hidden,
+            s.warnings,
+            s.items
+        );
+        o
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_strings_escape_everything_that_needs_it() {
+        assert_eq!(json_str("a\"b\\c\nd\te\u{1}f"), "\"a\\\"b\\\\c\\nd\\te\\u0001f\"");
+        assert_eq!(json_str("é\u{2028}"), "\"é\\u2028\"");
+    }
+}

@@ -20,7 +20,13 @@ fn help() -> String {
   -x <scale>   pixel scale, e.g. 2 for sharp, 0.5 for a small fast image
   --seed <n>   change the hand-drawn wobble
   --time       print timings to stderr
-  -h, --help   this text",
+  --check      report problems instead of writing an image (no image unless -o is given)
+  --json       with --check: the report as JSON
+  --items      with --check: also list every item with its rectangle
+  -h, --help   this text
+
+--check exits 0 when clean, 3 with only warnings, 4 with findings (overlap, outside,
+text-overflow, hidden), 1 on a usage or file error.",
         wf_core::style_names().join(", ")
     )
 }
@@ -43,6 +49,10 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut style: Option<String> = None;
     let mut out = "wf.png".to_string();
+    let mut out_given = false;
+    let mut check = false;
+    let mut json = false;
+    let mut items = false;
     let mut scale = 1.0;
     let mut scale_text = "1".to_string();
     let mut seed: Option<f64> = None;
@@ -58,7 +68,13 @@ fn main() {
             }
             "-f" => file = Some(value(&args, &mut i, "-f")),
             "-s" => style = Some(value(&args, &mut i, "-s")),
-            "-o" => out = value(&args, &mut i, "-o"),
+            "-o" => {
+                out = value(&args, &mut i, "-o");
+                out_given = true;
+            }
+            "--check" => check = true,
+            "--json" => json = true,
+            "--items" => items = true,
             "-x" => {
                 scale_text = value(&args, &mut i, "-x");
                 scale = number(&scale_text, "-x");
@@ -75,6 +91,9 @@ fn main() {
         i += 1;
     }
 
+    if (json || items) && !check {
+        fail("--json and --items need --check");
+    }
     let t0 = Instant::now();
     let src = match (&file, text) {
         (Some(f), _) => std::fs::read_to_string(f).unwrap_or_else(|e| fail(&format!("{}: {}", f, e))),
@@ -95,6 +114,10 @@ fn main() {
         }
         s => s,
     };
+    // --check without -o writes no image
+    if check && !out_given {
+        run_check(&src, style.as_deref(), opt_warnings, json, items, false);
+    }
     let res = wf_core::render_auto(&src, style.as_deref(), seed, None);
     let t1 = Instant::now();
     let svg_out = out.ends_with(".svg");
@@ -102,8 +125,11 @@ fn main() {
         scale = wf_core::limits::clamp_scale(scale, &scale_text, &at, &mut opt_warnings);
         scale = wf_core::limits::fit_pixels(res.width, res.height, scale, &at, &mut opt_warnings);
     }
-    for w in opt_warnings.iter().chain(&res.warnings) {
-        eprintln!("warning: {}", w);
+    // in check mode the report carries the warnings
+    if !check {
+        for w in opt_warnings.iter().chain(&res.warnings) {
+            eprintln!("warning: {}", w);
+        }
     }
 
     let data: Vec<u8> = if svg_out {
@@ -130,4 +156,36 @@ fn main() {
             res.height
         );
     }
+    if check {
+        // the image went to stdout: keep the report apart on stderr
+        run_check(&src, style.as_deref(), opt_warnings, json, items, out == "-");
+    }
+}
+
+/// Prints the check report and exits with its code (0 clean, 3 warnings, 4 findings).
+fn run_check(src: &str, style: Option<&str>, opt_warnings: Vec<wf_core::Warning>, json: bool, items: bool, to_stderr: bool) -> ! {
+    let doc = wf_core::parse(src);
+    // one style is checked: the first of a list, the document's own for `all`
+    let style = match style {
+        Some("all") | None => "",
+        Some(s) => s.split(',').map(str::trim).find(|s| !s.is_empty()).unwrap_or(""),
+    };
+    let fonts = wf_core::FontSet::new();
+    let measure = |t: &str, fam: &str, size: f64, bold: bool| fonts.text_width(t, fam, size, bold);
+    let mut report = wf_core::check(&doc, style, Some(&measure));
+    report.add_warnings(opt_warnings);
+    // the summary line stays last
+    let text = if json {
+        report.json() + "\n"
+    } else if items {
+        report.items_text() + &report.human()
+    } else {
+        report.human()
+    };
+    if to_stderr {
+        eprint!("{}", text);
+    } else {
+        print!("{}", text);
+    }
+    exit(report.exit_code());
 }

@@ -34,11 +34,36 @@ wf -f screen.wf -s all -o styles.png
 | `-x <scale>` | pixel scale, `2` sharp, `0.5` small (0.05 to 16) |
 | `--seed <n>` | change the hand-drawn wobble |
 | `--time` | print timings to stderr |
+| `--check` | report problems instead of writing an image (an image only with `-o`) |
+| `--json` | with `--check`: the report as JSON |
+| `--items` | with `--check`: also list every item with its rectangle |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
 
 Problems in the input are warnings on stderr, never errors: `warning: line 3: "btn Go": needs x1 y1 x2 y2`. Values over a limit are clamped with a warning (canvas up to 8192 px, 10,000 statements, 1 MiB of source).
+
+## Check before you look
+
+`wf --check` lays the wireframe out and reports what is wrong, so you do not have to look at the image. Run it after every edit and fix what it lists; only then render.
+
+```sh
+wf --check -f screen.wf          # one line per finding or warning, then a summary
+wf --check --json -f screen.wf   # the same as JSON for scripts and agents
+wf --check --items -f screen.wf  # also every item with its rectangle
+```
+
+```text
+line 12 overlap: btn "Save" overlaps b "Card" (line 9)
+line 4 warning: unknown command "foo"
+check: 2 findings (1 overlap, 0 outside, 1 text-overflow, 0 hidden), 1 warnings, 14 items, width: glyphs
+```
+
+Findings: `overlap` (two boxes cross, neither holds the other), `outside` (partly or fully off the canvas), `hidden` (a docked bar painted later covers it), `text-overflow` (a label is wider than its shape). Text is measured with the embedded fonts (`width: glyphs`); the library alone estimates (`width: estimate`).
+
+Exit codes: `0` nothing found, `3` only warnings, `4` findings, `1` usage or file error. Plain rendering exits 0 even with warnings.
+
+JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
 
 ## Input format
 
