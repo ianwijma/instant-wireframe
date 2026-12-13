@@ -14,6 +14,10 @@ const EPS: f64 = 1e-6;
 /// Text may be this much wider than its space before it is reported (px).
 const SLACK: f64 = 1.0;
 
+/// Finds the characters of a text that a font cannot draw: `(text, font family list, bold)`
+/// gives the family actually used (for the message) and the characters, distinct and in order.
+pub type Glyphs<'a> = &'a dyn Fn(&str, &str, bool) -> (String, Vec<char>);
+
 /// What a finding is about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -141,7 +145,7 @@ fn fits(doc: &Doc, e: &Entry) -> Vec<Fit> {
     let one = |size: f64, bold: bool, space: f64| -> Vec<Fit> { vec![(label.clone(), size, bold, space)] };
     let cells = |size: f64, space: f64| -> Vec<Fit> { parts.iter().map(|p| (p.t.clone(), size, p.on, space)).collect() };
     match it.op.as_str() {
-        "b" => one(14.0, false, w - 16.0),
+        "b" => one(it.size.unwrap_or(14.0), false, w - 16.0),
         "btn" => one(14.0, true, w - 16.0),
         "i" => one(13.0, false, w - 12.0),
         "o" | "av" => one(f64::min(14.0, h * 0.4), true, w * 0.7),
@@ -199,6 +203,12 @@ fn push(out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Optio
 /// `measure` gives real glyph widths; without it text widths are estimated
 /// (see `layout::EST_EM`).
 pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
+    check_with(doc, style, measure, None)
+}
+
+/// Like [`check`]. With `glyphs` (`(text, font family list, bold)` gives the characters the
+/// font cannot draw) every item whose text has such characters also gets a warning.
+pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Option<Glyphs>) -> Report {
     let want = if style.is_empty() { None } else { Some(style) };
     let (name, st) = resolve(doc, want);
     let lay = layout_with(doc, name, &st, measure);
@@ -210,6 +220,28 @@ pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
     let mut findings: Vec<Finding> = Vec::new();
     let live: Vec<&Entry> = lay.entries.iter().filter(|e| !e.skipped).collect();
     let (cw, ch) = (lay.w, lay.h);
+
+    // characters the font cannot draw: one warning per distinct character per item
+    if let (Some(glyphs), false) = (glyphs, st.blocks) {
+        for e in &live {
+            let mut texts: Vec<(String, bool)> = fits(doc, e).into_iter().map(|(t, _, bold, _)| (t, bold)).collect();
+            if e.is_point() {
+                texts.push((unescape(&doc.items[e.index].label), e.op == "h"));
+            }
+            let mut seen: Vec<char> = Vec::new();
+            for (text, bold) in texts {
+                let t = if st.upper { text.to_uppercase() } else { text };
+                let (family, missing) = glyphs(&t, st.font, bold);
+                for c in missing {
+                    if !seen.contains(&c) {
+                        seen.push(c);
+                        warnings.push(Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family)));
+                    }
+                }
+            }
+        }
+        warnings.sort_by_key(|w| w.line);
+    }
 
     // outside the canvas
     for e in &live {
@@ -273,6 +305,10 @@ pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
                 continue;
             }
             if contains(&a.rect, &b.rect) || contains(&b.rect, &a.rect) {
+                continue;
+            }
+            // different layers: the higher one is drawn over the lower on purpose
+            if a.z != b.z {
                 continue;
             }
             // reported at the statement that comes later in the source

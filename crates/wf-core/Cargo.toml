@@ -8,12 +8,14 @@ license = "MIT"
 [dependencies]
 # "fontdb" (not system-fonts, not memmap-fonts) is the in-memory font database; resvg 0.51 needs it for FontdbResolver.
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"], optional = true }
+# Glyph lookup (cmap) for the missing-glyph check; the version resvg/usvg already pulls in.
+skrifa = { version = "0.50", default-features = false, optional = true }
 
 [features]
 default = ["all-styles"]
 
 # Rasteriser. Fonts only matter together with this feature.
-png = ["dep:resvg"]
+png = ["dep:resvg", "dep:skrifa"]
 
 # Styles. A compiled-out style name falls back to the first compiled style.
 style-clean = []

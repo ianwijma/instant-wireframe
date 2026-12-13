@@ -1,0 +1,4 @@
+# variation selector U+FE0F and word joiner U+2060 are never drawn: no warning
+phone
+t 20 100 a⁠b
+t 20 140 ab️c

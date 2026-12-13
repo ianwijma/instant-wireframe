@@ -217,7 +217,8 @@ fn run_check(src: &str, style: Option<&str>, mut opt_warnings: Vec<wf_core::Warn
     };
     let fonts = wf_core::FontSet::new();
     let measure = |t: &str, fam: &str, size: f64, bold: bool| fonts.text_width(t, fam, size, bold);
-    let mut report = wf_core::check(&doc, style, Some(&measure));
+    let glyphs = |t: &str, fam: &str, bold: bool| (fonts.resolved_family(fam, bold), fonts.missing_glyphs(t, fam, bold));
+    let mut report = wf_core::check_with(&doc, style, Some(&measure), Some(&glyphs));
     report.add_warnings(opt_warnings);
     // the summary line stays last
     let text = if json {

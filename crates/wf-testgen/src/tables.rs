@@ -293,6 +293,7 @@ const FILL_OR_SURFACE: &[&str] = &["", ".f", ".o"];
 const ANCHOR: &[&str] = &["", ".c", ".r"];
 const COUNT: &[&str] = &["", ".n3"];
 const PCT: &[&str] = &["", ".p70"];
+const SIZE: &[&str] = &["", ".20"];
 
 const fn pairs(
     section: &'static str,
@@ -307,7 +308,7 @@ const fn pairs(
 
 pub const C_PAIRS: &[Pairs] = &[
     pairs("s9-a", "a", "a 20 20 200 80", "", &[COL, DASH, &["", ".n"], Z], false),
-    pairs("s9-b", "b", "b 20 20 200 80", "Box", &[COL, FILL_OR_SURFACE, DASH, RAD, Z], true),
+    pairs("s9-b", "b", "b 20 20 200 80", "Box", &[COL, FILL_OR_SURFACE, DASH, RAD, SIZE, Z], true),
     pairs("s9-btn", "btn", "btn 20 20 200 64", "Save", &[COL, &["", ".s"], &["", ".r20"], Z], true),
     pairs("s9-card", "card", "card 20 20 200 160", "Trip", &[COL, RAD, Z], true),
     pairs("s9-chart", "chart", "chart 20 20 200 120", "", &[COL, &["", ".n5"], Z], true),
@@ -317,7 +318,7 @@ pub const C_PAIRS: &[Pairs] = &[
     pairs("s9-i", "i", "i 20 20 200 120", "Photo", &[COL, FILL_OR_SURFACE, DASH, RAD, Z], true),
     pairs("s9-in", "in", "in 20 20 300 64", "Email", &[COL, RAD, Z], true),
     pairs("s9-l", "l", "l 20 20 200 20", "", &[COL, DASH, Z], false),
-    pairs("s9-list", "list", "list 20 20 300 160", "", &[COL, COUNT, Z], true),
+    pairs("s9-list", "list", "list 20 20 300 160", "", &[COL, COUNT, &["", ".x"], Z], true),
     pairs("s9-modal", "modal", "modal", "Delete? | Sure? | Cancel | *OK", &[COL, RAD, Z], false),
     pairs("s9-n", "n", "n 200 20", "Note", &[COL, &["", ".b"], ANCHOR, &["", ".24"], Z], false),
     pairs("s9-o", "o", "o 20 20 120 120", "Ring", &[COL, FILL, Z], true),

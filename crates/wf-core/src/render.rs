@@ -725,7 +725,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 c.r(x1, y1, x2, y2, O { fill: Some(fill_of), dash, r, solid: has("o"), ..O::default() });
                 // text on a coloured fill uses the button text colour
                 let tc = if colored && has("f") { Some(st.btn_text) } else { None };
-                c.t(cx, cy, label, O { color: tc, ..mid });
+                c.t(cx, cy, label, O { color: tc, size: it.size, ..mid });
             }
             "i" | "video" => {
                 let fill = if st.blocks { st.strong } else { fill_of };
@@ -906,7 +906,9 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                     } else {
                         c.greek(x1 + 14.0, ry + rh / 2.0 - 12.0, x2 - 60.0, ry + rh / 2.0 + 12.0, Some(12.0));
                     }
-                    c.chevron(x2 - 16.0, ry + rh / 2.0, Dir::Right, Some(st.mute));
+                    if !has("x") {
+                        c.chevron(x2 - 16.0, ry + rh / 2.0, Dir::Right, Some(st.mute));
+                    }
                     if !st.blocks {
                         c.l(x1, ry + rh, x2, ry + rh, O { stroke: Some(st.mute), sw: Some(1.0), ..O::default() });
                     }

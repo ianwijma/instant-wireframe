@@ -61,7 +61,7 @@ Columns: `cmd` is the command (aliases in the entry). `args` is the numbers it r
 |---|---|---|---|---|---|
 | [`a`](#a) | x1 y1 x2 y2 | no | `.d .n` | no | `a 10 10 200 80 .n` |
 | [`av`](#av) | x1 y1 x2 y2 | no | none | no | `av 10 10 50 50 AB` |
-| [`b`](#b) | x1 y1 x2 y2 | no | `.f .o .d .rN` | no | `b 10 10 200 80 Card .f` |
+| [`b`](#b) | x1 y1 x2 y2 | no | `.f .o .d .rN .N` | no | `b 10 10 200 80 Card .f` |
 | [`badge`](#badge) | x1 y1 x2 y2 | no | none | no | `badge 10 10 40 28 12` |
 | [`blur`](#blur) | [radius] | no | none | no | `blur 6` |
 | [`btn`](#btn) | x1 y1 x2 y2 | no | `.s .rN` | no | `btn 16 700 374 744 Send` |
@@ -77,7 +77,7 @@ Columns: `cmd` is the command (aliases in the entry). `args` is the numbers it r
 | [`in`](#in) | x1 y1 x2 y2 | no | `.rN` | no | `in 10 10 300 54 Email` |
 | [`kbd`](#kbd) | [x1 y1 x2 y2] | no | none | yes, bottom 260 | `kbd` |
 | [`l`](#l) | x1 y1 x2 y2 | no | `.d` | no | `l 10 10 200 10 .d` |
-| [`list`](#list) | x1 y1 x2 y2 | yes | `.nN` | no | `list 10 10 300 230 A \| *B \| C` |
+| [`list`](#list) | x1 y1 x2 y2 | yes | `.nN .x` | no | `list 10 10 300 230 A \| *B \| C` |
 | [`modal`](#modal) | [x1 y1 x2 y2] | yes | `.rN` | yes, centred | `modal Title \| Body \| Cancel \| OK` |
 | [`n`](#n) | x y | no | `.b .c .r .N` | no | `n 20 20 A note` |
 | [`nav`](#nav) | [x1 y1 x2 y2] | yes | none | yes, top 52 | `nav Title \| Back \| Edit` |
@@ -409,7 +409,7 @@ Effect of an active part:
 ### 6.5 Trailing flags
 
 - **Rule:** The statement rest is split into words (whitespace-separated). The scan goes from the END, word by word. A flag-shaped word matches `^\.[a-z]*\d*$` with at least one character after the dot. The scan stops at the first word that is not a flag of the command; that word and everything left of it is the label.
-- **Rule:** The flag vocabulary is: `.zN .rN .pN .nN .N` and the named flags `b c r m f o d s n on red green blue orange gray`. `.z` and `.p` without digits are not in it.
+- **Rule:** The flag vocabulary is: `.zN .rN .pN .nN .N` and the named flags `b c r m f o d s n on x red green blue orange gray`. `.z` and `.p` without digits are not in it.
 - **Rule:** A flag-shaped word that is NOT in the vocabulary (`.jpg`, `.com`, `.z`, `.p`, `.zero`) stops the scan. It stays in the label, and the statement warns `unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)`. A word that is not flag-shaped (`.B`, `.2.5`, `.z-1`, `5.`) stops the scan without a warning.
 - **Rule:** A word in the vocabulary that the command does not use is removed (it is not label text) and warns `flag ".d" has no effect on btn`. The scan continues left. The table of what each command uses is in [6.6](#66-named-flags) to [6.9](#69-colour-flags).
 - **Rule:** A flag is only a flag at the end. `Save .5 now` keeps `.5` in the label, without a warning. To keep a flag-shaped word at the end of the label, write a backslash before it: `Visit example \.com`.
@@ -422,7 +422,7 @@ Effect of an active part:
 | `.pN` (`p` + digits) | percent flag | percentage ([6.7](#67-typed-amounts)) |
 | `.nN` (`n` + digits) | count flag | number of rows, bars or body rows ([6.7](#67-typed-amounts)) |
 | `.N` (digits only) | size flag | text size ([6.7](#67-typed-amounts)) |
-| `.b .c .r .m .f .o .d .s .n .on` | named flag | [6.6](#66-named-flags) |
+| `.b .c .r .m .f .o .d .s .n .on .x` | named flag | [6.6](#66-named-flags) |
 | `.red .green .blue .orange .gray` | colour flag | [6.9](#69-colour-flags) |
 
 - **Rule:** If a kind appears more than once, the leftmost occurrence wins (words are removed right to left, later removals overwrite). A duplicate is still removed and clamped like the first.
@@ -447,6 +447,7 @@ t 20 20 Photo .jpg
 | `.s` | `btn` | secondary button: accent outline, accent text, no fill |
 | `.n` | `a` | arrow in the accent colour |
 | `.on` | `chk radio tog` | switched on (same as a leading `*` on the label) |
+| `.x` | `list` | no row chevron (text, separators and placeholder lines are unchanged) |
 | `.red .green .blue .orange .gray` | every box command and `t n h` | colour ([6.9](#69-colour-flags)) |
 
 A named flag on a command that is not listed for it (`.d` on `o`, `av` or `btn`) is removed from the label and warns `flag ".d" has no effect on btn`.
@@ -457,11 +458,11 @@ Three flags carry a number, each with its own meaning. The meaning is in the nam
 
 | Flag | Meaning | Commands | Default | Range |
 |---|---|---|---|---|
-| `.N` | nominal text size in px | `t n h` | `t` 15, `n` 12, `h` 24 | 1 .. 512 |
+| `.N` | nominal text size in px | `t n h b` | `t` 15, `n` 12, `h` 24, `b` 14 | 1 .. 512 |
 | `.pN` | percent of the width | `slider` (handle position), `prog` (filled part) | 50 | 0 .. 100 |
 | `.nN` | count | `list` (rows, only when the label is empty), `table` (body rows; a header row is added), `chart` (bars) | `list` 4, `table` 4, `chart` 6 | 0 .. 1000 |
 
-- **Rule:** Plain `.N` is only a text size. On `slider` and `prog` it warns `".65" is a text size; use .p65`, on `list`, `table` and `chart` it warns `".5" is a text size; use .n5`. In both cases it is not applied (the default stays). On every other command it warns `has no effect`.
+- **Rule:** Plain `.N` is only a text size. On `slider` and `prog` it warns `".65" is a text size; use .p65`, on `list`, `table` and `chart` it warns `".5" is a text size; use .n5`. In both cases it is not applied (the default stays). On every other command (all box commands except `b`) it warns `has no effect`. On `b` it sizes the label: `b 8 8 48 44 logo .11` draws `logo` at 11 px (times the font factor, like `t`).
 - **Rule:** `.pN` on any other command, and `.nN` on any other command, warn `has no effect` and are removed.
 - **Rule:** Zero is a real zero. `.p0` is 0 percent (an empty bar, a handle at the left end). `.n0` draws no rows or bars: `list` has no rows, `chart` has only its axes, `table` has only its header row. A `list` with a label ignores `.nN`: the number of parts is the number of rows.
 - **Rule:** `.0` as a text size is clamped to 1 with the warning `text size: you entered 0, using 1`.
@@ -647,6 +648,7 @@ t 20 120 Labels are upper-case here
 - `z N` takes one number (decimals and negatives allowed: `z -1`, `z 1.5`). `z` without a valid number warns `needs a layer number; using 0` and resets to 0 (`z 5px` also).
 - `.zN` takes digits only, so layers from flags are integers `>= 0`.
 - **Rule:** A layer is clamped to -1,000,000 .. 1,000,000 with a warning (`layer: you entered 2000000, using 1000000`).
+- `--check` does not report an `overlap` between two items on different layers: the higher one is drawn over the lower on purpose ([Check mode](#check-mode)).
 - [`dim`](#dim) and [`blur`](#blur) are items. They have a layer like any other item and affect only items painted before them.
 - **Rule:** The docking cursors ([5.3](#53-docking)) follow this sorted order: layer first, then source order. A docked bar written first on a higher layer is docked after a bar written later on a lower layer.
 
@@ -702,12 +704,13 @@ av 10 10 60 60 AB
 
 ### `b`
 
-`b x1 y1 x2 y2 [label]` : the plain rectangle (alias `box`). The label is always centred in the rectangle, 14 px, not bold. To title a container, draw the title with a separate `t` or `h`.
+`b x1 y1 x2 y2 [label]` : the plain rectangle (alias `box`). The label is always centred in the rectangle, 14 px (or `.N`), not bold. To title a container, draw the title with a separate `t` or `h`.
 
-Alias: `box`. Parts: no. Flags: `.f` strong fill, `.o` surface fill, `.d` dashed, `.rN`. Docks: no. Opaque: only with `.f` or `.o` ([8.2](#82-opaque-and-transparent-components)).
+Alias: `box`. Parts: no. Flags: `.f` strong fill, `.o` surface fill, `.d` dashed, `.rN`, `.N` label size. Docks: no. Opaque: only with `.f` or `.o` ([8.2](#82-opaque-and-transparent-components)).
 
 ```wf
 b 10 10 200 80 Centred label .f
+b 8 90 48 126 logo .o .11
 ```
 
 ### `badge`
@@ -877,11 +880,12 @@ l 10 10 200 10 .d
 
 `list x1 y1 x2 y2 [row | row ...]` : list of rows of equal height `h / rows`. Row count = number of parts, or `.nN` (default 4) when the label is empty. Each row: 14 px text at `x1+14`, a right chevron at `x2-16`, a bottom separator. An empty label shows grey placeholder lines in the rows. `.nN` is ignored when there is a label; `.n0` with an empty label draws no rows.
 
-Parts: yes (an active part is bold). Flags: `.nN` (plain `.N` warns `use .nN`). Docks: no. Opaque: no.
+Parts: yes (an active part is bold). Flags: `.nN` (plain `.N` warns `use .nN`), `.x` (no right chevron; nothing else changes). Docks: no. Opaque: no.
 
 ```wf
 list 10 10 300 190 Inbox | *Sent | Drafts
 list 10 200 300 380 .n3
+list 10 390 300 470 Name | Email | Phone .x
 ```
 
 ### `modal`
@@ -1452,6 +1456,7 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 | `flag ".d" has no effect on btn` | known flag the command does not use, also a colour flag on `dim` or `blur` | flag removed |
 | `".65" is a text size; use .p65` | plain `.N` on `slider` or `prog` | flag removed, default used |
 | `".5" is a text size; use .n5` | plain `.N` on `list`, `table` or `chart` | flag removed, default used |
+| `no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` | `--check` only ([Check mode](#check-mode)): a character in an item's text that neither the style's font nor any other embedded font has. One warning per distinct character per item. `U+` is the code point, the font is the one the text resolves to | nothing is dropped from the source; the rasteriser draws nothing for it |
 | `parts: more than 100 parts, the rest are dropped` | label with over 100 parts | extra parts dropped |
 | `blur: only the first 8 blur statements are used, this one is ignored` | the 9th and later `blur` | ignored |
 | `{what}: you entered X, using Y` | a value outside its range ([11.4](#114-limits)) | Y is used |
@@ -1550,12 +1555,12 @@ number-end  = ? lookahead, not consumed: the next character is whitespace, "," o
 sep         = ( ws , [ "," , [ ws ] ] ) | ( "," , [ ws ] ) ;   (* never empty: a number ends at whitespace, comma or end *)
 label       = ? any text; "\" + flag-shaped word is plain text; for list seg side table nav tabs modal parts are separated by an unescaped "|" ? ;
 flag        = size | percent | count | radius | layer | named | colour ;
-size        = "." , digit , { digit } ;         (* t n h *)
+size        = "." , digit , { digit } ;         (* t n h b *)
 percent     = ".p" , digit , { digit } ;        (* slider prog *)
 count       = ".n" , digit , { digit } ;        (* list table chart *)
 radius      = ".r" , digit , { digit } ;        (* b i video btn in seg sel card modal sheet *)
 layer       = ".z" , digit , { digit } ;        (* every command *)
-named       = ".b" | ".c" | ".r" | ".m" | ".f" | ".o" | ".d" | ".s" | ".n" | ".on" ;
+named       = ".b" | ".c" | ".r" | ".m" | ".f" | ".o" | ".d" | ".s" | ".n" | ".on" | ".x" ;
 colour      = ".red" | ".green" | ".blue" | ".orange" | ".gray" ;
 flag-shape  = "." , { "a".."z" } , { "0".."9" } ;   (* at least one character after "."; a flag-shaped word outside the flag rule stops the scan *)
 ws          = ? Unicode whitespace ? ;
@@ -1601,7 +1606,7 @@ An argument that is not a known option is text, even if it starts with `-`: `wf 
 
 #### Check mode
 
-`wf --check` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first valid name of a list, unknown names are warnings; for `all` the file's own). Without `-s` it is the file's `style`, else the config default, else `clean`. `--no-config` skips the config file. Text widths are measured with the embedded fonts (`width: glyphs`). Without fonts (the library without a rasteriser) they are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
+`wf --check` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first valid name of a list, unknown names are warnings; for `all` the file's own). Without `-s` it is the file's `style`, else the config default, else `clean`. `--no-config` skips the config file. Text widths are measured with the embedded fonts (`width: glyphs`). With the embedded fonts, `--check` also warns once per distinct character per item that the style's font and every other embedded font lack: `line 3 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` (see [11.1](#111-warnings)). No symbol or emoji font is bundled, so such characters are never drawn; nothing is dropped silently. The check is skipped with `width: estimate` (the library without a rasteriser) and in `blocks`, where text is drawn as bars. Whitespace, control characters and characters that are never drawn (variation selectors, zero-width and format characters, soft hyphen) are not checked. Without fonts (the library without a rasteriser) text widths are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
 
 Findings, in source order:
 
@@ -1609,7 +1614,7 @@ Findings, in source order:
 |---|---|
 | `outside` | an item is partly or fully outside the canvas (`l` and `a` by their bounding box, `t n h` by the text box) |
 | `hidden` | a docked bar painted later overlaps an earlier item (positive area) and does not lie inside it. The message gives the covered share: `btn "Save" is 30% hidden under nav`. The pair gets no `overlap` finding. A card that holds the bar is not hidden |
-| `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, and everything painted after a `dim` or `blur`); two docked bars |
+| `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; two items on different layers (`z`, `.zN`): the higher one is drawn over the lower on purpose; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, and everything painted after a `dim` or `blur`); two docked bars |
 | `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal`; a point command that runs past the right edge. More than 1 px counts |
 
 Every warning is listed with its line. Human output, one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, `line 4 warning: MESSAGE`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).

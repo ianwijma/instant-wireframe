@@ -26,6 +26,38 @@ svg = false
 text = true
 args = ["--check"]
 
+["s12.2-check-kinds/overlap-other-layer"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-missing"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-plain-ascii"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-invisible-format"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-emoji-variation"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-blocks-skipped"]
+svg = false
+text = true
+args = ["--check", "-s", "blocks"]
+
 ["s12.2-check-kinds/outside-partly"]
 svg = false
 text = true
@@ -57,6 +89,12 @@ exit = 4
 args = ["--check"]
 
 ["s12.2-check-kinds/text-overflow-point"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s12.2-check-kinds/text-overflow-b-size"]
 svg = false
 text = true
 exit = 4

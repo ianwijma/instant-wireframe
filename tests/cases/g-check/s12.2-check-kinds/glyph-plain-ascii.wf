@@ -1,0 +1,4 @@
+# plain text and characters the font has (arrow, accents): no warning
+phone
+btn 20 100 200 140 Save
+t 20 200 café → ok
