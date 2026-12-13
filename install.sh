@@ -15,6 +15,10 @@
 # (~/.bashrc, ~/.zshrc, fish config or ~/.profile); nothing else is changed.
 # Linux (x86_64, aarch64) and macOS (Intel, Apple silicon). On Windows, use WSL.
 #
+# The newest version comes from the GitHub API. If the API refuses (anonymous limit: 60 requests an hour per IP) the
+# script falls back to the https://github.com/<repo>/releases/latest redirect. --pre has no fallback: pass --version, or
+# set GITHUB_TOKEN (or GH_TOKEN), which is sent to api.github.com only.
+#
 # Test only: WF_RELEASE_BASE_URL=<url> replaces the GitHub release and API locations (it expects
 # <url>/v<version>/<archive>, <url>/v<version>/SHA256SUMS, <url>/latest.json for the latest full release and
 # <url>/releases.json for the release list) and allows plain http. Never set it for a real install.
@@ -31,7 +35,7 @@ main() {
       --version) version="${2:?--version needs a value}"; shift ;;
       --no-modify-path) no_path=1 ;;
       --dir) dir="${2:?--dir needs a value}"; shift ;;
-      -h | --help) sed -n '2,19p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//'; return 0 ;;
+      -h | --help) sed -n '2,20p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//'; return 0 ;;
       *) die "unknown option: $1" ;;
     esac
     shift
@@ -43,7 +47,9 @@ main() {
   download_base="https://github.com/${repo}/releases/download"
   latest_url="https://api.github.com/repos/${repo}/releases/latest"
   list_url="https://api.github.com/repos/${repo}/releases?per_page=30"
+  web_latest_url="https://github.com/${repo}/releases/latest"
   if [[ -n "${WF_RELEASE_BASE_URL:-}" ]]; then
+    web_latest_url="${WF_RELEASE_BASE_URL%/}/releases/latest"
     proto="=http,https"
     download_base="${WF_RELEASE_BASE_URL%/}"
     latest_url="${WF_RELEASE_BASE_URL%/}/latest.json"
@@ -69,11 +75,20 @@ main() {
   target="${arch}-${os}"
 
   if [[ -z "$version" ]]; then
+    local rc=0
     if [[ -n "$pre" ]]; then
-      version="$(latest "$list_url")" || true
+      version="$(latest "$list_url")" || rc=$?
+      if [[ "$rc" == 2 ]]; then
+        die "the GitHub API refused the request (rate limit hit?) and --pre has no fallback. Run again with --version X.Y.Z, or set GITHUB_TOKEN"
+      fi
       [[ -n "$version" ]] || die "no release found for ${repo}"
     else
-      version="$(latest "$latest_url")" || true
+      version="$(latest "$latest_url")" || rc=$?
+      if [[ "$rc" == 2 ]]; then
+        say "The GitHub API refused the request (rate limit hit?); using the release redirect instead."
+        version="$(latest_from_redirect)" || version=""
+        [[ -n "$version" ]] || die "the GitHub API refused the request (rate limit hit?) and the release redirect failed too. Run again with --version X.Y.Z, or set GITHUB_TOKEN"
+      fi
       [[ -n "$version" ]] || die "no full release found for ${repo} (pre-releases only? run again with --pre)"
     fi
   fi
@@ -173,11 +188,38 @@ sha256() {
 
 # latest <url>: the newest release version, without the leading v. With the `releases/latest` URL that is the newest full
 # release (the API skips pre-releases and drafts); with the release list URL (--pre) it is the highest version in the list.
+#   returns 0 with the version, 1 when the API answers but there is no such release (404 or no tags),
+#   2 when the API refuses or cannot be reached (rate limit 403/429, other HTTP errors, network failure).
+# GITHUB_TOKEN (or GH_TOKEN) is sent as an Authorization header to api.github.com only, and is never printed.
 latest() {
-  local json
-  json="$(curl -fsSL --proto "$proto" --proto-redir "$proto" --tlsv1.2 -H 'Accept: application/vnd.github+json' -H 'User-Agent: wf-install' "$1" 2>/dev/null)" || return 1
+  local out code json found token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+  local -a auth=()
+  case "$1" in https://api.github.com/*) [[ -z "$token" ]] || auth=(-H "Authorization: Bearer ${token}") ;; esac
+  out="$(curl -sSL --proto "$proto" --proto-redir "$proto" --tlsv1.2 -H 'Accept: application/vnd.github+json' -H 'User-Agent: wf-install' \
+    ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' "$1" 2>/dev/null)" || return 2
+  code="${out##*$'\n'}"
+  json="${out%$'\n'*}"
+  case "$code" in
+    200) ;;
+    404) return 1 ;;
+    *) return 2 ;;
+  esac
   # Tags look like v1.2.3 or v1.2.3-rc.0; take the highest version, not the most recently created one.
-  printf '%s' "$json" | grep -oE '"tag_name": *"v[0-9][^"]*"' | sed -E 's/.*"v([^"]*)"/\1/' | sort_versions | tail -n 1
+  found="$(printf '%s' "$json" | grep -oE '"tag_name": *"v[0-9][^"]*"' | sed -E 's/.*"v([^"]*)"/\1/' | sort_versions | tail -n 1)" || true
+  [[ -n "$found" ]] || return 1
+  printf '%s\n' "$found"
+}
+
+# latest_from_redirect: the newest full release without the API (no rate limit): https://github.com/<repo>/releases/latest
+# answers with a redirect to .../releases/tag/vX.Y.Z. Prints the version without the leading v, or nothing.
+latest_from_redirect() {
+  local loc tag
+  loc="$(curl -sS --proto "$proto" --proto-redir "$proto" --tlsv1.2 -H 'User-Agent: wf-install' -D - -o /dev/null "$web_latest_url" 2>/dev/null)" || return 1
+  tag="$(printf '%s\n' "$loc" | tr -d '\r' | awk 'tolower($1) == "location:" { print $2 }' | tail -n 1)"
+  tag="${tag##*/tag/}"
+  tag="${tag#v}"
+  [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || return 1
+  printf '%s\n' "$tag"
 }
 
 # Sorts semver lines ascending; a pre-release sorts before its release (1.3.0-rc.1 < 1.3.0).

@@ -163,6 +163,71 @@ else
 fi
 mv "$site/latest.json.off" "$site/latest.json"
 
+# 4f. API rate limited (403): a stub curl refuses the API calls, answers the releases/latest redirect with a Location
+# header and passes every other request (the downloads) to the real curl.
+rl="$work/rlbin"
+mkdir -p "$rl"
+real_curl="$(command -v curl)"
+cat > "$rl/curl" <<'EOF'
+#!/bin/sh
+echo "$*" >> "$RL_LOG"
+for a in "$@"; do
+  case "$a" in
+    */latest.json | */releases.json) printf '{"message":"rate limit"}\n%s' "${RL_API_CODE:-403}"; exit 0 ;;
+    */releases/latest) [ -n "${RL_LOCATION:-}" ] || exit 22; printf 'HTTP/2 302\r\nlocation: %s\r\n\r\n' "$RL_LOCATION"; exit 0 ;;
+  esac
+done
+exec "$REAL_CURL" "$@"
+EOF
+chmod +x "$rl/curl"
+rl_install() {
+  REAL_CURL="$real_curl" RL_LOG="$work/rl.log" HOME="$work/home" SHELL=/bin/bash PATH="$rl:$PATH" WF_RELEASE_BASE_URL="$url" \
+    bash "$root/install.sh" "$@" > "$work/out" 2>&1
+}
+: > "$work/rl.log"
+dir="$work/bin12"
+if RL_LOCATION="https://github.com/ianwijma/instant-wireframe/releases/tag/v${version}" GITHUB_TOKEN=sekret-token-123 rl_install --dir "$dir" \
+  && [[ "$("$dir/wf" --version)" == "wf ${version}" ]]; then
+  ok "API 403: falls back to the release redirect and installs"
+else
+  bad "redirect fallback"; cat "$work/out"
+fi
+# The token is never printed. The stubbed API calls are plain http here, so it must not be sent to them either.
+if ! grep -q sekret-token-123 "$work/out" && ! grep -q sekret-token-123 "$work/rl.log"; then
+  ok "the token is not printed and not sent to a non-API host"
+else
+  bad "token leaked"; cat "$work/out"
+fi
+dir="$work/bin13"
+if RL_API_CODE=429 RL_LOCATION="https://github.com/ianwijma/instant-wireframe/releases/tag/v${version}" rl_install --dir "$dir" \
+  && [[ "$("$dir/wf" --version)" == "wf ${version}" ]]; then
+  ok "API 429 falls back too"
+else
+  bad "429 fallback"; cat "$work/out"
+fi
+# API and redirect both fail: say so and suggest --version.
+if rl_install --dir "$work/bin14"; then
+  bad "install succeeded with API and redirect failing"
+elif grep -q 'rate limit' "$work/out" && grep -q -- '--version' "$work/out" && [[ ! -e "$work/bin14/wf" ]]; then
+  ok "API and redirect both fail: message names the rate limit and --version"
+else
+  bad "both fail: wrong message"; cat "$work/out"
+fi
+# A redirect that is not a release tag is not trusted.
+if RL_LOCATION="https://github.com/ianwijma/instant-wireframe/releases" rl_install --dir "$work/bin14"; then
+  bad "install succeeded with a bad redirect"
+else
+  ok "a redirect without a version tag is refused"
+fi
+# --pre has no redirect equivalent.
+if RL_LOCATION="https://github.com/ianwijma/instant-wireframe/releases/tag/v${version}" rl_install --pre --dir "$work/bin14"; then
+  bad "--pre installed while the API was refused"
+elif grep -q 'API' "$work/out" && grep -q -- '--version' "$work/out" && grep -q GITHUB_TOKEN "$work/out" && [[ ! -e "$work/bin14/wf" ]]; then
+  ok "--pre with a refused API: says so, suggests --version or a token, no fallback"
+else
+  bad "--pre rate limit message"; cat "$work/out"
+fi
+
 # 5. Unsupported processor and system: a fake `uname` first on PATH.
 fake="$work/fakebin"
 mkdir -p "$fake"
@@ -191,7 +256,8 @@ stub="$work/stubbin"
 mkdir -p "$stub"
 cat > "$stub/curl" <<'EOF'
 #!/bin/sh
-echo "$*" >> "$CURL_LOG"
+echo "$*" | tr '\n' ' ' >> "$CURL_LOG"
+echo >> "$CURL_LOG"
 exit 22
 EOF
 chmod +x "$stub/curl"
@@ -213,6 +279,18 @@ if grep -q 'api.github.com' "$work/curl.log" && grep -q -- '--proto =https' "$wo
   ok "the release lookup uses --proto =https, --proto-redir and --tlsv1.2"
 else
   bad "release lookup flags"; cat "$work/curl.log"
+fi
+
+# 6b. With a token the Authorization header goes to api.github.com only: not to the redirect lookup or the downloads.
+: > "$work/curl.log"
+CURL_LOG="$work/curl.log" GH_TOKEN=sekret-token-456 HOME="$work/home" PATH="$stub:$PATH" bash "$root/install.sh" --dir "$work/bin5" > "$work/out" 2>&1 || true
+if grep 'api.github.com' "$work/curl.log" | grep -q 'Authorization: Bearer sekret-token-456' \
+  && grep -q 'github.com/ianwijma/instant-wireframe/releases/latest' "$work/curl.log" \
+  && ! grep -v 'api.github.com' "$work/curl.log" | grep -q 'sekret-token-456' \
+  && ! grep -q 'sekret-token-456' "$work/out"; then
+  ok "token (GH_TOKEN) is sent to api.github.com only and never printed; the redirect lookup was tried"
+else
+  bad "token handling"; cat "$work/curl.log"
 fi
 
 # 7. Nothing is left in the install directory but wf (the work folder lives there and is removed).

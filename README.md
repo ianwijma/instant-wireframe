@@ -25,6 +25,8 @@ It downloads the latest release, checks it against `SHA256SUMS` and puts `wf` in
 | `--dir PATH` | `WF_INSTALL_DIR` | install into `PATH` (default `~/.local/bin`) |
 | `--no-modify-path` | `WF_NO_MODIFY_PATH=1` | leave your shell startup file alone |
 
+The latest version is looked up through the GitHub API; when its anonymous rate limit is used up, the installer falls back to the `releases/latest` redirect. `--pre` has no fallback: use `--version`, or set `GITHUB_TOKEN` (or `GH_TOKEN`), which is sent to `api.github.com` only.
+
 By hand: take the files from the [latest release](https://github.com/ianwijma/instant-wireframe/releases/latest).
 
 | File | What |
