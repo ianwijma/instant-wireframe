@@ -159,6 +159,19 @@ preload({ png: true, fonts: ['sans'] });          // warm up while the page load
 addFont('sans', myArrayBuffer);                   // or provide bytes yourself
 ```
 
+## Playground
+
+Editor on the left, live output on the right, running the real WASM build (no JavaScript renderer). Source in `web/playground/`; no framework, no bundler, no CDN.
+
+```sh
+scripts/build-playground.sh                          # builds the WASM and assembles dist/playground/
+python3 -m http.server -d dist/playground 8080       # any static server; open http://localhost:8080
+```
+
+`dist/playground/` is a self-contained folder (git-ignored): it works from any static host and from a sub-path, but not from `file://` (browsers block WASM there). `--skip-wasm` reuses an earlier `scripts/build-web.sh`, `--out DIR` assembles elsewhere.
+
+Style chips with thumbnails and an all-styles sheet, ten examples, warnings with line numbers (click to jump), zoom and fit, download SVG or PNG (the PNG build and fonts load on first use), copy `.wf`, share link (source in the URL hash, compressed), a searchable quick reference, light and dark theme. It remembers the last source and style in `localStorage`.
+
 ## Size and speed
 
 Charts are drawn by `wf` itself from the measured data (`scripts/charts.mjs`).
