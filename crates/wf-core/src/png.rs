@@ -117,6 +117,57 @@ impl FontSet {
 }
 
 impl FontSet {
+    /// The distinct characters of `text` (in order) that the rasteriser could not draw in
+    /// `family` (a CSS font-family list): neither the face it picks (with the bold weight when
+    /// `bold`) nor any other face in the set has a glyph. Whitespace and control characters are
+    /// never reported.
+    pub fn missing_glyphs(&self, text: &str, family: &str, bold: bool) -> Vec<char> {
+        use skrifa::{FontRef, MetadataProvider};
+        let primary = self.resolve_face(family, bold);
+        let has = |id: fontdb::ID, c: char| -> bool {
+            self.db
+                .with_face_data(id, |data, index| FontRef::from_index(data, index).map(|f| f.charmap().map(c).is_some()).unwrap_or(false))
+                .unwrap_or(false)
+        };
+        let mut out: Vec<char> = Vec::new();
+        for c in text.chars() {
+            if c.is_whitespace() || c.is_control() || out.contains(&c) {
+                continue;
+            }
+            if primary.map(|id| has(id, c)).unwrap_or(false) || self.db.faces().any(|f| has(f.id, c)) {
+                continue;
+            }
+            out.push(c);
+        }
+        out
+    }
+
+    /// The family name of the face `family` (a CSS font-family list) resolves to, or the set's
+    /// default family when none of the listed ones is loaded.
+    pub fn resolved_family(&self, family: &str, bold: bool) -> String {
+        self.resolve_face(family, bold)
+            .and_then(|id| self.db.face(id))
+            .and_then(|f| f.families.first().map(|(n, _)| n.clone()))
+            .unwrap_or_else(|| self.default_family.clone())
+    }
+
+    fn resolve_face(&self, family: &str, bold: bool) -> Option<fontdb::ID> {
+        let names: Vec<String> = family.split(',').map(|s| s.trim().trim_matches(|c| c == '\'' || c == '"').to_string()).filter(|s| !s.is_empty()).collect();
+        let fams: Vec<fontdb::Family> = names
+            .iter()
+            .map(|n| match n.to_ascii_lowercase().as_str() {
+                "serif" => fontdb::Family::Serif,
+                "sans-serif" => fontdb::Family::SansSerif,
+                "monospace" => fontdb::Family::Monospace,
+                "cursive" => fontdb::Family::Cursive,
+                "fantasy" => fontdb::Family::Fantasy,
+                _ => fontdb::Family::Name(n),
+            })
+            .collect();
+        let query = fontdb::Query { families: &fams, weight: fontdb::Weight(if bold { 700 } else { 400 }), ..fontdb::Query::default() };
+        self.db.query(&query)
+    }
+
     /// Width in px of `text` set in `family` (a CSS font-family list) at `size` px, as the
     /// rasteriser would lay it out (real glyph advances, fallback fonts included).
     /// Uses resvg's text layout on a one-line SVG, so no extra dependency is needed.

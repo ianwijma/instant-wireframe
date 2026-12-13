@@ -1,0 +1,7 @@
+exit: 3
+--- stderr
+--- stdout
+line 3 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn
+line 3 warning: no glyph for "😀" (U+1F600) in font "Liberation Sans"; it is not drawn
+line 4 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn
+check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 3 warnings, 2 items, width: glyphs

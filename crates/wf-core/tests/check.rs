@@ -59,6 +59,19 @@ fn items_on_different_layers_do_not_overlap() {
 }
 
 #[test]
+fn missing_glyph_warnings_need_a_glyph_lookup() {
+    let src = "btn 10 10 200 50 Go ☃☃\nt 10 100 hi ☃";
+    assert!(run(src).warnings.is_empty());
+    let g = |t: &str, _f: &str, _b: bool| ("F".to_string(), t.chars().filter(|c| *c == '☃').take(1).collect::<Vec<_>>());
+    let r = wf_core::check_with(&parse(src), "clean", None, Some(&g));
+    let w: Vec<(usize, &str)> = r.warnings.iter().map(|w| (w.line, w.msg.as_str())).collect();
+    let m = "no glyph for \"☃\" (U+2603) in font \"F\"; it is not drawn";
+    assert_eq!(w, vec![(1, m), (2, m)]);
+    // text drawn as bars has no glyphs to miss
+    assert!(wf_core::check_with(&parse(src), "blocks", None, Some(&g)).warnings.is_empty());
+}
+
+#[test]
 fn lines_arrows_and_text_never_overlap() {
     none(&run("b 10 10 100 100 A; l 0 50 200 50; a 50 0 50 200; t 20 20 hello"));
 }

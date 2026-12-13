@@ -1,0 +1,4 @@
+exit: 0
+--- stderr
+--- stdout
+check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 1 items, width: glyphs

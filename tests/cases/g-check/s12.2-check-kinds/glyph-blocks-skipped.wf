@@ -1,0 +1,3 @@
+# -s blocks draws text as bars, so a missing glyph is not reported
+phone
+btn 20 100 200 140 Go ☃

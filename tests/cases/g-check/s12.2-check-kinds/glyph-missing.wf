@@ -1,0 +1,4 @@
+# no embedded font has a snowman or an emoji: one warning per character per item
+phone
+btn 20 100 200 140 Go ☃☃ 😀
+t 20 200 snow ☃ and → ok

@@ -31,6 +31,22 @@ svg = false
 text = true
 args = ["--check"]
 
+["s12.2-check-kinds/glyph-missing"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-plain-ascii"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/glyph-blocks-skipped"]
+svg = false
+text = true
+args = ["--check", "-s", "blocks"]
+
 ["s12.2-check-kinds/outside-partly"]
 svg = false
 text = true
