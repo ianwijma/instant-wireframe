@@ -17,7 +17,7 @@ pub const PRESETS: &[(&str, f64, f64)] = &[
 pub const BOX: &[&str] = &[
     "b", "i", "o", "av", "p", "l", "a", "btn", "in", "search", "chk", "radio", "tog", "slider",
     "prog", "list", "card", "video", "seg", "sel", "chip", "badge", "modal", "sheet", "toast",
-    "table", "side", "ico", "chart", "kbd", "nav", "tabs", "status",
+    "table", "side", "ico", "chart", "kbd", "nav", "tabs", "status", "menu", "tip",
 ];
 /// Ops that take a point.
 pub const POINT: &[&str] = &["t", "n", "h"];
@@ -27,11 +27,11 @@ const DOCKABLE: &[&str] = &["nav", "status", "tabs", "kbd", "modal", "sheet", "t
 pub const COLORS: &[&str] = &["red", "green", "blue", "orange", "gray"];
 /// Named flags that are not colours.
 const NAMED: &[&str] = &["b", "c", "r", "m", "f", "o", "d", "s", "n", "on", "x"];
-const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet"];
+const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet", "menu"];
 
 /// Commands that draw nothing themselves: `(name, how many leading numbers)`.
 /// The parser recognises these (and `BOX`, `POINT`) from this table.
-pub const CONTROL: &[(&str, usize)] = &[("g", 2), ("s", 2), ("dim", 1), ("blur", 1), ("z", 1), ("style", 0)];
+pub const CONTROL: &[(&str, usize)] = &[("g", 2), ("s", 2), ("dim", 1), ("blur", 1), ("z", 1), ("style", 0), ("use", 0)];
 
 pub const ALIAS: &[(&str, &str)] = &[
     ("box", "b"),
@@ -51,9 +51,13 @@ pub const ALIAS: &[(&str, &str)] = &[
 /// A problem found in the source or an option. `line` is 1-based, 0 = none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Warning {
+    /// The included file (`use`) the statement is in; `None` = the top file.
+    pub file: Option<String>,
     pub line: usize,
     pub stmt: String,
     pub msg: String,
+    /// Place of the statement in the expanded document (0 = unknown), see `Doc::order`.
+    pub seq: usize,
 }
 
 impl Warning {
@@ -65,7 +69,13 @@ impl Warning {
         } else {
             stmt.to_string()
         };
-        Warning { line, stmt, msg: msg.into() }
+        Warning { file: None, line, stmt, msg: msg.into(), seq: 0 }
+    }
+
+    /// The same warning, placed in an included file.
+    pub fn in_file(mut self, file: Option<String>) -> Self {
+        self.file = file;
+        self
     }
 }
 
@@ -73,9 +83,38 @@ impl fmt::Display for Warning {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.line == 0 {
             write!(f, "{}", self.msg)
+        } else if let Some(file) = &self.file {
+            write!(f, "{} line {}: \"{}\": {}", file, self.line, self.stmt, self.msg)
         } else {
             write!(f, "line {}: \"{}\": {}", self.line, self.stmt, self.msg)
         }
+    }
+}
+
+/// Reads the files named by `use`. The core does no IO: the caller provides this.
+pub trait Resolve {
+    /// False when files cannot be read at all (the playground, wasm).
+    fn available(&self) -> bool {
+        true
+    }
+    /// Reads `path` as written after `use`, from the file `from` (`None` = the top file).
+    /// Returns the file id shown in messages and the source, or the reason it failed.
+    fn read(&self, path: &str, from: Option<&str>) -> Result<(String, String), String>;
+    /// A key that is equal for two ids of one file (cycle detection).
+    fn canonical(&self, id: &str) -> String {
+        id.to_string()
+    }
+}
+
+/// The resolver of `parse`: no files, `use` is skipped with a warning.
+pub struct NoFiles;
+
+impl Resolve for NoFiles {
+    fn available(&self) -> bool {
+        false
+    }
+    fn read(&self, _path: &str, _from: Option<&str>) -> Result<(String, String), String> {
+        Err("no files".to_string())
     }
 }
 
@@ -98,12 +137,16 @@ pub struct Item {
     /// Colour flag name (`red green blue orange gray`), leftmost wins.
     pub color: Option<String>,
     pub z: f64,
+    /// The included file (`use`) it was written in; `None` = the top file.
+    pub file: Option<String>,
     /// Source order.
     pub n: usize,
     /// 1-based source line where the statement starts.
     pub line: usize,
     /// The statement text.
     pub stmt: String,
+    /// Place of the statement in the expanded document (1-based, 0 = unknown).
+    pub seq: usize,
 }
 
 impl Item {
@@ -121,6 +164,21 @@ pub struct Doc {
     pub style: Option<String>,
     pub items: Vec<Item>,
     pub warnings: Vec<Warning>,
+    /// `(file, line)` of every statement (`use` lines too) in the order of the expanded
+    /// document. Gives warnings and findings their place when files are included.
+    pub order: Vec<(Option<String>, usize)>,
+}
+
+impl Doc {
+    /// Position of each `(file, line)` in the expanded document (first one wins).
+    /// Line 0 (no position) is rank 0, so it sorts first.
+    pub fn rank_map(&self) -> std::collections::HashMap<(Option<String>, usize), usize> {
+        let mut m = std::collections::HashMap::new();
+        for (i, k) in self.order.iter().enumerate() {
+            m.entry(k.clone()).or_insert(i + 1);
+        }
+        m
+    }
 }
 
 fn put(cur: &mut String, start: &mut Option<usize>, line: usize, ch: char) {
@@ -331,7 +389,7 @@ pub fn flags_for(op: &str) -> Vec<String> {
     if matches!(op, "slider" | "prog") {
         v.push(".pN".to_string());
     }
-    if matches!(op, "list" | "table" | "chart") {
+    if matches!(op, "list" | "table" | "chart" | "menu") {
         v.push(".nN".to_string());
     }
     if takes_size(op) {
@@ -379,7 +437,7 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
                 'p' if matches!(op.as_str(), "slider" | "prog") => {
                     it.pct = Some(limits::clamp(v, 0.0, limits::PCT_MAX, "percent", digits, at, warns))
                 }
-                'n' if matches!(op.as_str(), "list" | "table" | "chart") => {
+                'n' if matches!(op.as_str(), "list" | "table" | "chart" | "menu") => {
                     it.count = Some(limits::clamp(v, 0.0, limits::COUNT_MAX, "count", digits, at, warns))
                 }
                 _ => no_effect(warns),
@@ -389,7 +447,7 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
                 it.size = Some(limits::clamp(digits_value(f), limits::TEXT_MIN, limits::TEXT_MAX, "text size", f, at, warns));
             } else if matches!(op.as_str(), "slider" | "prog") {
                 warn(warns, at, format!("\"{}\" is a text size; use .p{}", w, f));
-            } else if matches!(op.as_str(), "list" | "table" | "chart") {
+            } else if matches!(op.as_str(), "list" | "table" | "chart" | "menu") {
                 warn(warns, at, format!("\"{}\" is a text size; use .n{}", w, f));
             } else {
                 no_effect(warns);
@@ -426,32 +484,181 @@ pub fn parse(src: &str) -> Doc {
     parse_capped(src, limits::MAX_SOURCE, limits::MAX_STATEMENTS)
 }
 
+/// Like [`parse`], with files for `use`. `name` is the id of the top file as shown
+/// in messages (`None` for text that is not a file).
+pub fn parse_with(src: &str, name: Option<&str>, res: &dyn Resolve) -> Doc {
+    parse_inner(src, name, res, limits::MAX_SOURCE, limits::MAX_STATEMENTS)
+}
+
 pub(crate) fn parse_capped(src: &str, max_src: usize, max_stmts: usize) -> Doc {
-    let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![] };
-    let mut warns: Vec<Warning> = Vec::new();
-    let mut src = src;
-    if src.len() > max_src {
-        let mut cut = max_src;
-        while !src.is_char_boundary(cut) {
-            cut -= 1;
-        }
-        warn(
-            &mut warns,
-            &At::NONE,
-            format!("source size: you entered {} bytes, using {}", src.len(), cut),
-        );
-        src = &src[..cut];
+    parse_inner(src, None, &NoFiles, max_src, max_stmts)
+}
+
+/// Cuts a source to `max_src` bytes at a character boundary, with a warning.
+fn cap_source<'a>(src: &'a str, max_src: usize, at: &At, warns: &mut Vec<Warning>) -> &'a str {
+    if src.len() <= max_src {
+        return src;
     }
+    let mut cut = max_src;
+    while !src.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    warn(warns, at, format!("source size: you entered {} bytes, using {}", src.len(), cut));
+    &src[..cut]
+}
+
+/// One step of the statement list after `use` is spliced in.
+enum Flat {
+    Stmt { file: Option<String>, line: usize, st: String, seq: usize },
+    /// A warning found while splicing, kept in place so the order stays the source order.
+    Warn(Warning),
+    /// An included file starts / ends (the layer of the includer is restored at the end).
+    Enter,
+    Leave,
+}
+
+/// `use PATH`: the path, quotes stripped. `None` when the statement is not a `use`.
+fn use_path(st: &str) -> Option<&str> {
+    let (op, rest) = match st.find(char::is_whitespace) {
+        Some(i) => (&st[..i], st[i..].trim()),
+        None => (st, ""),
+    };
+    if !op.eq_ignore_ascii_case("use") {
+        return None;
+    }
+    Some(if rest.len() >= 2 && rest.starts_with('"') && rest.ends_with('"') { &rest[1..rest.len() - 1] } else { rest })
+}
+
+struct Splicer<'a> {
+    res: &'a dyn Resolve,
+    out: Vec<Flat>,
+    /// Statements kept so far (not counting `use`); splicing stops past the statement cap.
+    count: usize,
+    max_src: usize,
+    max_stmts: usize,
+    /// `(id, key)` of the named files being read, outermost first.
+    chain: Vec<(String, String)>,
+    /// `(file, line)` of every statement in expanded order.
+    order: Vec<(Option<String>, usize)>,
+    /// Inclusions made so far, capped at `limits::MAX_USE_FILES`.
+    files: usize,
+}
+
+impl Splicer<'_> {
+    fn splice(&mut self, stmts: Vec<(usize, String)>, file: Option<&str>, depth: usize) {
+        for (line, st) in stmts {
+            self.order.push((file.map(String::from), line));
+            let seq = self.order.len();
+            let Some(path) = use_path(&st) else {
+                self.count += 1;
+                self.out.push(Flat::Stmt { file: file.map(String::from), line, st, seq });
+                continue;
+            };
+            if self.count > self.max_stmts {
+                // the statement cap is reported once, by the parser
+                break;
+            }
+            let at = At { line, stmt: &st, file, seq };
+            let mut w: Vec<Warning> = Vec::new();
+            self.include(path, &at, file, depth, &mut w);
+            self.out.extend(w.into_iter().map(Flat::Warn));
+        }
+    }
+
+    /// Reads one file and splices it in place; every problem is a warning in `w`.
+    fn include(&mut self, path: &str, at: &At, from: Option<&str>, depth: usize, w: &mut Vec<Warning>) {
+        if path.is_empty() {
+            warn(w, at, "use needs a file path");
+            return;
+        }
+        // only `.wf` files are included; checked on the text, before any file is touched
+        let is_wf = std::path::Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("wf"));
+        if !is_wf {
+            warn(w, at, format!("use only takes .wf files; \"{}\" skipped", path));
+            return;
+        }
+        if !self.res.available() {
+            warn(w, at, "use needs files; not available here");
+            return;
+        }
+        if depth >= limits::MAX_USE_DEPTH {
+            warn(w, at, format!("use: too deep (more than {} nested files)", limits::MAX_USE_DEPTH));
+            return;
+        }
+        if self.files >= limits::MAX_USE_FILES {
+            // one warning, the later ones are skipped silently
+            if self.files == limits::MAX_USE_FILES {
+                self.files += 1;
+                warn(w, at, format!("use: more than {} included files, the rest are skipped", limits::MAX_USE_FILES));
+            }
+            return;
+        }
+        self.files += 1;
+        let (id, src) = match self.res.read(path, from) {
+            Ok(r) => r,
+            Err(reason) => {
+                warn(w, at, format!("use: cannot read \"{}\": {}", path, reason));
+                return;
+            }
+        };
+        let key = self.res.canonical(&id);
+        if let Some(i) = self.chain.iter().position(|(_, k)| *k == key) {
+            let mut names: Vec<&str> = self.chain[i..].iter().map(|(n, _)| n.as_str()).collect();
+            names.push(&id);
+            warn(w, at, format!("use cycle: {}", names.join(" -> ")));
+            return;
+        }
+        let mut lex_warns: Vec<Warning> = Vec::new();
+        let in_file = At { line: 0, stmt: "", file: Some(&id), seq: 0 };
+        let src = cap_source(&src, self.max_src, &in_file, &mut lex_warns);
+        let stmts = lex(src, &mut lex_warns);
+        self.out.push(Flat::Enter);
+        self.out.extend(lex_warns.into_iter().map(|x| Flat::Warn(x.in_file(Some(id.clone())))));
+        self.chain.push((id.clone(), key));
+        self.splice(stmts, Some(&id), depth + 1);
+        self.chain.pop();
+        self.out.push(Flat::Leave);
+    }
+}
+
+fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize, max_stmts: usize) -> Doc {
+    let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![], order: vec![] };
+    let mut warns: Vec<Warning> = Vec::new();
+    let src = cap_source(src, max_src, &At::NONE, &mut warns);
     let stmts = lex(src, &mut warns);
-    let total = stmts.len();
+    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new(), order: Vec::new(), files: 0 };
+    if let Some(n) = name {
+        sp.chain.push((n.to_string(), res.canonical(n)));
+    }
+    sp.splice(stmts, None, 0);
+    let total = sp.count;
+    doc.order = std::mem::take(&mut sp.order);
     let mut z = 0.0;
+    let mut saved_z: Vec<f64> = Vec::new();
     let mut blurs = 0usize;
-    for (idx, (line, st)) in stmts.into_iter().enumerate() {
+    let mut idx = 0usize;
+    for flat in sp.out {
+        let (file, line, st, seq) = match flat {
+            Flat::Warn(w) => {
+                warns.push(w);
+                continue;
+            }
+            Flat::Enter => {
+                saved_z.push(z);
+                continue;
+            }
+            Flat::Leave => {
+                z = saved_z.pop().unwrap_or(z);
+                continue;
+            }
+            Flat::Stmt { file, line, st, seq } => (file, line, st, seq),
+        };
         if idx >= max_stmts {
             warn(&mut warns, &At::NONE, format!("statements: you entered {}, using {}", total, max_stmts));
             break;
         }
-        let at = At { line, stmt: &st };
+        idx += 1;
+        let at = At { line, stmt: &st, file: file.as_deref(), seq };
         let (op_raw, rest) = match st.find(char::is_whitespace) {
             Some(i) => (&st[..i], st[i..].trim_start()),
             None => (&st[..], ""),
@@ -459,6 +666,13 @@ pub(crate) fn parse_capped(src: &str, max_src: usize, max_stmts: usize) -> Doc {
         let mut op = op_raw.to_ascii_lowercase();
         if let Some((_, to)) = ALIAS.iter().find(|(from, _)| *from == op) {
             op = to.to_string();
+        }
+        // an included file cannot set the canvas: its own size, grid and style are ignored
+        if file.is_some() {
+            let is_size = op.split_once('x').is_some_and(|(a, b)| all_digits(a) && all_digits(b));
+            if is_size || PRESETS.iter().any(|(n, _, _)| *n == op) || matches!(op.as_str(), "s" | "g" | "style") {
+                continue;
+            }
         }
         if let Some((a, b)) = op.split_once('x') {
             if all_digits(a) && all_digits(b) {
@@ -584,8 +798,10 @@ pub(crate) fn parse_capped(src: &str, max_src: usize, max_stmts: usize) -> Doc {
             op,
             nums,
             z,
+            file: file.clone(),
             n: doc.items.len(),
             line,
+            seq,
             stmt: st.clone(),
             ..Item::default()
         };
@@ -615,6 +831,20 @@ mod tests {
         let d = parse_capped("t 1 1 ééééé", 9, 100);
         assert!(d.warnings.iter().any(|w| w.msg.ends_with("using 8")));
         assert_eq!(d.items.len(), 1);
+    }
+
+    #[test]
+    fn included_statements_count_toward_the_cap() {
+        struct One;
+        impl Resolve for One {
+            fn read(&self, path: &str, _from: Option<&str>) -> Result<(String, String), String> {
+                Ok((path.to_string(), "t 1 1 a; t 1 1 b; t 1 1 c".to_string()))
+            }
+        }
+        let d = parse_inner("use p.wf; t 1 1 d", None, &One, 1000, 2);
+        assert_eq!(d.items.len(), 2);
+        assert_eq!(d.warnings.len(), 1);
+        assert_eq!(d.warnings[0].msg, "statements: you entered 4, using 2");
     }
 
     #[test]

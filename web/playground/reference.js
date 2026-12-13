@@ -8,6 +8,7 @@ export const COMMANDS = [
   ["g", "grid units, not pixels", "gx gy", "", "", false, "g 39 84.4"],
   ["style", "pick a style", "name", "", "", false, "style sketch"],
   ["z", "layer for what follows", "[layer]", "", "", false, "z 1"],
+  ["use", "include a .wf file (command line only)", "path", "", "", false, "use parts/header.wf"],
   ["dim", "darken what is above", "[percent]", "", "", false, "dim 40"],
   ["blur", "blur what is above", "[radius]", "", "", false, "blur 6"],
   ["b", "box", "x1 y1 x2 y2", ".f .o .d .rN", "", false, "b 10 10 200 80 Card .f"],
@@ -37,7 +38,7 @@ export const COMMANDS = [
   ["badge", "badge", "x1 y1 x2 y2", "", "", false, "badge 10 10 40 28 12"],
   ["table", "table", "x1 y1 x2 y2", ".nN", "", true, "table 10 10 300 200 A | B .n3"],
   ["chart", "bar chart", "x1 y1 x2 y2", ".nN", "", false, "chart 10 10 190 120 .n5"],
-  ["ico", "icon", "x1 y1 x2 y2", "", "", false, "ico 10 10 50 50"],
+  ["ico", "icon (label = name: gear, home, user, plus, search, bell, menu, close, check, more, chevron, arrow, folder, file, trash, edit, star, heart, mail, calendar, lock, download, link, info)", "x1 y1 x2 y2", "", "", false, "ico 10 10 50 50 gear"],
   ["side", "sidebar", "x1 y1 x2 y2", "", "", true, "side 0 0 200 300 Home | *Reports"],
   ["nav", "top bar", "[x1 y1 x2 y2]", "", "top 52", true, "nav Title | Back | Edit"],
   ["tabs", "bottom tab bar", "[x1 y1 x2 y2]", "", "bottom 72", true, "tabs Home | *Search | Me"],
@@ -46,6 +47,8 @@ export const COMMANDS = [
   ["modal", "dialog", "[x1 y1 x2 y2]", ".rN", "centred", true, "modal Title | Body | Cancel | OK"],
   ["sheet", "bottom sheet", "[x1 y1 x2 y2]", ".rN", "bottom 45%", false, "sheet Share"],
   ["toast", "toast", "[x1 y1 x2 y2]", "", "above bottom", false, "toast Saved"],
+  ["menu", "dropdown menu (- = divider)", "x1 y1 x2 y2", ".rN .nN", "", true, "menu 10 10 170 150 Profile | *Settings | - | Sign out"],
+  ["tip", "tooltip (pointer bottom centre)", "x1 y1 x2 y2", "", "", false, "tip 40 10 160 50 Save your work"],
 ];
 
 export const FLAGS = [

@@ -161,6 +161,10 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
             if p.extension().and_then(|e| e.to_str()) != Some("wf") {
                 continue;
             }
+            // `<name>.part.wf` is a fixture included by a case with `use`, not a case itself
+            if p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".part.wf")) {
+                continue;
+            }
             let rel = p.strip_prefix(&ldir).unwrap().to_string_lossy().replace('\\', "/");
             let parts: Vec<&str> = rel.trim_end_matches(".wf").split('/').collect();
             if parts.len() != 2 {

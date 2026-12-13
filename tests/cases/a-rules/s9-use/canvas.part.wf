@@ -1,0 +1,7 @@
+# a part with its own preview canvas, size, grid and style: all ignored when included
+square
+100x100
+s 50 50
+g 10 10
+style blueprint
+b 10 10 200 60 Part box

@@ -15,6 +15,44 @@ args = ["--check", "--json"]
 
 # ---- every finding kind ----
 
+# ---- includes (`use`): findings and warnings name the file
+
+["s6.10-use/finding-in-part"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s6.10-use/finding-json"]
+svg = false
+text = true
+exit = 4
+args = ["--check", "--json"]
+
+["s6.10-use/finding-items"]
+svg = false
+text = true
+exit = 4
+args = ["--check", "--items"]
+
+["s6.10-use/finding-across-files"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
+["s6.10-use/warning-in-part"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
+["s6.10-use/other-extension"]
+svg = false
+text = true
+exit = 3
+args = ["--check"]
+
 ["s12.2-check-kinds/overlap-two-boxes"]
 svg = false
 text = true
@@ -22,6 +60,11 @@ exit = 4
 args = ["--check"]
 
 ["s12.2-check-kinds/overlap-not-reported"]
+svg = false
+text = true
+args = ["--check"]
+
+["s12.2-check-kinds/overlay-menu-tip-not-reported"]
 svg = false
 text = true
 args = ["--check"]

@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "use": use needs a file path
+warning: line 3: "use """: use needs a file path
+--- stdout
+<TMP>/out.svg

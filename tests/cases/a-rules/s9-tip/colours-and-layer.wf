@@ -1,0 +1,6 @@
+s 300 120
+tip 10 10 90 44 Red .red
+tip 100 10 190 44 Green .green
+tip 200 10 290 44 Blue .blue .z2
+tip 10 70 90 104 Orange .orange
+tip 100 70 190 104 Gray .gray

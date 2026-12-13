@@ -1,9 +1,10 @@
 //! Renderer. Every item draws with its own wobble stream (see `item_seed`),
 //! so adding or removing an item never changes the strokes of the others.
 
+use crate::icons;
 use crate::limits::{self, fmt_num, shorten, warn, At, MAX_LOOP};
 use crate::layout::layout_with;
-use crate::parser::{parse, Doc, Item, Warning, COLORS};
+use crate::parser::{parse, parse_with, Doc, Item, Resolve, Warning, COLORS};
 use crate::style::{has_style, lookup, style_names, Style, MONO, SANS};
 use std::collections::HashMap;
 
@@ -257,6 +258,8 @@ fn stroke_attr(c: &str, sw: f64, dash: Option<&str>) -> String {
 struct Ctx {
     st: Style,
     rng: Mulberry,
+    /// Wobble scale: 1 everywhere, smaller only while a small icon part is drawn.
+    wob: f64,
     out: Vec<String>,
     line_ink: &'static str,
     shape_ink: &'static str,
@@ -271,7 +274,7 @@ enum Dir {
 
 impl Ctx {
     fn jit(&mut self, a: f64) -> f64 {
-        (self.rng.next_f64() - 0.5) * 2.0 * a * self.st.rough
+        (self.rng.next_f64() - 0.5) * 2.0 * a * self.st.rough * self.wob
     }
 
     fn seg(&mut self, x1: f64, y1: f64, x2: f64, y2: f64) -> String {
@@ -303,6 +306,74 @@ impl Ctx {
             d += &self.seg(x1, y1, x2, y2);
         }
         self.out.push(format!("<path d=\"{}\" {}/>", d, stroke_attr(c, sw, o.dash)));
+    }
+
+    /// A polyline as one path (closed with `close`); rough styles wobble each segment.
+    fn pl(&mut self, pts: &[(f64, f64)], close: bool, stroke: &str, sw: f64) {
+        if pts.len() < 2 {
+            return;
+        }
+        let mut d = String::new();
+        for _ in 0..(if self.st.rough != 0.0 && self.st.double { 2 } else { 1 }) {
+            if self.st.rough == 0.0 {
+                for (i, p) in pts.iter().enumerate() {
+                    d += &format!("{}{} {}", if i == 0 { "M" } else { "L" }, f(p.0), f(p.1));
+                }
+                if close {
+                    d += "Z";
+                }
+            } else {
+                for w in pts.windows(2) {
+                    d += &self.seg(w[0].0, w[0].1, w[1].0, w[1].1);
+                }
+                if close {
+                    d += &self.seg(pts[pts.len() - 1].0, pts[pts.len() - 1].1, pts[0].0, pts[0].1);
+                }
+            }
+        }
+        self.out.push(format!("<path d=\"{}\" {}/>", d, stroke_attr(stroke, sw, None)));
+    }
+
+    /// A filled triangle or polygon with no outline.
+    fn poly(&mut self, pts: &[(f64, f64)], fill: &str) {
+        let p: Vec<String> = pts.iter().map(|p| format!("{},{}", f(p.0), f(p.1))).collect();
+        self.out.push(format!("<polygon points=\"{}\" fill=\"{}\"/>", p.join(" "), fill));
+    }
+
+    /// A named icon: the glyph strokes scaled to the box (a small inset, centred).
+    fn icon(&mut self, prims: &[icons::P], x1: f64, y1: f64, w: f64, h: f64, ink: &str) {
+        let s = f64::min(w, h) * 0.92;
+        let k = s / 24.0;
+        let ox = x1 + (w - s) / 2.0;
+        let oy = y1 + (h - s) / 2.0;
+        let sw = if self.st.blocks { 2.5 } else { self.st.sw };
+        let map = |p: &(f64, f64)| (ox + p.0 * k, oy + p.1 * k);
+        for p in prims {
+            match p {
+                icons::P::Line(v) => self.pl(&v.iter().map(map).collect::<Vec<_>>(), false, ink, sw),
+                icons::P::Poly(v) => self.pl(&v.iter().map(map).collect::<Vec<_>>(), true, ink, sw),
+                icons::P::Circle(cx, cy, r) => {
+                    let (cx, cy) = map(&(*cx, *cy));
+                    // the wobble follows the radius: a small circle must stay a circle
+                    self.wob = f64::min(1.0, r * k / 30.0);
+                    self.e(cx, cy, r * k, r * k, O { stroke: Some(ink), sw: Some(sw), ..O::default() });
+                    self.wob = 1.0;
+                }
+                icons::P::Dot(cx, cy, r) => {
+                    let (cx, cy) = map(&(*cx, *cy));
+                    // a round-capped stroke of no length is a steady dot in every style
+                    let rr = f64::max(r * k, sw * 0.75);
+                    self.pl(&[(cx, cy), (cx + 0.01, cy)], false, ink, rr * 2.0);
+                }
+                icons::P::Rect(ax, ay, bx, by, r) => {
+                    let (ax, ay) = map(&(*ax, *ay));
+                    let (bx, by) = map(&(*bx, *by));
+                    self.wob = f64::min(1.0, f64::min((bx - ax).abs(), (by - ay).abs()) / 28.0);
+                    self.r(ax, ay, bx, by, O { r: Some(r * k), stroke: Some(ink), sw: Some(sw), ..O::default() });
+                    self.wob = 1.0;
+                }
+            }
+        }
     }
 
     /// `pt` helper of the rough rect outline.
@@ -577,6 +648,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let mut c = Ctx {
         st,
         rng: Mulberry::new(seed32),
+        wob: 1.0,
         out: Vec::new(),
         line_ink: if st.blocks { st.mute } else { st.ink },
         shape_ink: if st.blocks { "none" } else { st.ink },
@@ -602,7 +674,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             capped = true;
             break;
         }
-        let at = At { line: it.line, stmt: &it.stmt };
+        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref(), seq: it.seq };
         let (parts, dropped) = parts_of(&it.label);
         if dropped {
             warn(&mut warnings, &at, format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS));
@@ -1012,6 +1084,38 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(st.ink), stroke: Some("none"), solid: true, ..O::default() });
                 c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(13.0), color: Some(if colored { st.btn_text } else { st.bg }), ..O::default() });
             }
+            "menu" => {
+                c.r(x1, y1, x2, y2, O { fill: Some(st.surface), r: Some(r.unwrap_or(st.radius * 1.5)), solid: true, ..O::default() });
+                // a part that is exactly `-` is a divider: no row of its own
+                let rows: Vec<&Part> = parts.iter().filter(|p| p.on || p.t != "-").collect();
+                let cnt = if parts.is_empty() { it.count.unwrap_or(4.0) as usize } else { rows.len() };
+                let rh = if cnt > 0 { h / cnt as f64 } else { 0.0 };
+                for i in 0..cnt {
+                    let ry = y1 + rh * i as f64;
+                    match rows.get(i) {
+                        Some(p) => c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, ..O::default() }),
+                        None => c.greek(x1 + 14.0, ry + rh / 2.0 - 12.0, x2 - 14.0, ry + rh / 2.0 + 12.0, Some(12.0)),
+                    }
+                }
+                let mut seen = 0usize;
+                let mut last = 0usize;
+                for p in &parts {
+                    if p.on || p.t != "-" {
+                        seen += 1;
+                    } else if seen > 0 && seen < cnt && seen != last {
+                        last = seen;
+                        let dy = y1 + rh * seen as f64;
+                        c.l(x1 + 8.0, dy, x2 - 8.0, dy, O { stroke: Some(st.mute), sw: Some(1.0), ..O::default() });
+                    }
+                }
+            }
+            "tip" => {
+                let by = f64::max(y1, y2 - 7.0);
+                c.r(x1, y1, x2, by, O { r: Some(4.0), fill: Some(st.ink), stroke: Some("none"), solid: true, ..O::default() });
+                let tw = f64::min(5.0, (x2 - x1) / 2.0);
+                c.poly(&[(cx - tw, by - 0.5), (cx + tw, by - 0.5), (cx, y2)], st.ink);
+                c.t(cx, (y1 + by) / 2.0, label, O { anchor: Some("middle"), size: Some(13.0), color: Some(if colored { st.btn_text } else { st.bg }), ..O::default() });
+            }
             "table" => {
                 let cols = if parts.is_empty() { 3 } else { parts.len() };
                 let rows = it.count.unwrap_or(4.0) as usize + 1;
@@ -1058,9 +1162,18 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 }
             }
             "ico" => {
-                c.r(x1, y1, x2, y2, O { r: Some(f64::min(w, h) * 0.22), fill: Some(if st.blocks { if colored { st.ink } else { st.mute } } else { "none" }), ..O::default() });
-                if !st.blocks {
-                    c.e(cx, cy, w * 0.2, h * 0.2, O::default());
+                let name = label.trim().to_lowercase();
+                let prims = if name.is_empty() { None } else { icons::glyph(&name) };
+                if !name.is_empty() && prims.is_none() {
+                    warn(&mut warnings, &at, format!("unknown icon \"{}\"; known: {}", shorten(label.trim()), icons::NAMES.join(", ")));
+                }
+                if let Some(prims) = prims {
+                    c.icon(&prims, x1, y1, w, h, st.ink);
+                } else {
+                    c.r(x1, y1, x2, y2, O { r: Some(f64::min(w, h) * 0.22), fill: Some(if st.blocks { if colored { st.ink } else { st.mute } } else { "none" }), ..O::default() });
+                    if !st.blocks {
+                        c.e(cx, cy, w * 0.2, h * 0.2, O::default());
+                    }
                 }
             }
             "chart" => {
@@ -1304,6 +1417,11 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
 
 /// Every style side by side in one image.
 pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
+    sheet_doc(&parse(src), opts)
+}
+
+/// [`sheet`] for a document that is already parsed.
+pub fn sheet_doc(doc: &Doc, opts: &SheetOpts) -> Rendered {
     let mut list_warnings: Vec<Warning> = Vec::new();
     let mut names: Vec<String> = match &opts.styles {
         Some(v) => v
@@ -1326,7 +1444,7 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
     }
     if names.is_empty() {
         // nothing valid was asked for: the default style, as a single image
-        let mut r = render(src, &Opts { seed: opts.seed, scale: opts.scale, ..Opts::default() });
+        let mut r = render_doc(doc, &Opts { seed: opts.seed, scale: opts.scale, ..Opts::default() });
         list_warnings.append(&mut r.warnings);
         r.warnings = list_warnings;
         return r;
@@ -1337,12 +1455,11 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
     };
     let gap = 16.0;
     let cap = 30.0;
-    let doc = parse(src);
     let tiles: Vec<Rendered> = names
         .iter()
         .enumerate()
         .map(|(i, nm)| {
-            render_doc(&doc, &Opts { style: Some(nm.clone()), seed: opts.seed, id: Some(format!("{}{}", nm, i)), ..Opts::default() })
+            render_doc(doc,&Opts { style: Some(nm.clone()), seed: opts.seed, id: Some(format!("{}{}", nm, i)), ..Opts::default() })
         })
         .collect();
     let tw = tiles.iter().map(|t| t.width).fold(0.0, f64::max);
@@ -1389,13 +1506,29 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
 
 /// The CLI logic: `all` or a comma list renders a sheet, anything else one style.
 pub fn render_auto(src: &str, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
+    render_auto_doc(&parse(src), style_arg, seed, scale)
+}
+
+/// [`render_auto`] with files for `use`; `name` is the id of the top file.
+pub fn render_auto_with(
+    src: &str,
+    name: Option<&str>,
+    res: &dyn Resolve,
+    style_arg: Option<&str>,
+    seed: Option<f64>,
+    scale: Option<f64>,
+) -> Rendered {
+    render_auto_doc(&parse_with(src, name, res), style_arg, seed, scale)
+}
+
+fn render_auto_doc(doc: &Doc, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
     match style_arg {
-        Some("all") => sheet(src, &SheetOpts { seed, scale, ..SheetOpts::default() }),
-        Some(s) if s.contains(',') => sheet(
-            src,
+        Some("all") => sheet_doc(doc, &SheetOpts { seed, scale, ..SheetOpts::default() }),
+        Some(s) if s.contains(',') => sheet_doc(
+            doc,
             &SheetOpts { seed, scale, styles: Some(s.split(',').map(String::from).collect()), ..SheetOpts::default() },
         ),
-        _ => render(src, &Opts { style: style_arg.map(String::from), seed, scale, ..Opts::default() }),
+        _ => render_doc(doc, &Opts { style: style_arg.map(String::from), seed, scale, ..Opts::default() }),
     }
 }
 
@@ -1428,5 +1561,26 @@ mod tests {
         let (p, dropped) = parts_of(&many);
         assert_eq!(p.len(), 100);
         assert!(dropped);
+    }
+
+    #[test]
+    fn every_icon_name_draws_a_glyph_without_the_frame() {
+        for name in icons::NAMES {
+            let r = render(&format!("s 60 60; ico 10 10 50 50 {}", name.to_uppercase()), &Opts::default());
+            assert!(r.warnings.is_empty(), "{}: {:?}", name, r.warnings.iter().map(|w| &w.msg).collect::<Vec<_>>());
+            assert!(!r.svg.contains("<rect x=\"10\" y=\"10\""), "{} keeps the frame", name);
+            assert!(r.svg.contains("<path") || r.svg.contains("<ellipse"), "{} draws nothing", name);
+        }
+    }
+
+    #[test]
+    fn unknown_icon_keeps_the_old_shape_and_warns() {
+        let r = render("s 60 60; ico 10 10 50 50 Rocket", &Opts::default());
+        let w: Vec<_> = r.warnings.iter().map(|w| w.msg.as_str()).collect();
+        assert_eq!(w.len(), 1);
+        assert!(w[0].starts_with("unknown icon \"Rocket\"; known: gear, home, user,"), "{}", w[0]);
+        assert!(r.svg.contains("<rect x=\"10\" y=\"10\""));
+        let plain = render("s 60 60; ico 10 10 50 50", &Opts::default());
+        assert!(plain.warnings.is_empty());
     }
 }

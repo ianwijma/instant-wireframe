@@ -1,0 +1,5 @@
+s 260 160
+z 2
+b 10 10 150 70 Layer 2 before
+use layer.part.wf
+b 60 50 250 150 Layer 2 after (under the part)

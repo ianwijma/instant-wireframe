@@ -1,0 +1,25 @@
+s 360 240
+ico 10 10 50 50 gear
+ico 70 10 110 50 home
+ico 130 10 170 50 user
+ico 190 10 230 50 plus
+ico 250 10 290 50 search
+ico 310 10 350 50 bell
+ico 10 70 50 110 menu
+ico 70 70 110 110 close
+ico 130 70 170 110 check
+ico 190 70 230 110 more
+ico 250 70 290 110 chevron
+ico 310 70 350 110 arrow
+ico 10 130 50 170 folder
+ico 70 130 110 170 file
+ico 130 130 170 170 trash
+ico 190 130 230 170 edit
+ico 250 130 290 170 star
+ico 310 130 350 170 heart
+ico 10 190 50 230 mail
+ico 70 190 110 230 calendar
+ico 130 190 170 230 lock
+ico 190 190 230 230 download
+ico 250 190 290 230 link
+ico 310 190 350 230 info

@@ -44,6 +44,14 @@ scale = 0.7
 png = true
 scale = 0.7
 
+["s9-menu/menu-01"]
+png = true
+scale = 0.7
+
+["s9-tip/tip-01"]
+png = true
+scale = 0.7
+
 ["s9-seg/seg-01"]
 png = true
 scale = 0.7

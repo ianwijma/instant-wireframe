@@ -18,7 +18,7 @@ Every command that makes an item also takes the layer flag `.zN`. Every box comm
 | `video` | video placeholder with play triangle | `.f .o .d .rN` | no |
 | `o` | ellipse | `.f` | no |
 | `av` (`avatar`) | filled disc, label = initials | none | no |
-| `ico` | icon placeholder | none | no |
+| `ico` | icon placeholder; label = icon name draws that icon (gear home user plus search bell menu close check more chevron arrow folder file trash edit star heart mail calendar lock download link info), unknown name warns | none | no |
 | `l` (`line`) | line, keeps direction | `.d` | no |
 | `a` (`arrow`) | arrow ending at x2 y2 | `.d .n` (accent) | no |
 | `p` (`para`) | grey text lines | none | no |
@@ -51,6 +51,8 @@ Every command that makes an item also takes the layer flag `.zN`. Every box comm
 | `modal Title \| Body \| Btn \| *Btn` | centred 340 x 190 | buttons are parts 3 and up |
 | `sheet Title` | lower 45 percent | content after it, same layer |
 | `toast Text` | above the lowest bar | write it after `tabs` and `kbd` |
+| `menu x1 y1 x2 y2 A \| *B \| - \| C` | none, needs all four numbers | dropdown panel, equal rows, `*` bold, `-` divider (no row height), empty label = `.nN` placeholder rows (default 4), flags `.rN .nN .zN`, colours; overlay |
+| `tip x1 y1 x2 y2 Text` | none, needs all four numbers | tooltip bubble (box minus 7 px at the bottom) with a pointer at bottom centre, tip at `y2`: put the box above its target; one line, no `\|` split; flags `.zN`, colours; overlay |
 
 Docking follows paint order (layer, then source order), not plain source order. Docked rectangles ignore the grid. With 1 to 3 numbers a bar still docks and warns; other box commands are skipped with a warning.
 
@@ -73,6 +75,7 @@ Docking follows paint order (layer, then source order), not plain source order. 
 | `g GX GY` | grid: the canvas is GX by GY units for box and point coordinates |
 | `style NAME` | file default style (`-s` wins). Lower case, raw rest of the line |
 | `z N` | layer for the items after it |
+| `use PATH` | include another `.wf` file here (other extensions are skipped with a warning, not read) (CLI with `-f` or the working directory; not in the playground). Path relative to the including file, `"quoted"` for spaces. Canvas statements and `z` of the part stay in the part. Cycles, depth over 16 and unreadable files warn and are skipped. Warnings name `file line N` |
 | `dim [percent]` | dark layer over everything before it (`dim 0` is 0) |
 | `blur [radius]` | blur everything before it (0 to 50) |
 

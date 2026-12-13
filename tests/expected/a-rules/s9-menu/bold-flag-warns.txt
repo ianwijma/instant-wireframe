@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "menu 10 10 150 100 One | Two .b": flag ".b" has no effect on menu
+--- stdout
+<TMP>/out.svg

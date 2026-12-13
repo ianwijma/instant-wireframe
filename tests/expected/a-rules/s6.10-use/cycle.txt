@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: s6.10-use/cycle-b.part.wf line 2: "use cycle-a.part.wf": use cycle: s6.10-use/cycle-a.part.wf -> s6.10-use/cycle-b.part.wf -> s6.10-use/cycle-a.part.wf
+--- stdout
+<TMP>/out.svg

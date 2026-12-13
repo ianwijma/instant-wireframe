@@ -1,0 +1,6 @@
+# the same file twice is not a cycle: no warning, the chip is drawn twice (the second time one layer up)
+s 200 100
+t 10 60 Two tags from one file
+use tag.part.wf
+z 1
+use tag.part.wf

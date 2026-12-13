@@ -58,6 +58,31 @@ fn number(s: &str, flag: &str) -> f64 {
     s.parse().unwrap_or_else(|_| fail(&format!("{} needs a number, got \"{}\"", flag, s)))
 }
 
+/// Reads the files named by `use`: relative to the including file, the top file's
+/// directory (or the working directory when the input is not a file) for the top.
+struct Files {
+    top_dir: std::path::PathBuf,
+}
+
+impl wf_core::Resolve for Files {
+    fn read(&self, path: &str, from: Option<&str>) -> Result<(String, String), String> {
+        let dir = match from {
+            Some(f) => Path::new(f).parent().map(Path::to_path_buf).unwrap_or_default(),
+            None => self.top_dir.clone(),
+        };
+        let joined = dir.join(path);
+        let src = std::fs::read_to_string(&joined).map_err(|e| {
+            let text = e.to_string();
+            text.split(" (os error").next().unwrap_or(&text).to_lowercase()
+        })?;
+        Ok((joined.to_string_lossy().replace('\\', "/"), src))
+    }
+
+    fn canonical(&self, id: &str) -> String {
+        std::fs::canonicalize(id).map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| id.to_string())
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut style: Option<String> = None;
@@ -127,6 +152,7 @@ fn main() {
             s
         }
     };
+    let files = Files { top_dir: file.as_deref().and_then(|f| Path::new(f).parent()).map(Path::to_path_buf).unwrap_or_default() };
     let config_style = if no_config || style.is_some() { None } else { config::load_style(&wf_core::style_names()) };
     let style = config::effective_style(
         style.as_deref(),
@@ -145,9 +171,9 @@ fn main() {
     };
     // --check without -o writes no image
     if check && !out_given {
-        run_check(&src, style.as_deref(), opt_warnings, json, items, false);
+        run_check(&src, file.as_deref(), &files, style.as_deref(), opt_warnings, json, items, false);
     }
-    let res = wf_core::render_auto(&src, style.as_deref(), seed, None);
+    let res = wf_core::render_auto_with(&src, file.as_deref(), &files, style.as_deref(), seed, None);
     let t1 = Instant::now();
     let svg_out = out.ends_with(".svg");
     if !svg_out {
@@ -187,13 +213,23 @@ fn main() {
     }
     if check {
         // the image went to stdout: keep the report apart on stderr
-        run_check(&src, style.as_deref(), opt_warnings, json, items, out == "-");
+        run_check(&src, file.as_deref(), &files, style.as_deref(), opt_warnings, json, items, out == "-");
     }
 }
 
 /// Prints the check report and exits with its code (0 clean, 3 warnings, 4 findings).
-fn run_check(src: &str, style: Option<&str>, mut opt_warnings: Vec<wf_core::Warning>, json: bool, items: bool, to_stderr: bool) -> ! {
-    let doc = wf_core::parse(src);
+#[allow(clippy::too_many_arguments)]
+fn run_check(
+    src: &str,
+    name: Option<&str>,
+    files: &Files,
+    style: Option<&str>,
+    mut opt_warnings: Vec<wf_core::Warning>,
+    json: bool,
+    items: bool,
+    to_stderr: bool,
+) -> ! {
+    let doc = wf_core::parse_with(src, name, files);
     // one style is checked: the first valid name of a list (the image's first
     // tile), the document's own for `all`. Unknown names in a list are warnings.
     let style = match style {

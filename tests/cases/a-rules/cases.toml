@@ -334,6 +334,10 @@ styles = ["blocks"]
 text = true
 ["s9-ico/blocks-style-square"]
 styles = ["blocks"]
+["s9-ico/unknown-name"]
+text = true
+["s9-ico/named-blocks-style"]
+styles = ["blocks"]
 ["s9-in/fill-flag-warns"]
 text = true
 ["s9-l/accent-flag-warns"]
@@ -341,6 +345,12 @@ text = true
 ["s9-list/plain-size-warns"]
 text = true
 ["s9-list/radius-no-effect"]
+text = true
+["s9-menu/bold-flag-warns"]
+text = true
+["s9-menu/chevron-never"]
+text = true
+["s9-tip/radius-flag-warns"]
 text = true
 ["s9-n/muted-flag-warns"]
 text = true
@@ -407,8 +417,28 @@ text = true
 text = true
 ["s9-table/plain-size-warns"]
 text = true
+["s9-use/canvas-ignored"]
+style_flag = false
 ["s9-video/blocks-style-block"]
 styles = ["blocks"]
+
+# ---- 6.10 includes
+["s6.10-use/missing-file"]
+text = true
+["s6.10-use/empty-path"]
+text = true
+["s6.10-use/cycle"]
+text = true
+["s6.10-use/top-includes-itself"]
+text = true
+["s6.10-use/warning-in-part"]
+text = true
+["s6.10-use/other-extension"]
+text = true
+["s6.10-use/no-extension"]
+text = true
+["s6.10-use/upper-case-extension"]
+
 ["s9-wxh/decimals-unknown-command"]
 text = true
 ["s9-wxh/spaces-unknown-command"]

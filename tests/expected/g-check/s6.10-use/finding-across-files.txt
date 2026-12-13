@@ -1,0 +1,7 @@
+exit: 4
+--- stderr
+--- stdout
+s6.10-use/overlap.part.wf line 1 overlap: btn "First in part" overlaps btn "Top button" (top line 2)
+s6.10-use/overlap.part.wf line 2 overlap: btn "Second in part" overlaps btn "First in part" (line 1)
+s6.10-use/overlap.part.wf line 2 overlap: btn "Second in part" overlaps btn "Top button" (top line 2)
+check: 3 findings (3 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 3 items, width: glyphs
