@@ -8,6 +8,7 @@ Append only. Confirmed by the user.
 | 2 | The CLI ships everything: SVG and PNG output, all styles, all fonts embedded. Its size is not a concern. | this file |
 | 3 | Custom themes are dropped for now. Only the built-in styles exist. | this file |
 | 4 | The input format is the one from the prototype in `explore/`: corner coordinates, optional grid units, dot flags, paint-order layering with `dim`, `blur`, `z` and `.zN`. | this file |
+| 5 | The browser build's size is the main concern. What it includes (PNG, which styles, which fonts) is decided after the size matrix is measured. | this file |
 | 6 | Browser default is SVG only. PNG is a separate WASM file loaded on demand. | docs/size-matrix.md (data) |
 | 7 | Every browser build includes all 11 styles. | docs/size-matrix.md (data) |
 | 8 | The browser renderer is the Rust WASM build only. No separate JavaScript renderer. | this file |
@@ -17,6 +18,7 @@ Append only. Confirmed by the user.
 | 12 | The project lives in a public GitHub repository. The tool work goes straight to main; the release setup comes as one separate PR. | git history |
 | 13 | Releases follow the pr-reviewer pattern: started by hand with a major/minor/patch choice, tag `vX.Y.Z`, tar.gz per target with checksums on a GitHub release, plus an install script. The installable CLI comes first. | .github/workflows/release.yml |
 | 14 | The browser build is attached to the GitHub release as a bundle. npm publishing is wanted later, not now. | .github/workflows/release.yml |
+| 15 | The default style is `clean`. A config file at `~/.config/instant-wireframe/config.yaml` (YAML, honours `$XDG_CONFIG_HOME`; `%APPDATA%\instant-wireframe\config.yaml` on Windows) can set another default with `style: <name>`. CLI only; `--no-config` ignores it. | README.md, crates/wf-cli/src/config.rs |
 | 16 | Hard limits on sizes and counts. A value over the limit is clamped and gives a warning that names the value entered and the value used. Infinite and control-character input is handled the same way, never passed through. | docs/wf-language.md |
 | 17 | Characters with a meaning in the language (`#`, `"`, `;`, `|`, `*`, a trailing `.flag`) can be escaped with a backslash and are then drawn as plain text. `#` stays the comment character. | docs/wf-language.md |
 | 18 | Nothing is dropped silently: unknown flags and unknown styles always warn. One to three numbers on a docking command warns and still draws. | docs/wf-language.md |
@@ -25,5 +27,10 @@ Append only. Confirmed by the user.
 | 21 | Hand-drawn wobble is seeded per item, so adding an item does not change the others. | docs/wf-language.md |
 | 22 | Docked bars keep following the explicit layer order. | docs/wf-language.md |
 | 23 | A check mode (`wf --check --json`) reports warnings, overlaps, items outside the frame and text that will not fit. It comes as its own PR. | README.md |
-| 5 | The browser build's size is the main concern. What it includes (PNG, which styles, which fonts) is decided after the size matrix is measured. | this file |
-| 15 | The default style is `clean`. A config file at `~/.config/instant-wireframe/config.yaml` (YAML, honours `$XDG_CONFIG_HOME`; `%APPDATA%\instant-wireframe\config.yaml` on Windows) can set another default with `style: <name>`. CLI only; `--no-config` ignores it. | README.md, crates/wf-cli/src/config.rs |
+| 24 | `#` starts a comment only at the start of a statement or when followed by a space or the end of the line. `Issue #42` and `#fff` are plain text. `\#` also works. | docs/wf-language.md |
+| 25 | No licence file for now. | (none) |
+| 26 | Only needed PRs stay open; superseded ones are closed. The owner reviews and merges the open PRs. | GitHub |
+| 27 | After the release setup is merged: one dry-run release, then the first real release 0.1.0. | GitHub |
+| 28 | The JavaScript prototype (`explore/`) is deleted. A proper playground (editor left, output right) is built on the real browser build. | web/ |
+| 29 | A large test suite runs the real CLI against `.wf` files and compares SVG output and PNG images (visual regression), covering the whole spec across styles. The number of tests is reported to the owner before it is built. | (pending) |
+| 30 | Replaces decision 4: the input format is the one in docs/wf-language.md, no longer the prototype's. | docs/wf-language.md |
