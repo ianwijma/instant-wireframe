@@ -11,7 +11,7 @@ chip 252 156 332 184 Admins .f
 chip 342 156 422 184 Staff
 chip 432 156 532 184 Guests
 
-table 252 204 1248 660 Name|Email|Role|Status|Last active .8
+table 252 204 1248 660 Name|Email|Role|Status|Last active .n8
 
 t 252 690 Showing 1 to 8 of 42 .m
 btn 1000 676 1112 720 Previous .s

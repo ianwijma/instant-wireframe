@@ -11,7 +11,7 @@ wf -f screen.wf -s clean,sketch,dark -o cmp.png   # a chosen few, in the order g
 wf -f screen.wf -s blocks -o screen.png           # one style
 ```
 
-Look at a comparison sheet once, then render the chosen style alone. An unknown name falls back to `clean` without any message.
+Look at a comparison sheet once, then render the chosen style alone. An unknown name warns `unknown style "x"; valid: ...` and is skipped (the file's `style` line, else `clean`, is used when no valid name is left). Precedence: `-s`, then the file's last `style` line, then the config file default (skipped by `--no-config`), then `clean`. `style` takes the raw rest of the line: `style dark`, never `style "dark"`. `--check` uses one style: the first valid name of `-s`.
 
 | # | Style | Look | Use it for |
 |---|---|---|---|
@@ -34,4 +34,6 @@ Look at a comparison sheet once, then render the chosen style alone. An unknown 
 - `spec` adds 38 px of margin for the rulers (other styles 20). Labels are small: render it at `-x 1`.
 - `sketch`, `drawn`, `notebook`, `whiteboard` are hand-wobbled: `--seed N` gives another wobble, same seed gives the same picture. `chart` bar heights and `table` cell bars also depend on the seed.
 - Dim strength is part of the style (0.45 clean, 0.55 blueprint, 0.6 dark and terminal), so a bare `dim` looks right in each.
+- Colour flags `.red .green .blue .orange .gray` work in every style: each style has its own shade, always readable on its background (spec section 7.1). In `blocks` they colour the bars and fills.
+- Planning width for text is characters x 0.6 x size in every style. Hand-drawn and mono styles are a little narrower, bold is wider, so the same rule holds with 10 percent slack.
 - SVG output (`-o x.svg`) uses the style's font names; PNG output embeds the fonts, so prefer PNG for sharing.

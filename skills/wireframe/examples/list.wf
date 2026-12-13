@@ -9,14 +9,14 @@ seg 16 160 374 192 *All|Active|Archived
 av 16 212 60 256 WR
 t 76 214 Website redesign .b
 t 76 236 Due Friday, 6 tasks left .m .13
-badge 336 218 366 236 3
+badge 336 218 366 236 3 .red
 l 16 280 374 280
 
 # row 2
 av 16 292 60 336 MA
 t 76 294 Mobile app .b
 t 76 316 Due next week, 12 tasks left .m .13
-badge 336 298 366 316 8
+badge 336 298 366 316 8 .green
 l 16 360 374 360
 
 # row 3

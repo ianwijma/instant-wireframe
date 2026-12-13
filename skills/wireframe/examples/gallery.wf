@@ -30,9 +30,9 @@ chip 20 610 100 638 Chip
 chip 110 610 190 638 Filled .f
 badge 200 612 232 632 12
 
-n 20 656 "slider .30  /  prog .70"
-slider 20 680 440 700 .30
-prog 20 722 440 732 .70
+n 20 656 "slider .p30  /  prog .p70"
+slider 20 680 440 700 .p30
+prog 20 722 440 732 .p70
 
 n 20 752 "h  /  t  /  t .b  /  t .m"
 h 20 772 Heading
@@ -63,6 +63,6 @@ n 480 446 "card  /  list"
 card 480 468 660 628 Card title
 list 680 468 880 628 One|Two|*Three
 
-n 480 646 "table .3  /  chart .5"
-table 480 668 700 800 A|B|C .3
-chart 720 668 880 800 .5
+n 480 646 "table .n3  /  chart .n5"
+table 480 668 700 800 A|B|C .n3
+chart 720 668 880 800 .n5

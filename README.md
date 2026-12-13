@@ -120,7 +120,7 @@ A flag a command does not use, or an unknown `.word` at the end of a label, give
 
 ## Use with AI agents
 
-`skills/wireframe/` is an agent skill that teaches a coding agent to write `wf` input, render it, and check the result. It has a short `SKILL.md`, a command reference, a style guide and eleven worked examples with images.
+`skills/wireframe/` is an agent skill that teaches a coding agent to write `wf` input, render it, and check the result. It has a short `SKILL.md` (the "check before you look" loop), a quick command table, a style guide and thirteen example files with images.
 
 Add it to an agent by copying or symlinking the folder into the agent's skills directory:
 
@@ -129,7 +129,7 @@ ln -s "$PWD/skills/wireframe" ~/.claude/skills/wireframe     # Claude Code, all 
 cp -r skills/wireframe .claude/skills/                       # or per project
 ```
 
-The agent needs `wf` on its PATH (see Build and install). `scripts/check-skill.sh` renders every example and every `wf` block in the skill and fails on warnings.
+The agent needs `wf` on its PATH (see Build and install). `scripts/check-skill.sh` renders every example and every `wf` block in the skill, fails on warnings, and runs `wf --check` on every example file to fail on findings.
 
 ## Browser
 

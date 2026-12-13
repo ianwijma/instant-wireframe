@@ -5,112 +5,113 @@ description: Draw wireframes, mockups, screen sketches, UI layout ideas and quic
 
 # Wireframes with `wf`
 
-`wf` turns a short text description into a PNG or SVG. One line per element, rectangles given by two corners.
-Reference: [commands](references/commands.md), [styles](references/styles.md), [examples](references/examples.md).
+`wf` turns a short `.wf` text file into a PNG or SVG. One line per element, rectangles given by two corners.
+Full language reference (source of truth): [docs/wf-language.md](../../docs/wf-language.md) in the instant-wireframe repository. This skill is the short version. Depth: [commands](references/commands.md), [styles](references/styles.md), [examples](references/examples.md).
 
-## Rule 1: keep output out of the conversation
+## Rule 1: check before you look, keep images out of the conversation
 
-SVG text and images cost many tokens. A file path costs almost none.
+Images and SVG text cost many tokens. A report line costs almost none.
 
-1. Always write to a file: `-o <file>.png`. Never print image data (`-o -`) into the conversation. Use `-o -` only when piping into another program or a file.
-2. Put the source in a `.wf` file and render with `-f`. Edit that file with your edit tools. Do not paste long sources again. One-liners as an argument are fine.
-3. Never read an `.svg` back into context.
-4. Look at the PNG only when a visual check is needed: the first render and after a layout change. Use `-x 0.5` for the check. If the user only wants the file, give the path and do not view it.
-5. Cheap check first: stderr warnings. On success `wf` prints one line, the absolute path of the file it wrote.
+1. Write the layout to a `.wf` file and edit that file with your edit tools. Do not paste long sources again.
+2. Run `wf -f x.wf --check --no-config`. It prints findings and warnings as text. Fix them. Add `--json` when a script parses the report.
+3. Render to a file: `wf -f x.wf -o x.png --no-config`. It prints one line: the absolute path.
+4. Look at a PNG only when a visual check is really needed (first full render, big change, style choice). Use `-x 0.5`. If the user only wants the file, give the path and do not view it.
+5. Never print image data (`-o -`) into the conversation. Never read an `.svg` back into context.
 
-## Run it
+## The loop
 
 ```sh
-wf -f login.wf -o login.png -x 0.5          # normal loop: file in, small PNG out
-wf "phone; nav Inbox; btn 16 700 374 748 Send" -o inbox.png   # short text as an argument
-cat login.wf | wf -s dark -o login-dark.png # stdin
-wf -f login.wf -s sketch,dark,bold -o cmp.png   # several styles side by side
-wf -f login.wf -s all -o all.png            # every style, one sheet
-wf -f login.wf -o login.svg                 # vector file (-x is ignored for svg)
+wf -f x.wf --check --no-config            # findings + warnings, no image
+wf -f x.wf --check --json --no-config     # same as one JSON object (for parsing)
+wf -f x.wf --check --items --no-config    # also one line per item with its rectangle
+wf -f x.wf -o x.png -x 0.5 --no-config    # small PNG, only when needed
+wf -f x.wf -s sketch,dark -o cmp.png      # compare styles on one sheet
+wf -f x.wf -o x.svg                       # vector file
 ```
 
-| Flag | Meaning |
-|---|---|
-| `-f <file>` | source file. Otherwise the arguments are joined as the source, otherwise stdin is read |
-| `-s <style>` | one style, `a,b,c` for a comparison sheet, or `all`. Default `clean` |
-| `-o <file>` | `.png` or `.svg` by extension (anything else is PNG). Default `wf.png` in the current folder. `-` = stdout |
-| `-x <n>` | pixel scale. `1` is default, `2` sharp, `0.5` small and fast |
-| `--seed <n>` | other hand-drawn wobble (sketch, drawn, notebook, whiteboard) |
-| `--time` | timings on stderr |
+`--check` reports four kinds of finding, each with its line number:
 
-Exit code: `0` on success **even with warnings** (they only go to stderr). `1` for a missing file, bad flag value or unwritable output. An unknown `-s` name silently falls back to `clean`.
-A file can set its own default with a `style sketch` line; `-s` overrides it.
+| Finding | Meaning | Usual fix |
+|---|---|---|
+| `overlap` | two boxes intersect and neither holds the other | move or resize; touching edges are fine |
+| `outside` | an item leaves the canvas | pull it inside, or enlarge the canvas |
+| `hidden` | a docked bar (`nav`, `tabs`, ...) covers part of an item | start content below `nav` (y 96), end above `tabs` (y 772) |
+| `text-overflow` | a label is wider than its shape | shorten, widen the shape, or lower the size |
 
-## Mental model
+Exit codes (verified): plain render `0` always (warnings only go to stderr). With `--check`: `0` nothing found and no warnings, `3` warnings only, `4` findings. `1` for a usage or file error (missing file, `--json` without `--check`, bad `-x` value, unwritable output). Scripts and CI: pass `--no-config`.
 
-- **Screen size**: first line, `phone` (390x844), `tablet` (820x1180), `desktop` (1440x900), `laptop` (1280x800), `watch`, `square`, `360x800` or `s 360 800`. Default phone. The image has 20 px extra border.
-- **Coordinates**: pixels, origin top-left, y grows downward. Boxes are `x1 y1 x2 y2` (two opposite corners, not width and height). Text commands `t h n` take a point `x y`, where y is the top of the line.
-- **Grid units**: `g 24 15` makes the screen 24 columns by 15 rows, and all coordinates become grid units (decimals allowed). Text sizes and docked bars stay in pixels. Good for desktop layouts.
-- **Flags** are trailing words with a dot: `.o` outlined, `.f` filled, `.d` dashed, `.s` secondary button, `.b` bold, `.m` muted, `.c` centred, `.r` right-aligned, `.on` checked, `.r8` radius, `.z3` layer, `.60` a number (size, percent or count). Unknown flags are ignored silently.
-- **Parts**: `A | B | C` splits a label into tabs, rows or buttons. `*A` marks the active part: `tabs *Home|Search|Me`.
-- **Docked**: `status`, `nav`, `tabs`, `kbd`, `sheet`, `modal`, `toast` need no coordinates when written without numbers. `status` and `nav` stack at the top (44 + 52 px, content starts at y 96). `tabs` sit at the bottom (72 px, content ends at y 772 on a phone).
-- **Paint order**: later lines paint over earlier ones. `.zN` or `z N` changes the layer.
-- **Quotes**: a label with `;` or `#` needs quotes: `t 16 20 "Order #12; paid"`.
+Config: an optional `~/.config/instant-wireframe/config.yaml` can set a default `style:`. It changes output, so scripts and reproducible runs pass `--no-config`. A `style NAME` line in the file, or `-s`, wins over it.
+
+Options: `-f FILE` (else text arguments, else stdin), `-s STYLE|a,b,c|all`, `-o OUT` (`.svg` = SVG, anything else PNG; default `wf.png`), `-x SCALE`, `--seed N`, `--no-config`, `--check [--json] [--items]`.
+
+## Language in 12 lines
+
+- **Size** first: `phone` (390x844, default), `tablet`, `desktop`, `laptop`, `watch`, `square`, `360x800`, `s 360 800`. The image adds 20 px padding.
+- **Boxes**: `cmd x1 y1 x2 y2 label`. Two opposite corners, never width and height. All four numbers or none.
+- **Text points**: `t x y text`, `h` heading, `n` note. `y` is the top of the line.
+- **Flags** are trailing `.words`: `.o` outline fill, `.f` filled, `.d` dashed, `.s` secondary button, `.b` bold, `.m` muted, `.c` centre, `.r` right, `.on` checked, `.r8` radius, `.z3` layer.
+- **Amounts have a letter**: `.14` is a text size only. `.p60` is a percent (`slider`, `prog`). `.n5` is a count (`list`, `table`, `chart`). A plain number on those warns.
+- **Colour flags**: `.red .green .blue .orange .gray` on any box command and on `t n h`. Same shade rules in every style. Use them for error and status states, never as the only signal.
+- **Parts**: `A | B | C` splits a label on `list seg side table nav tabs modal`. A part starting with `*` is active.
+- **Docked** without numbers: `status` (44), `nav` (52), `tabs` (72 at bottom), `kbd`, `sheet`, `modal`, `toast`.
+- **Paint order**: later lines cover earlier ones. `z N` or `.zN` changes the layer. Fills hide what is under them.
+- **Escapes**: `;` ends a statement. `#` starts a comment at the start of a statement or before a space (`Issue #42` is text). Write `\;` `\#` `\"` `\|` `\*` to draw them. Quotes `"a; b"` protect `;` and `#` but end at the end of the line.
+- **Dot-words in labels**: a last word like `.com` or `.5` is read as a flag and warns `unknown flag`. Write `\.com`.
+- **Warnings**: unknown flags, styles, commands and out-of-range numbers warn on stderr with the line. Fix them all. Style names are lower case and take the raw rest of the line (`style dark`, not `style "dark"`).
+
+Aliases: `box` b, `img` i, `text` t, `line` l, `arrow` a, `note` n, `input` in, `button` btn, `avatar` av, `toggle` tog, `check` chk, `para` p.
 
 ## Command quick reference
-
-Details, flags and examples: [references/commands.md](references/commands.md).
 
 | Group | Commands |
 |---|---|
 | Canvas | `phone tablet desktop laptop watch square` `WxH` `s W H` `g X Y` `style NAME` |
-| Shapes | `b` box, `i` image, `video`, `o` ellipse, `av` avatar, `ico` icon, `l` line, `a` arrow, `p` text lines |
+| Shapes | `b` box, `i` image, `video`, `o` ellipse, `av` avatar, `ico` icon, `l` line, `a` arrow (`.n` accent), `p` text lines |
 | Text (point) | `t` text, `h` heading, `n` note (accent colour) |
 | Controls | `btn in search sel chk radio tog slider prog seg chip badge` |
 | Content | `list card table chart side` |
 | Docked bars | `status nav tabs kbd` |
-| Overlays | `modal sheet toast` |
-| Layering | `dim [percent]` `blur [radius]` `z N` and `.zN` |
+| Overlays | `modal sheet toast` and `dim [percent]` `blur [radius]` |
 
-## Working loop
+Per command flags and arguments: [references/commands.md](references/commands.md).
 
-1. Pick the size and write `screen.wf`: canvas line, docked bars, then content top to bottom. Start from a close match in [examples](references/examples.md).
-2. Render small: `wf -f screen.wf -o screen.png -x 0.5`. Read stderr. A line `warning: ...` means a command was dropped (unknown name, too few numbers). Fix it before looking.
-3. View `screen.png` once. Check: overlap, text running out of its box, things outside the frame, empty gaps.
-4. If positions are off, render the `spec` style at full scale: `wf -f screen.wf -s spec -o spec.png`. Every box shows `x,y WxH` and rulers mark every 50 px. Fix the numbers in the file. `spec` labels only boxes that have four coordinates.
-5. Edit the file, render again. Repeat from 2. Do not view after tiny edits.
-6. Final: render at `-x 1` or `-x 2` in the style the user wants and give the path.
+## Fit text without measuring
 
-Text is not measured or wrapped. About 7.5 px per character at 15 px, 6.5 at 13 px. Hand-drawn styles are about 15 percent wider. Leave 20 percent slack, or shorten the label.
+Text is never measured, wrapped or clipped. `--check` finds `text-overflow` for you, but plan first:
 
-## Layout recipes
+- Text width is about **characters x 0.6 x size**, in every style. ALL CAPS and digits: 0.7. Keep 10 percent slack.
+- Shape width = text width + 2 x padding. Padding 12 for `btn in sel list chip`, 6 for `badge`, 14 for a chat bubble.
+- Default sizes: `b btn in sel chk list card` 14, `chip` 12, `badge` 11, `t` 15, `n` 12, `h` 24.
+- Max characters at size 14 (12 px padding): width 100 gives 9, 160 gives 16, 200 gives 20, 280 gives 30, 358 gives 39. Table for sizes 12, 15 and 18: spec section 10.1.
+- Long text: one `t` per line, 20 px apart for size 14. Centre a line in a box with `y = box centre - 7`.
 
-| Thing | Value |
+## Safe content area (phone 390 x 844)
+
+| Bars present | Content y range |
 |---|---|
-| Phone side margin | 16 (content x 16 to 374), or 24 for forms (24 to 366) |
-| Two columns on a phone | 16 to 187 and 203 to 374 (gap 16) |
-| Three columns on a phone | 16 to 122, 142 to 248, 268 to 374 |
-| Tap targets | buttons and inputs 44 to 52 tall, list rows 56 to 72 |
-| Spacing | 8 between related items, 16 between fields, 24 to 32 between groups |
-| Text lines | 15 px text needs 22 to 26 px per line; a title plus subtitle = 22 + 22 |
-| Section label | `t 16 y TITLE .m .12` then content 24 px lower |
-| Phone free area | y 96 to 772 with `status`, `nav` and `tabs`; y 44 to 844 with only `status` |
-| Desktop | sidebar `side 0 0 240 900`, content from x 272 to 1408, gutter 32 |
-| Other sizes | `360x800` Android, `430x932` large phone, `1024x768` small tablet, `1920x1080` wide desktop |
+| `status` | 44 to 844 |
+| `status`, `nav` | 96 to 844 |
+| `status`, `nav`, `tabs` | 96 to 772 |
+| `status`, `nav`, `kbd` | 96 to 584 |
 
-Avoid overlap: pick row height first, then step y by that height (`y, y+H, y+2H`). Put the text inside its box with at least 12 px side padding. Items that should touch share an edge (`y2` of one is `y1` of the next). Compute coordinates, do not eyeball them.
-Rows with several parts: place `av` at x 16, text at x 76 (avatar 44 wide plus 16), right-aligned items with `.r` at x 374.
+Margins 16 (content x 16 to 374), or 24 for forms. Heights: `btn in sel` 44 to 48, `list` row 52 to 60, `seg` 32 to 40, `chip` 28 to 32, `tog` 28 to 44, `prog` 6 to 12. Spacing: 8 between related items, 16 between fields, 24 to 32 between groups. Step y by a fixed row height: compute, do not eyeball. Items that touch share an edge (`y2` of one is `y1` of the next). Two columns on a phone: 16 to 187 and 203 to 374.
+Grid: `g 24 15` makes coordinates units of `W/24` by `H/15` px. Text sizes, amounts, radii and docked bars stay in px. Pick `GX = W / cell`: for 10 px cells `phone` is `g 39 84.4`, `desktop` `g 144 90`. Good for desktop layouts.
 
 ```wf
 phone
 status
 nav Title | Back
-# a card row: avatar, two text lines, badge, divider
+# a row: avatar, two text lines, status badge, divider
 av 16 112 60 156 AB
 t 76 114 Primary line .b
 t 76 136 Secondary line .m .13
-badge 336 118 366 136 2
+badge 332 118 366 136 New .green
 l 16 172 374 172
 ```
 
 ## Layering: dim, blur, modal, sheet, toast
 
-`dim` and `blur` act on everything painted before them. Order the file: screen, `blur`, `dim`, overlay.
+`dim` and `blur` act on everything painted before them. Order the file: screen, `blur`, `dim`, overlay. Items for the inside of a `sheet` go after it.
 
 ```wf
 phone
@@ -122,34 +123,49 @@ dim 40
 modal Delete photo? | This cannot be undone. | Cancel | *Delete
 ```
 
-- `blur N`: blur radius (default 4). `dim N`: black layer at N percent (default 45 to 60).
-- `modal Title | Body | Button | *Primary`: centred dialog, any number of buttons. Pass a box (`modal 35 340 355 480 ...`) for a shorter dialog.
-- `sheet Title`: bottom sheet from 55 percent of the height. Draw its content after it in the file, y from about 40 px below the sheet top.
-- `toast Text`: dark pill above the lowest docked bar. Write it after `tabs` and `kbd`, or `kbd` covers it.
-- `z 5` or `.z5` pulls an item above lines written later: `btn 16 700 374 748 Pay .z5`.
+- `modal Title | Body | Button | *Primary`: centred dialog. Give a box (`modal 35 340 355 480 ...`) for a shorter one.
+- `sheet Title`: bottom sheet from 55 percent of the height. Its content goes after it, about 40 px below its top.
+- `toast Text`: write it after `tabs` and `kbd`.
+
+## Error and status states
+
+Dashed outline, colour, and a note. Colour alone is not enough.
+
+```wf
+phone
+in 16 40 374 84 Email .red
+b 12 36 378 88 .d .red
+n 16 92 Enter a valid email address .12 .red
+btn 16 130 374 174 Create account
+chip 16 200 96 228 Paid .f .green
+chip 106 200 186 228 Late .f .red
+```
 
 ## Choosing a style
 
-Default `clean` for specs and handoff. `sketch`/`whiteboard` for early ideas ("this is not final"), `blueprint`/`spec` for sizes, `dark`/`terminal` for dark UIs, `blocks` for layout only, `bold` for slides. Compare: `-s clean,sketch,dark`. All eleven with an image: [references/styles.md](references/styles.md).
+Default `clean`. `sketch` or `whiteboard` for early ideas, `blueprint` or `spec` for sizes, `dark` or `terminal` for dark UIs, `blocks` for layout only, `bold` for slides. Compare with `-s clean,sketch,dark` and look once. All eleven with an image: [references/styles.md](references/styles.md).
+
+## Start from an example
+
+Thirteen working files in [examples/](examples/) with images in [assets/](assets/), indexed in [references/examples.md](references/examples.md): login (with an error state), list, detail, settings, dashboard, modal over blur, sheet, onboarding, empty state, table, tablet split, a gallery of every widget and a style demo. Copy the closest one and change it. They all pass `--check` with no findings.
 
 ## Common mistakes
 
 | Mistake | Fix |
 |---|---|
-| Width and height instead of corners: `btn 16 700 358 48` | `btn 16 700 374 748`: x2 and y2 are absolute |
+| `btn 16 700 358 48` (width and height) | `btn 16 700 374 748`: `x2 y2` are absolute |
+| `slider ... .60`, `chart ... .12`, `table ... .5` | `.p60`, `.n12`, `.n5` |
+| Looking at the PNG after every edit | `--check` first, view only for a visual question |
 | Printing the SVG or `-o -` into the chat | write `-o file.png`, give the path |
-| Viewing a PNG after every edit | check stderr first, view after layout changes, `-x 0.5` |
-| Forgetting a size line, getting a phone | write `desktop`, `tablet`, `1280x720` first |
-| Coordinates for docked bars | write `nav Title`, `tabs *A|B` with no numbers, start content at y 96 |
-| `side` or `list` with no box | they need four coordinates (`side` warns, `list` too) |
-| `dim` or `blur` after the modal | they only affect earlier lines. Modal goes last |
-| `;` or `#` in a label | quote it: `"Order #12"` |
-| Label ending in `.com` or `.5` | the last word is read as a flag. Reword |
-| Long text in a narrow box | no wrapping. Shorten, or stack `t` lines 24 px apart |
-| Ignoring a `warning:` line | the command was dropped. Exit code is still 0, so read stderr |
-| Typo in `-s` name | silently renders `clean`. Names: clean sketch drawn blueprint dark whiteboard notebook terminal blocks spec bold |
-| Trusting `chart` or `table` data | they are placeholders with random bars. Label real data with `t` |
+| Coordinates on `nav` or `tabs` while also docking | write `nav Title`, `tabs *A \| B` without numbers |
+| `dim` or `blur` after the modal | they only affect earlier lines |
+| `;` or `#` followed by a space in a label | escape (`\;`, `\#`) or quote the label |
+| Label ending in `.com` or `.5` | write `\.com`, `\.5` |
+| Long text in a narrow box | no wrapping: shorten, or one `t` per line |
+| Ignoring `warning:` or exit code 3 or 4 | each one is a dropped or misplaced element |
+| `style "dark"`, `style Dark` | `style dark` (lower case, no quotes) |
+| `chart` and `table` as real data | placeholders with random bars: label real data with `t` |
 
 ## If `wf` is missing
 
-Check `command -v wf`. If absent, use the repository's README section "Build and install": `cargo build --release -p wf-cli` (binary `target/release/wf`) or `cargo install --path crates/wf-cli`. If the README names a release or install script, prefer that. Then run the commands above with that path.
+Run `command -v wf`. If absent, see the repository README, section "Build and install": `cargo build --release -p wf-cli` (binary `target/release/wf`) or `cargo install --path crates/wf-cli`. Then use that path.
