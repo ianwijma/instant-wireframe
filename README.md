@@ -118,6 +118,19 @@ Amounts are typed: `.N` text size (`t n h`), `.pN` percent (`slider prog`), `.nN
 Colours: `.red .green .blue .orange .gray` colour one item, each style has its own shades.
 A flag a command does not use, or an unknown `.word` at the end of a label, gives a warning.
 
+## Use with AI agents
+
+`skills/wireframe/` is an agent skill that teaches a coding agent to write `wf` input, render it, and check the result. It has a short `SKILL.md`, a command reference, a style guide and eleven worked examples with images.
+
+Add it to an agent by copying or symlinking the folder into the agent's skills directory:
+
+```sh
+ln -s "$PWD/skills/wireframe" ~/.claude/skills/wireframe     # Claude Code, all projects
+cp -r skills/wireframe .claude/skills/                       # or per project
+```
+
+The agent needs `wf` on its PATH (see Build and install). `scripts/check-skill.sh` renders every example and every `wf` block in the skill and fails on warnings.
+
 ## Browser
 
 Build with `scripts/build-web.sh`, then serve `web/` over HTTP. The default is the SVG build (small, all styles, no fonts needed).
