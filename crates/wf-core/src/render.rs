@@ -1065,7 +1065,13 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                         if i > 0 {
                             c.l(x1 + bw * fi, y2 - bh, x1 + bw * fi, y2, O { stroke: Some(st.mute), sw: Some(1.0), ..O::default() });
                         }
-                        c.t(x1 + bw * (fi + 0.5), y2 - bh / 2.0, &p.t, O { anchor: Some("middle"), bold: p.on, color: Some(st.accent), ..O::default() });
+                        // the `*` button gets a neutral fill: weight alone is invisible in the hand fonts
+                        if p.on {
+                            c.r(x1 + bw * fi + 4.0, y2 - bh + 4.0, x1 + bw * (fi + 1.0) - 4.0, y2 - 4.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(st.strong), stroke: Some("none"), solid: true, ..O::default() });
+                        }
+                        // coloured, the strong fill is the colour: the text is light
+                        let tc = if p.on && colored { st.btn_text } else { st.accent };
+                        c.t(x1 + bw * (fi + 0.5), y2 - bh / 2.0, &p.t, O { anchor: Some("middle"), bold: p.on, color: Some(tc), ..O::default() });
                     }
                 }
             }
@@ -1093,7 +1099,13 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 for i in 0..cnt {
                     let ry = y1 + rh * i as f64;
                     match rows.get(i) {
-                        Some(p) => c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, ..O::default() }),
+                        Some(p) => {
+                            if p.on {
+                                c.r(x1 + 4.0, ry + 2.0, x2 - 4.0, ry + rh - 2.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(st.strong), stroke: Some("none"), solid: true, ..O::default() });
+                            }
+                            // coloured, the strong fill is the colour: the text is light
+                            c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, color: if p.on && colored { Some(st.btn_text) } else { None }, ..O::default() })
+                        }
                         None => c.greek(x1 + 14.0, ry + rh / 2.0 - 12.0, x2 - 14.0, ry + rh / 2.0 + 12.0, Some(12.0)),
                     }
                 }
@@ -1256,7 +1268,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                     };
                     let fill = if st.blocks {
                         col
-                    } else if p.on && st.rough == 0.0 {
+                    } else if p.on {
                         st.strong
                     } else {
                         "none"
@@ -1288,7 +1300,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 f(x1 + 3.0),
                 f(y1 + 10.0),
                 MONO,
-                base.accent,
+                base.marks,
                 n(js_round(x1)),
                 n(js_round(y1)),
                 n(js_round(w)),
@@ -1345,12 +1357,12 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
         for i in 0..=((w_ / 50.0).floor() as usize).min(MAX_LOOP) {
             let x = i as f64 * 50.0;
             let major = i % 2 == 0;
-            rulers += &format!("<path d=\"M{} -4V{}\" stroke=\"{}\" stroke-width=\"1\"/>", n(x), if major { -12 } else { -8 }, st.accent);
+            rulers += &format!("<path d=\"M{} -4V{}\" stroke=\"{}\" stroke-width=\"1\"/>", n(x), if major { -12 } else { -8 }, st.marks);
             if major {
                 rulers += &format!(
                     "<text x=\"{}\" y=\"-16\" font-size=\"9\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\">{}</text>",
                     n(x),
-                    st.accent,
+                    st.marks,
                     MONO,
                     n(x)
                 );
@@ -1359,12 +1371,12 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
         for i in 0..=((h_ / 50.0).floor() as usize).min(MAX_LOOP) {
             let y = i as f64 * 50.0;
             let major = i % 2 == 0;
-            rulers += &format!("<path d=\"M-4 {}H{}\" stroke=\"{}\" stroke-width=\"1\"/>", n(y), if major { -12 } else { -8 }, st.accent);
+            rulers += &format!("<path d=\"M-4 {}H{}\" stroke=\"{}\" stroke-width=\"1\"/>", n(y), if major { -12 } else { -8 }, st.marks);
             if major {
                 rulers += &format!(
                     "<text x=\"-15\" y=\"{}\" font-size=\"9\" text-anchor=\"end\" fill=\"{}\" font-family=\"{}\">{}</text>",
                     n(y + 3.0),
-                    st.accent,
+                    st.marks,
                     MONO,
                     n(y)
                 );
