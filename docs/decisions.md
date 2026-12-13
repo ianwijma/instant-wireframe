@@ -34,3 +34,4 @@ Append only. Confirmed by the user.
 | 28 | The JavaScript prototype (`explore/`) is deleted. A proper playground (editor left, output right) is built on the real browser build. | web/ |
 | 29 | A large test suite runs the real CLI against `.wf` files and compares SVG output and PNG images (visual regression), covering the whole spec across styles. The number of tests is reported to the owner before it is built. | (pending) |
 | 30 | Replaces decision 4: the input format is the one in docs/wf-language.md, no longer the prototype's. | docs/wf-language.md |
+| 31 | Test suite size: the recommended plan, about 1,700 tests (686 input files, about 1,270 SVG and 300 image comparisons, 145 text checks). SVG exact match is the main check; images use bundled fonts, a fixed seed and a small tolerance. | tests/ |
