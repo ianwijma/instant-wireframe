@@ -1,0 +1,4 @@
+exit: 1
+--- stderr
+wf: s6.1-bytes/invalid-utf8.wf: stream did not contain valid UTF-8
+--- stdout

@@ -1,0 +1,7 @@
+phone
+t 195 80 Welcome back .24 .c .b
+in 30 160 360 210 Email
+in 30 230 360 280 Password
+chk 30 300 54 324 Remember me .on
+btn 30 360 360 410 Sign in
+t 195 440 Forgot password? .c

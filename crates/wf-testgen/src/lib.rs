@@ -1,0 +1,278 @@
+//! Generates the table-driven inputs and manifests of the golden test suite.
+//!
+//! Output (paths relative to the repo root):
+//! - `tests/cases/{b-styles,c-pairs,d-canvas}/**.wf` and `cases.toml` of those layers
+//! - `tests/cases/a-rules/s6.1-bytes/*.wf` and `tests/cases/a-rules/cases.gen.toml`
+//!
+//! Those paths are owned by the generator: `write` replaces them, `check` reports
+//! every difference (missing, changed, extra).
+
+pub mod tables;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use tables::*;
+
+pub const COLORS: [&str; 5] = ["red", "green", "blue", "orange", "gray"];
+
+/// Directories (relative to the root) that hold only generated files.
+pub const OWNED_DIRS: &[&str] = &[
+    "tests/cases/b-styles",
+    "tests/cases/c-pairs",
+    "tests/cases/d-canvas",
+    "tests/cases/a-rules/s6.1-bytes",
+];
+
+#[derive(Default)]
+struct Entry {
+    key: String,
+    all_styles: bool,
+    svg: bool,
+    png: bool,
+    scale: Option<&'static str>,
+    exit: i32,
+    text: bool,
+}
+
+impl Entry {
+    fn new(section: &str, name: &str) -> Entry {
+        Entry { key: format!("{}/{}", section, name), svg: true, ..Entry::default() }
+    }
+    fn render(&self) -> String {
+        let mut s = format!("[\"{}\"]\n", self.key);
+        if self.all_styles {
+            s += "styles = \"all\"\n";
+        }
+        if !self.svg {
+            s += "svg = false\n";
+        }
+        if self.png {
+            s += "png = true\n";
+        }
+        if let Some(sc) = self.scale {
+            s += &format!("scale = {}\n", sc);
+        }
+        if self.exit != 0 {
+            s += &format!("exit = {}\n", self.exit);
+        }
+        if self.text {
+            s += "text = true\n";
+        }
+        s
+    }
+}
+
+/// Greedy pairwise cover: rows of value indexes so that every pair of values of
+/// every two factors appears in at least one row. Deterministic.
+pub fn pairwise(levels: &[usize]) -> Vec<Vec<usize>> {
+    let k = levels.len();
+    if k == 0 {
+        return vec![vec![]];
+    }
+    if k == 1 {
+        return (0..levels[0]).map(|v| vec![v]).collect();
+    }
+    let mut uncovered: BTreeSet<(usize, usize, usize, usize)> = BTreeSet::new();
+    for i in 0..k {
+        for j in i + 1..k {
+            for a in 0..levels[i] {
+                for b in 0..levels[j] {
+                    uncovered.insert((i, a, j, b));
+                }
+            }
+        }
+    }
+    let pair = |f: usize, v: usize, g: usize, w: usize| if f < g { (f, v, g, w) } else { (g, w, f, v) };
+    let mut rows = Vec::new();
+    while let Some(&(i, a, j, b)) = uncovered.iter().next() {
+        let mut row: Vec<Option<usize>> = vec![None; k];
+        row[i] = Some(a);
+        row[j] = Some(b);
+        for f in 0..k {
+            if row[f].is_some() {
+                continue;
+            }
+            let mut best = (0usize, 0usize);
+            for v in 0..levels[f] {
+                let gain = (0..k).filter_map(|g| row[g].map(|w| (g, w))).filter(|&(g, w)| uncovered.contains(&pair(f, v, g, w))).count();
+                if gain > best.0 {
+                    best = (gain, v);
+                }
+            }
+            row[f] = Some(best.1);
+        }
+        let row: Vec<usize> = row.into_iter().map(|v| v.unwrap_or(0)).collect();
+        for x in 0..k {
+            for y in x + 1..k {
+                uncovered.remove(&(x, row[x], y, row[y]));
+            }
+        }
+        rows.push(row);
+    }
+    rows
+}
+
+fn add(files: &mut BTreeMap<String, Vec<u8>>, layer: &str, section: &str, name: &str, src: &[u8]) {
+    files.insert(format!("tests/cases/{}/{}/{}.wf", layer, section, name), src.to_vec());
+}
+
+/// All generated files: path relative to the root -> bytes.
+pub fn generate() -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    let (mut a, mut b, mut c, mut d): (Vec<Entry>, Vec<Entry>, Vec<Entry>, Vec<Entry>) = Default::default();
+
+    for r in A_BYTES {
+        add(&mut files, "a-rules", "s6.1-bytes", r.name, r.bytes);
+        let mut e = Entry::new("s6.1-bytes", r.name);
+        e.exit = r.exit;
+        e.text = r.exit != 0;
+        e.svg = r.exit == 0;
+        a.push(e);
+    }
+
+    for r in B_COMMANDS {
+        add(&mut files, "b-styles", r.section, r.name, r.src.as_bytes());
+        let mut e = Entry::new(r.section, r.name);
+        e.all_styles = true;
+        b.push(e);
+    }
+    for r in B_SHEETS {
+        add(&mut files, "b-styles", r.section, &format!("sheet-{}", r.name), r.src.as_bytes());
+        let mut e = Entry::new(r.section, &format!("sheet-{}", r.name));
+        e.all_styles = true;
+        e.svg = false;
+        e.png = true;
+        e.scale = Some("0.5");
+        b.push(e);
+    }
+
+    for r in C_PAIRS {
+        let levels: Vec<usize> = r.factors.iter().map(|f| f.len()).collect();
+        for (n, row) in pairwise(&levels).iter().enumerate() {
+            let mut src = format!("phone\n{} {}", r.head, r.label);
+            for (f, &v) in row.iter().enumerate() {
+                if !r.factors[f][v].is_empty() {
+                    src += " ";
+                    src += r.factors[f][v];
+                }
+            }
+            src += "\n";
+            let name = format!("{}-{:02}", r.name, n + 1);
+            add(&mut files, "c-pairs", r.section, &name, src.as_bytes());
+            let mut e = Entry::new(r.section, &name);
+            e.png = r.png && n == 0;
+            e.scale = if e.png { Some("0.5") } else { None };
+            c.push(e);
+        }
+    }
+    for r in C_COLORS {
+        for col in COLORS {
+            let name = format!("{}-{}", r.name, col);
+            add(&mut files, "c-pairs", r.section, &name, r.src.replace("{c}", col).as_bytes());
+            let mut e = Entry::new(r.section, &name);
+            e.all_styles = true;
+            e.png = r.png;
+            e.scale = if r.png { Some("0.5") } else { None };
+            c.push(e);
+        }
+    }
+
+    for r in D_CANVAS {
+        add(&mut files, "d-canvas", r.section, r.name, r.src.as_bytes());
+        let mut e = Entry::new(r.section, r.name);
+        e.all_styles = true;
+        e.png = r.png;
+        e.scale = if r.png { Some("0.5") } else { None };
+        d.push(e);
+    }
+
+    for (layer, file, entries) in [
+        ("a-rules", "cases.gen.toml", a),
+        ("b-styles", "cases.toml", b),
+        ("c-pairs", "cases.toml", c),
+        ("d-canvas", "cases.toml", d),
+    ] {
+        let mut text = String::from("# Generated by `cargo run -p wf-testgen`. Do not edit.\n");
+        for e in &entries {
+            let body = e.render();
+            // an entry with no keys is all defaults: the manifest lists only differences
+            if body.lines().count() > 1 {
+                text += "\n";
+                text += &body;
+            }
+        }
+        files.insert(format!("tests/cases/{}/{}", layer, file), text.into_bytes());
+    }
+    files
+}
+
+fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+    if let Ok(rd) = fs::read_dir(dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else {
+                out.push(p);
+            }
+        }
+    }
+}
+
+fn rel(root: &Path, p: &Path) -> String {
+    p.strip_prefix(root).unwrap_or(p).to_string_lossy().replace('\\', "/")
+}
+
+/// Differences between the generated set and the tree. Empty = up to date.
+pub fn check(root: &Path) -> Vec<String> {
+    let files = generate();
+    let mut diffs = Vec::new();
+    for (path, bytes) in &files {
+        match fs::read(root.join(path)) {
+            Ok(have) if &have == bytes => {}
+            Ok(_) => diffs.push(format!("changed: {}", path)),
+            Err(_) => diffs.push(format!("missing: {}", path)),
+        }
+    }
+    for dir in OWNED_DIRS {
+        let mut found = Vec::new();
+        walk(&root.join(dir), &mut found);
+        for p in found {
+            let r = rel(root, &p);
+            if !files.contains_key(&r) {
+                diffs.push(format!("extra: {}", r));
+            }
+        }
+    }
+    diffs
+}
+
+/// Writes the generated files and removes stale ones in the owned dirs.
+pub fn write(root: &Path) -> std::io::Result<usize> {
+    let files = generate();
+    for dir in OWNED_DIRS {
+        let mut found = Vec::new();
+        walk(&root.join(dir), &mut found);
+        for p in found {
+            if !files.contains_key(&rel(root, &p)) {
+                fs::remove_file(p)?;
+            }
+        }
+    }
+    for (path, bytes) in &files {
+        let full = root.join(path);
+        if let Some(parent) = full.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        if fs::read(&full).ok().as_ref() != Some(bytes) {
+            fs::write(full, bytes)?;
+        }
+    }
+    Ok(files.len())
+}
+
+/// The repo root (two levels above this crate).
+pub fn default_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}

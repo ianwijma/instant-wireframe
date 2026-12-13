@@ -1,0 +1,15 @@
+# Input of crates/wf-cli/tests/coverage.rs.
+
+# Spec headings (docs/wf-language.md) that need no case dir, with the reason.
+[spec_exempt]
+"1.2" = "cheat sheet: repeats the sections below"
+"2" = "glossary: prose only"
+"3" = "rules that bite: each rule is tested in its own section"
+
+# Every limit constant -> the cases that hit it (<layer>/<section>/<name>, must exist).
+[limits]
+MAX_SIDE = ["f-cli/s4.1-size/side-over"]
+
+# Waive single items: [exempt.<kind>] with "<item as listed>" = "reason".
+# Kinds: commands-a (a-rules s9.*), commands-b (b-styles), aliases, presets, flags,
+# warnings, limits, cli-options, check-kinds, spec-sections.

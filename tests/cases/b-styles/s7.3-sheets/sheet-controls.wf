@@ -1,0 +1,4 @@
+phone
+btn 20 20 200 56 Save
+tog 20 80 80 116 Wifi .on
+chk 20 130 44 154 Agree .on

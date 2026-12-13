@@ -1,0 +1,14 @@
+[package]
+name = "wf-testgen"
+version = "0.1.0"
+edition = "2021"
+description = "generates the table-driven inputs of the golden test suite"
+license = "MIT"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "wf-testgen"
+path = "src/main.rs"

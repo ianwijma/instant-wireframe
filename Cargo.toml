@@ -1,6 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/wf-core", "crates/wf-cli", "crates/wf-wasm"]
+members = ["crates/wf-core", "crates/wf-cli", "crates/wf-wasm", "crates/wf-testgen"]
+
+# The golden suite runs the `wf` binary ~1,700 times; unoptimised resvg is ~5x slower.
+# Optimise the rasteriser and the core under `cargo test` only.
+[profile.test.package."*"]
+opt-level = 3
+[profile.test.package.wf-core]
+opt-level = 2
 
 [profile.release]
 strip = true
