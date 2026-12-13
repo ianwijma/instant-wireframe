@@ -1,0 +1,4 @@
+# every part includes the next one twice: 511 inclusions without the cap, 256 are read
+s 300 100
+t 10 10 Top file
+use use-fan-1.part

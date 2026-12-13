@@ -258,6 +258,8 @@ fn stroke_attr(c: &str, sw: f64, dash: Option<&str>) -> String {
 struct Ctx {
     st: Style,
     rng: Mulberry,
+    /// Wobble scale: 1 everywhere, smaller only while a small icon part is drawn.
+    wob: f64,
     out: Vec<String>,
     line_ink: &'static str,
     shape_ink: &'static str,
@@ -272,7 +274,7 @@ enum Dir {
 
 impl Ctx {
     fn jit(&mut self, a: f64) -> f64 {
-        (self.rng.next_f64() - 0.5) * 2.0 * a * self.st.rough
+        (self.rng.next_f64() - 0.5) * 2.0 * a * self.st.rough * self.wob
     }
 
     fn seg(&mut self, x1: f64, y1: f64, x2: f64, y2: f64) -> String {
@@ -352,7 +354,10 @@ impl Ctx {
                 icons::P::Poly(v) => self.pl(&v.iter().map(map).collect::<Vec<_>>(), true, ink, sw),
                 icons::P::Circle(cx, cy, r) => {
                     let (cx, cy) = map(&(*cx, *cy));
+                    // the wobble follows the radius: a small circle must stay a circle
+                    self.wob = f64::min(1.0, r * k / 30.0);
                     self.e(cx, cy, r * k, r * k, O { stroke: Some(ink), sw: Some(sw), ..O::default() });
+                    self.wob = 1.0;
                 }
                 icons::P::Dot(cx, cy, r) => {
                     let (cx, cy) = map(&(*cx, *cy));
@@ -363,7 +368,9 @@ impl Ctx {
                 icons::P::Rect(ax, ay, bx, by, r) => {
                     let (ax, ay) = map(&(*ax, *ay));
                     let (bx, by) = map(&(*bx, *by));
+                    self.wob = f64::min(1.0, f64::min((bx - ax).abs(), (by - ay).abs()) / 28.0);
                     self.r(ax, ay, bx, by, O { r: Some(r * k), stroke: Some(ink), sw: Some(sw), ..O::default() });
+                    self.wob = 1.0;
                 }
             }
         }
@@ -641,6 +648,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let mut c = Ctx {
         st,
         rng: Mulberry::new(seed32),
+        wob: 1.0,
         out: Vec::new(),
         line_ink: if st.blocks { st.mute } else { st.ink },
         shape_ink: if st.blocks { "none" } else { st.ink },
@@ -666,7 +674,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             capped = true;
             break;
         }
-        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref() };
+        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref(), seq: it.seq };
         let (parts, dropped) = parts_of(&it.label);
         if dropped {
             warn(&mut warnings, &at, format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS));

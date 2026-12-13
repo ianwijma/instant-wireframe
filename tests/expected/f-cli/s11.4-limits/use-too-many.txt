@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: s11.4-limits/use-fan-1.part line 2: "use use-fan-2.part": use: more than 256 included files, the rest are skipped
+--- stdout
+<TMP>/out.svg

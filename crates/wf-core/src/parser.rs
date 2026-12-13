@@ -56,6 +56,8 @@ pub struct Warning {
     pub line: usize,
     pub stmt: String,
     pub msg: String,
+    /// Place of the statement in the expanded document (0 = unknown), see `Doc::order`.
+    pub seq: usize,
 }
 
 impl Warning {
@@ -67,7 +69,7 @@ impl Warning {
         } else {
             stmt.to_string()
         };
-        Warning { file: None, line, stmt, msg: msg.into() }
+        Warning { file: None, line, stmt, msg: msg.into(), seq: 0 }
     }
 
     /// The same warning, placed in an included file.
@@ -143,6 +145,8 @@ pub struct Item {
     pub line: usize,
     /// The statement text.
     pub stmt: String,
+    /// Place of the statement in the expanded document (1-based, 0 = unknown).
+    pub seq: usize,
 }
 
 impl Item {
@@ -505,7 +509,7 @@ fn cap_source<'a>(src: &'a str, max_src: usize, at: &At, warns: &mut Vec<Warning
 
 /// One step of the statement list after `use` is spliced in.
 enum Flat {
-    Stmt { file: Option<String>, line: usize, st: String },
+    Stmt { file: Option<String>, line: usize, st: String, seq: usize },
     /// A warning found while splicing, kept in place so the order stays the source order.
     Warn(Warning),
     /// An included file starts / ends (the layer of the includer is restored at the end).
@@ -536,22 +540,25 @@ struct Splicer<'a> {
     chain: Vec<(String, String)>,
     /// `(file, line)` of every statement in expanded order.
     order: Vec<(Option<String>, usize)>,
+    /// Inclusions made so far, capped at `limits::MAX_USE_FILES`.
+    files: usize,
 }
 
 impl Splicer<'_> {
     fn splice(&mut self, stmts: Vec<(usize, String)>, file: Option<&str>, depth: usize) {
         for (line, st) in stmts {
             self.order.push((file.map(String::from), line));
+            let seq = self.order.len();
             let Some(path) = use_path(&st) else {
                 self.count += 1;
-                self.out.push(Flat::Stmt { file: file.map(String::from), line, st });
+                self.out.push(Flat::Stmt { file: file.map(String::from), line, st, seq });
                 continue;
             };
             if self.count > self.max_stmts {
                 // the statement cap is reported once, by the parser
                 break;
             }
-            let at = At { line, stmt: &st, file };
+            let at = At { line, stmt: &st, file, seq };
             let mut w: Vec<Warning> = Vec::new();
             self.include(path, &at, file, depth, &mut w);
             self.out.extend(w.into_iter().map(Flat::Warn));
@@ -572,6 +579,15 @@ impl Splicer<'_> {
             warn(w, at, format!("use: too deep (more than {} nested files)", limits::MAX_USE_DEPTH));
             return;
         }
+        if self.files >= limits::MAX_USE_FILES {
+            // one warning, the later ones are skipped silently
+            if self.files == limits::MAX_USE_FILES {
+                self.files += 1;
+                warn(w, at, format!("use: more than {} included files, the rest are skipped", limits::MAX_USE_FILES));
+            }
+            return;
+        }
+        self.files += 1;
         let (id, src) = match self.res.read(path, from) {
             Ok(r) => r,
             Err(reason) => {
@@ -587,7 +603,7 @@ impl Splicer<'_> {
             return;
         }
         let mut lex_warns: Vec<Warning> = Vec::new();
-        let in_file = At { line: 0, stmt: "", file: Some(&id) };
+        let in_file = At { line: 0, stmt: "", file: Some(&id), seq: 0 };
         let src = cap_source(&src, self.max_src, &in_file, &mut lex_warns);
         let stmts = lex(src, &mut lex_warns);
         self.out.push(Flat::Enter);
@@ -604,7 +620,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
     let mut warns: Vec<Warning> = Vec::new();
     let src = cap_source(src, max_src, &At::NONE, &mut warns);
     let stmts = lex(src, &mut warns);
-    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new(), order: Vec::new() };
+    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new(), order: Vec::new(), files: 0 };
     if let Some(n) = name {
         sp.chain.push((n.to_string(), res.canonical(n)));
     }
@@ -616,7 +632,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
     let mut blurs = 0usize;
     let mut idx = 0usize;
     for flat in sp.out {
-        let (file, line, st) = match flat {
+        let (file, line, st, seq) = match flat {
             Flat::Warn(w) => {
                 warns.push(w);
                 continue;
@@ -629,14 +645,14 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
                 z = saved_z.pop().unwrap_or(z);
                 continue;
             }
-            Flat::Stmt { file, line, st } => (file, line, st),
+            Flat::Stmt { file, line, st, seq } => (file, line, st, seq),
         };
         if idx >= max_stmts {
             warn(&mut warns, &At::NONE, format!("statements: you entered {}, using {}", total, max_stmts));
             break;
         }
         idx += 1;
-        let at = At { line, stmt: &st, file: file.as_deref() };
+        let at = At { line, stmt: &st, file: file.as_deref(), seq };
         let (op_raw, rest) = match st.find(char::is_whitespace) {
             Some(i) => (&st[..i], st[i..].trim_start()),
             None => (&st[..], ""),
@@ -779,6 +795,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
             file: file.clone(),
             n: doc.items.len(),
             line,
+            seq,
             stmt: st.clone(),
             ..Item::default()
         };

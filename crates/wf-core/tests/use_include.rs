@@ -113,6 +113,23 @@ fn depth_limit() {
 }
 
 #[test]
+fn include_count_is_capped() {
+    // f1 includes f2 twice, f2 includes f3 twice ... f12 is a leaf: 2^12 inclusions without a cap
+    let names: Vec<String> = (1..=12).map(|i| format!("f{}.wf", i)).collect();
+    let bodies: Vec<String> = (1..=12).map(|i| if i < 12 { format!("use f{0}.wf\nuse f{0}.wf", i + 1) } else { "t 1 1 leaf".to_string() }).collect();
+    let files: HashMap<&'static str, &'static str> = names
+        .iter()
+        .zip(&bodies)
+        .map(|(n, b)| (&*Box::leak(n.clone().into_boxed_str()), &*Box::leak(b.clone().into_boxed_str())))
+        .collect();
+    let d = parse_with("use f1.wf", None, &Mem(files));
+    let w = msgs(&d);
+    assert_eq!(w.len(), 1, "{:?}", w);
+    assert!(w[0].contains("use: more than 256 included files, the rest are skipped"), "{}", w[0]);
+    assert!(d.items.len() < 256);
+}
+
+#[test]
 fn missing_file_and_empty_path() {
     let d = parse_with("use nope.wf\nuse\nuse \"\"", None, &Mem::new(&[]));
     assert_eq!(
@@ -164,6 +181,21 @@ fn check_orders_by_expanded_statement_order() {
     // single-file output keeps plain line order
     let r = check(&parse("bogus 1\nbogus 2; bogus 3"), "", None);
     assert_eq!(r.warnings.iter().map(|w| w.line).collect::<Vec<_>>(), [1, 2, 2]);
+}
+
+#[test]
+fn check_keeps_each_inclusion_at_its_own_use() {
+    let m = Mem::new(&[("p.wf", "bogus a")]);
+    let d = parse_with("use p.wf\nbogus mid\nuse p.wf", None, &m);
+    let w: Vec<String> = check(&d, "", None).warnings.iter().map(|w| w.to_string()).collect();
+    assert_eq!(
+        w,
+        [
+            "p.wf line 1: \"bogus a\": unknown command \"bogus\"",
+            "line 2: \"bogus mid\": unknown command \"bogus\"",
+            "p.wf line 1: \"bogus a\": unknown command \"bogus\"",
+        ]
+    );
 }
 
 #[test]

@@ -458,6 +458,10 @@ text = true
 svg = false
 text = true
 
+["s11.4-limits/use-too-many"]
+svg = false
+text = true
+
 # ---------------- 6.10 includes through the CLI ----------------
 
 ["s6.10-use/stdin-cwd"]

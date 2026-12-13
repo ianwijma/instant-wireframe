@@ -86,7 +86,7 @@ pub fn layout(doc: &Doc, style: &str) -> Layout {
 /// A coordinate after grid scaling, kept within the coordinate limit.
 fn coord(v: f64, scale: f64, it: &Item, warns: &mut Vec<Warning>) -> f64 {
     let s = v * scale;
-    limits::clamp(s, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", &fmt_num(s), &At { line: it.line, stmt: &it.stmt, file: it.file.as_deref() }, warns)
+    limits::clamp(s, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", &fmt_num(s), &At { line: it.line, stmt: &it.stmt, file: it.file.as_deref(), seq: it.seq }, warns)
 }
 
 /// Width of `text` in px at `size` (already multiplied by the style's font scale).
@@ -141,7 +141,7 @@ pub(crate) fn layout_with(doc: &Doc, name: &'static str, st: &Style, measure: Op
     let mut entries = Vec::with_capacity(order.len());
     for index in order {
         let it = &doc.items[index];
-        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref() };
+        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref(), seq: it.seq };
         let mut warns: Vec<Warning> = Vec::new();
         let mut e = Entry {
             index,

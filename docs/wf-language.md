@@ -556,7 +556,7 @@ b 20 300 200 360 Orange outline .orange .d
 - **Rule:** A part cannot set the canvas: `WxH`, the presets, `s`, `g` and `style` in an included file are ignored, without a warning. Only the top file sets the canvas, so a part can carry its own preview canvas and still be included.
 - **Rule:** `z` set inside an included file is local to it: when the include ends, the layer of the including file is back.
 - **Rule:** A relative path is relative to the directory of the file that contains the `use`. For text that is not a file (a command line argument, stdin) it is relative to the working directory. An absolute path is allowed. A path is shown in messages as it is joined (`parts/header.wf`), not resolved further.
-- **Rule:** Includes nest, to at most 16 files deep (the top file is not counted). The same file may be included several times. An include that would enter a file that is already being read (a cycle) is skipped with `use cycle: a.wf -> b.wf -> a.wf`. Over the depth it is skipped with `use: too deep (more than 16 nested files)`. A file that cannot be read is skipped with `use: cannot read "PATH": REASON`. Every skipped `use` warns at its own line, in the file that contains it.
+- **Rule:** Includes nest, to at most 16 files deep (the top file is not counted). The same file may be included several times. An include that would enter a file that is already being read (a cycle) is skipped with `use cycle: a.wf -> b.wf -> a.wf`. Over the depth it is skipped with `use: too deep (more than 16 nested files)`. One run includes at most 256 files in total (every inclusion counts, also of the same file); from the 257th on the `use` lines are skipped, with one warning `use: more than 256 included files, the rest are skipped` at the first one. A file that cannot be read is skipped with `use: cannot read "PATH": REASON`. Every skipped `use` warns at its own line, in the file that contains it.
 - **Rule:** Included statements count toward the limits ([11.4](#114-limits)): the statement cap counts all statements of all files, and each file has the source size cap.
 - **Rule:** Where files cannot be read (the playground, the library without a file resolver) `use` is skipped with `use needs files; not available here`.
 - **Rule:** A warning or a `--check` finding in an included file names the file: `warning: parts/header.wf line 3: "bogus 1": unknown command "bogus"`. See [11.1](#111-warnings) and [Check mode](#check-mode).
@@ -1529,13 +1529,14 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 | `unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)` | flag-shaped word that is not in the vocabulary ([6.5](#65-trailing-flags)) | word and everything left of it stay in the label |
 | `flag ".d" has no effect on btn` | known flag the command does not use, also a colour flag on `dim` or `blur` | flag removed |
 | `".65" is a text size; use .p65` | plain `.N` on `slider` or `prog` | flag removed, default used |
-| `".5" is a text size; use .n5` | plain `.N` on `list`, `table` or `chart` | flag removed, default used |
+| `".5" is a text size; use .n5` | plain `.N` on `list`, `table`, `chart` or `menu` | flag removed, default used |
 | `no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` | `--check` only ([Check mode](#check-mode)): a character in an item's text that neither the style's font nor any other embedded font has. One warning per distinct character per item. `U+` is the code point, the font is the one the text resolves to | nothing is dropped from the source; the rasteriser draws nothing for it |
 | `use needs a file path` | `use` with no path ([6.10](#610-includes-use)) | skipped |
 | `use needs files; not available here` | `use` where files cannot be read (playground, library) | skipped |
 | `use: cannot read "PATH": REASON` | the file is missing, a directory or not UTF-8 | skipped |
 | `use cycle: a.wf -> b.wf -> a.wf` | the `use` would enter a file that is being read | skipped |
 | `use: too deep (more than 16 nested files)` | includes nested over 16 files | skipped |
+| `use: more than 256 included files, the rest are skipped` | the 257th inclusion in one run | this and later `use` skipped, one warning |
 | `parts: more than 100 parts, the rest are dropped` | label with over 100 parts | extra parts dropped |
 | `blur: only the first 8 blur statements are used, this one is ignored` | the 9th and later `blur` | ignored |
 | `{what}: you entered X, using Y` | a value outside its range ([11.4](#114-limits)) | Y is used |
@@ -1591,6 +1592,7 @@ The `.wf` language itself has no errors, only warnings. The SVG is always valid:
 | Source size | 1 MiB (1,048,576 bytes) | cut at a character boundary, warning |
 | Statements (all files together, `use` lines not counted) | 10,000 | the rest is ignored, one warning |
 | Files nested with `use` | 16 (the top file is not counted) | the `use` is skipped, warning |
+| Files included with `use` in one run | 256 | the `use` is skipped, one warning |
 | Canvas side `W`, `H` (`WxH`, `s`) | 1 .. 8192 px | clamped, warning |
 | Canvas area `W x H` | 16,777,216 px | `H` reduced to `floor(16,777,216 / W)`, warning |
 | Coordinates (as written and after grid scaling) | -1,000,000 .. 1,000,000 | clamped, warning |
@@ -1696,7 +1698,7 @@ Findings, in source order:
 | `outside` | an item is partly or fully outside the canvas (`l` and `a` by their bounding box, `t n h` by the text box) |
 | `hidden` | a docked bar painted later overlaps an earlier item (positive area) and does not lie inside it. The message gives the covered share: `btn "Save" is 30% hidden under nav`. The pair gets no `overlap` finding. A card that holds the bar is not hidden |
 | `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; two items on different layers (`z`, `.zN`): the higher one is drawn over the lower on purpose; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, `menu`, `tip`, and everything painted after a `dim` or `blur`); two docked bars |
-| `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal`; a point command that runs past the right edge. More than 1 px counts |
+| `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal menu`; a point command that runs past the right edge. More than 1 px counts |
 
 Every warning is listed with its line. Human output, one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, `line 4 warning: MESSAGE`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).
 

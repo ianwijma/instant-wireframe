@@ -243,7 +243,9 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
     // their order; an included file's warnings stand where its `use` is)
     let rank = doc.rank_map();
     let pos = |file: &Option<String>, line: usize| if line == 0 { 0 } else { rank.get(&(file.clone(), line)).copied().unwrap_or(usize::MAX) };
-    warnings.sort_by_key(|w| pos(&w.file, w.line));
+    // a warning knows its own place (`seq`), so a file included twice keeps each inclusion's warnings apart
+    let wpos = |w: &Warning| if w.seq > 0 { w.seq } else { pos(&w.file, w.line) };
+    warnings.sort_by_key(|w| wpos(w));
 
     let mut findings: Vec<Finding> = Vec::new();
     let live: Vec<&Entry> = lay.entries.iter().filter(|e| !e.skipped).collect();
@@ -263,12 +265,14 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
                 for c in missing {
                     if !seen.contains(&c) {
                         seen.push(c);
-                        warnings.push(Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family)).in_file(e.file.clone()));
+                        let mut w = Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family)).in_file(e.file.clone());
+                        w.seq = doc.items[e.index].seq;
+                        warnings.push(w);
                     }
                 }
             }
         }
-        warnings.sort_by_key(|w| pos(&w.file, w.line));
+        warnings.sort_by_key(|w| wpos(w));
     }
 
     // outside the canvas

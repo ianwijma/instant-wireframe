@@ -22,6 +22,8 @@ pub const BLUR_MAX: f64 = 50.0;
 pub const MAX_BLURS: usize = 8;
 /// Files nested through `use` (the top file is not counted).
 pub const MAX_USE_DEPTH: usize = 16;
+/// Files included through `use` in one run (every inclusion counts, also of the same file).
+pub const MAX_USE_FILES: usize = 256;
 /// Per-shape loop iterations (internal, steps are widened, no warning).
 pub const MAX_LOOP: usize = 2000;
 pub const MAX_SVG: usize = 16 * 1024 * 1024;
@@ -36,14 +38,19 @@ pub struct At<'a> {
     pub line: usize,
     pub stmt: &'a str,
     pub file: Option<&'a str>,
+    /// Place of the statement in the expanded document (1-based, 0 = unknown); tells
+    /// two inclusions of one file apart.
+    pub seq: usize,
 }
 
 impl At<'_> {
-    pub const NONE: At<'static> = At { line: 0, stmt: "", file: None };
+    pub const NONE: At<'static> = At { line: 0, stmt: "", file: None, seq: 0 };
 }
 
 pub fn warn(warns: &mut Vec<Warning>, at: &At, msg: impl Into<String>) {
-    warns.push(Warning::new(at.line, at.stmt, msg).in_file(at.file.map(String::from)));
+    let mut w = Warning::new(at.line, at.stmt, msg).in_file(at.file.map(String::from));
+    w.seq = at.seq;
+    warns.push(w);
 }
 
 /// The text a user entered, cut to 24 characters (`...` marks the cut).
