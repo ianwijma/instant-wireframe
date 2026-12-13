@@ -20,12 +20,12 @@ const rows = [
   ["1.3.0-rc.1", "major", "prerelease", undefined, "2.0.0-rc.0"],
   ["1.2.3", "minor", "prerelease", "beta", "1.3.0-beta.0"],
   ["1.3.0-beta.2", "minor", "prerelease", "rc", "1.3.0-rc.0"],
-  // The workspace starts at 0.1.0.
-  ["0.1.0", "patch", "release", undefined, "0.1.1"],
-  ["0.1.0", "minor", "release", undefined, "0.2.0"],
-  ["0.1.0", "major", "release", undefined, "1.0.0"],
-  ["0.1.0", "minor", "prerelease", undefined, "0.2.0-rc.0"],
-  ["0.2.0-rc.1", "minor", "release", undefined, "0.2.0"],
+  // The workspace starts at 0.0.1: the first release is free to be a patch, minor or major.
+  ["0.0.1", "patch", "release", undefined, "0.0.2"],
+  ["0.0.1", "minor", "release", undefined, "0.1.0"],
+  ["0.0.1", "major", "release", undefined, "1.0.0"],
+  ["0.0.1", "minor", "prerelease", undefined, "0.1.0-rc.0"],
+  ["0.1.0-rc.1", "minor", "release", undefined, "0.1.0"],
 ];
 
 for (const [cur, bump, type, id, want] of rows) {
@@ -52,21 +52,21 @@ test("semver order", () => {
   assert.equal(inc("1.2.3", "minor"), "1.3.0");
 });
 
-const TOML = `[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "0.1.0"\n\n[profile.release]\nstrip = true\n`;
-const LOCK = `version = 4\n\n[[package]]\nname = "wf-cli"\nversion = "0.1.0"\n\n[[package]]\nname = "wf-core"\nversion = "0.1.0"\n\n[[package]]\nname = "semver"\nversion = "0.1.0"\n`;
+const TOML = `[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "0.0.1"\n\n[profile.release]\nstrip = true\n`;
+const LOCK = `version = 4\n\n[[package]]\nname = "wf-cli"\nversion = "0.0.1"\n\n[[package]]\nname = "wf-core"\nversion = "0.0.1"\n\n[[package]]\nname = "semver"\nversion = "0.0.1"\n`;
 
 test("Cargo.toml version is read from [workspace.package] only", () => {
-  assert.equal(cargoVersion(TOML), "0.1.0");
+  assert.equal(cargoVersion(TOML), "0.0.1");
   assert.throws(() => cargoVersion('[package]\nversion = "1.0.0"\n'));
 });
 
 test("set-version changes Cargo.toml and every wf-* entry of Cargo.lock, nothing else", () => {
-  const out = setVersion("0.2.0", TOML, LOCK);
-  assert.equal(cargoVersion(out.toml), "0.2.0");
+  const out = setVersion("0.1.0", TOML, LOCK);
+  assert.equal(cargoVersion(out.toml), "0.1.0");
   assert.match(out.toml, /strip = true/);
-  assert.match(out.lock, /name = "wf-cli"\nversion = "0.2.0"/);
-  assert.match(out.lock, /name = "wf-core"\nversion = "0.2.0"/);
-  assert.match(out.lock, /name = "semver"\nversion = "0.1.0"/);
+  assert.match(out.lock, /name = "wf-cli"\nversion = "0.1.0"/);
+  assert.match(out.lock, /name = "wf-core"\nversion = "0.1.0"/);
+  assert.match(out.lock, /name = "semver"\nversion = "0.0.1"/);
   assert.throws(() => setVersion("nope", TOML, LOCK), /not a valid/);
   assert.throws(() => setVersion("1.0.0", TOML, "version = 4\n"), /Cargo.lock/);
 });
@@ -78,8 +78,8 @@ test("the command line prints the next version and `gt` sets the exit code", () 
   cpSync(path.join(import.meta.dirname, "..", "next-version.mjs"), path.join(dir, "scripts", "next-version.mjs"));
   writeFileSync(path.join(dir, "Cargo.toml"), TOML);
   const run = (...a) => execFileSync("node", [path.join(dir, "scripts", "next-version.mjs"), ...a], { encoding: "utf8" }).trim();
-  assert.equal(run("minor", "release"), "0.2.0");
-  assert.equal(run("minor", "prerelease", "rc"), "0.2.0-rc.0");
+  assert.equal(run("minor", "release"), "0.1.0");
+  assert.equal(run("minor", "prerelease", "rc"), "0.1.0-rc.0");
   assert.throws(() => run("gt", "0.5.0", "0.5.0"));
   run("gt", "0.5.1", "0.5.0");
   assert.equal(readFileSync(path.join(dir, "Cargo.toml"), "utf8"), TOML);

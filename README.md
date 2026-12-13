@@ -157,11 +157,20 @@ Actions, Release, Run workflow, on `main`. No changelog file, notes are generate
 |---|---|
 | `version_bump` | `patch`, `minor`, `major` |
 | `release_type` | `prerelease` (`X.Y.Z-rc.N`), `release` |
-| `dry_run` | default on: builds and keeps the files, pushes nothing |
+| `dry_run` | default on: runs every job and keeps the archives, pushes no commit or tag, creates no release |
 
+Always do a dry run first, also before the first release. The version starts at `0.0.1`, so the first release can be a patch, minor or major.
 It tests, commits the new version, tags `vX.Y.Z`, builds every target and the browser bundle, and creates the GitHub release with `SHA256SUMS`.
-Only the repository owner may run it; set the `RELEASE_ACTORS` repository variable to allow others.
-Local checks: `node --test scripts/release/*.test.mjs`, `node scripts/next-version.mjs minor release`.
+
+One-time setup (owner):
+
+| Where | What |
+|---|---|
+| Settings > Environments | create `release`, deployment branches: `main` only. No required reviewers (starting the run is the approval); add some for an approval step |
+| Variable `RELEASE_ACTORS` | optional, logins allowed to run it. Default: the repository owner |
+| Branch protection | if `main` blocks direct pushes, let GitHub Actions bypass it (the version job pushes the release commit) |
+
+Local checks: `node --test scripts/release/*.test.mjs`, `bash scripts/release/test-install.sh`, `node scripts/next-version.mjs minor release`.
 
 ## Refresh the docs
 

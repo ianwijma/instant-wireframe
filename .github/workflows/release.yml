@@ -4,8 +4,11 @@ name: Release
 run-name: Release ${{ inputs.version_bump }} ${{ inputs.release_type }}${{ inputs.release_type == 'prerelease' && format(' ({0})', inputs.prerelease_identifier) || '' }}${{ inputs.dry_run && ' · dry run' || '' }}
 
 # Run from the GitHub UI: Actions -> Release -> "Run workflow". Same flow as the owner's other project (pr-reviewer).
-# The workspace version in Cargo.toml is 0.1.0 until the first release. Run the first one with release_type = release
-# and dry_run = false (patch -> v0.1.1, minor -> v0.2.0, major -> v1.0.0).
+# The workspace version in Cargo.toml is 0.0.1 until the first release (patch -> 0.0.2, minor -> 0.1.0, major -> 1.0.0).
+# ALWAYS DO A DRY RUN FIRST (dry_run is on by default), also before the very first release: it runs every job below
+# (tests, version commit and tag locally, all four `package` builds, `browser`, SHA256SUMS) and keeps the archives as a
+# workflow artifact. It only skips the push of the commit and tag and the GitHub Release.
+# The `release` environment (Settings -> Environments, deployment branches: main) should exist before the first real run.
 #
 # 1. `plan` runs the tests, works out the new version and writes a summary of what is released now and what
 #    this run will release. It fails on blockers (e.g. the tag already exists). Nothing is changed yet.
@@ -284,13 +287,23 @@ jobs:
         with:
           key: wasm32-unknown-unknown
 
-      # wasm-bindgen-cli must be the same version as the wasm-bindgen crate in Cargo.lock; wasm-opt comes from binaryen.
+      # wasm-bindgen-cli must be the same version as the wasm-bindgen crate in Cargo.lock.
+      # wasm-opt is binaryen v120, the version docs/size-matrix.md was measured with, from the official release archive
+      # with a pinned checksum (not from apt, which has no fixed version).
       - name: Install wasm-bindgen-cli and wasm-opt
+        env:
+          BINARYEN_VERSION: version_120
+          BINARYEN_SHA256: ddb097af51d1bdb17300d986b0de7d97422f1933dedb4c9eda3510e0bf4076cc
         run: |
           version="$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')"
           [[ -n "$version" ]] || { echo "::error::wasm-bindgen is not in Cargo.lock"; exit 1; }
           cargo install --locked wasm-bindgen-cli --version "$version"
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends binaryen
+          archive="binaryen-${BINARYEN_VERSION}-x86_64-linux.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 2 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}/${archive}"
+          echo "${BINARYEN_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
 
       - name: Build and package the browser bundle
         env:

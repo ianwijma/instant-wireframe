@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo test --locked --workspace
+
+  # Install script and release scripts, plus the install script against a fake local release and the version scripts
+  # (syntax check and unit tests).
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shell syntax and shellcheck
+        run: |
+          for f in install.sh scripts/*.sh scripts/release/*.sh; do bash -n "$f"; done
+          shellcheck install.sh scripts/release/*.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: version scripts (node --check, unit tests)
+        run: |
+          for f in scripts/next-version.mjs scripts/release/*.mjs; do node --check "$f"; done
+          node --test scripts/release/*.test.mjs
+      - name: install.sh against a fake release
+        run: bash scripts/release/test-install.sh
