@@ -32,6 +32,9 @@ function toast(msg, bad = false) {
 
 async function copyText(text) {
   try {
+    // A sandboxed frame (opaque origin, no clipboard permission) logs a policy error on every call: skip the API there.
+    // (location.origin is the URL's origin; window.origin is "null" for an opaque origin)
+    if (window.origin === "null" || !navigator.clipboard) throw new Error("no clipboard api");
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
@@ -68,7 +71,7 @@ const editor = createEditor({
   band: $("band"),
   marks: $("marks"),
   gutter: $("gutter"),
-  onChange: () => { scheduleRender(); scheduleSave(); },
+  onChange: () => { scheduleRender(); scheduleSave(); markExample(); },
   onCaret: (ln, col) => { $("pos").textContent = `Ln ${ln}, Col ${col}`; },
 });
 
@@ -241,42 +244,65 @@ function setStyle(name, focus = false) {
 }
 
 // ---------- examples ----------
+// Two views of the same list: an always-visible strip and a gallery. Plain elements only:
+// no popover API, no storage, nothing that a locked sandboxed frame or an older browser can refuse.
 function buildExamples() {
-  const ul = $("exampleList");
-  for (const ex of EXAMPLES) {
-    const li = document.createElement("li");
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.id = ex.id;
-    b.innerHTML = `<span class="thumb"></span><span class="nm"></span>`;
-    b.lastChild.textContent = ex.name;
-    b.addEventListener("click", () => {
-      $("examples").hidePopover();
-      editor.value = ex.src;
-      doRender();
-      scheduleSave();
-      editor.focus();
-    });
-    li.append(b);
-    ul.append(li);
-  }
-  const pop = $("examples");
-  pop.addEventListener("beforetoggle", (e) => {
-    if (e.newState !== "open") return;
-    const r = $("examplesBtn").getBoundingClientRect();
-    pop.style.setProperty("--mx", `${Math.max(8, Math.min(r.left, innerWidth - 328))}px`);
-    pop.style.setProperty("--my", `${r.bottom + 6}px`);
-    // Thumbnails are drawn on the first open, in the clean style.
-    if (!pop.dataset.thumbs && state.ready) {
-      pop.dataset.thumbs = "1";
-      for (const b of $("exampleList").querySelectorAll("button")) {
-        const ex = EXAMPLES.find((x) => x.id === b.dataset.id);
-        try {
-          b.querySelector(".thumb").innerHTML = `<img alt="" src="${svgUrl(state.wf.renderSvg(ex.src, { style: "clean" }).svg)}">`;
-        } catch { /* ignore */ }
-      }
+  $("exCount").textContent = `(${EXAMPLES.length})`;
+  for (const ul of [$("exampleStrip"), $("exampleList")]) {
+    for (const ex of EXAMPLES) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ex-item";
+      b.dataset.id = ex.id;
+      b.title = ex.name;
+      b.innerHTML = `<span class="thumb"></span><span class="nm"></span>`;
+      b.lastChild.textContent = ex.name;
+      b.addEventListener("click", () => {
+        setGallery(false);
+        editor.value = ex.src;
+        markExample();
+        doRender();
+        scheduleSave();
+        editor.focus();
+      });
+      li.append(b);
+      ul.append(li);
     }
-  });
+  }
+  $("examplesBtn").addEventListener("click", () => setGallery($("gallery").hidden));
+  $("galleryClose").addEventListener("click", () => setGallery(false));
+  $("gallery").addEventListener("keydown", (e) => { if (e.key === "Escape") setGallery(false); });
+}
+
+function setGallery(open) {
+  const g = $("gallery");
+  g.hidden = !open;
+  $("examplesBtn").setAttribute("aria-expanded", String(open));
+  if (open) {
+    setRef(false);
+    g.querySelector(".ex-item[aria-current='true'], .ex-item")?.focus({ preventScroll: true });
+  } else if (g.contains(document.activeElement)) $("examplesBtn").focus();
+}
+
+// Highlight the example whose source is in the editor (none once it is edited).
+function markExample() {
+  const cur = EXAMPLES.find((x) => x.src === editor.value)?.id;
+  for (const b of document.querySelectorAll(".ex-item")) b.setAttribute("aria-current", String(b.dataset.id === cur));
+}
+
+// Thumbnails are drawn by the renderer itself, in the clean style, once it is ready.
+function drawExampleThumbs() {
+  for (const ex of EXAMPLES) {
+    let url = "";
+    try { url = svgUrl(state.wf.renderSvg(ex.src, { style: "clean" }).svg); } catch { continue; }
+    for (const t of document.querySelectorAll(`.ex-item[data-id="${ex.id}"] .thumb`)) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = url;
+      t.replaceChildren(img);
+    }
+  }
 }
 
 // ---------- actions ----------
@@ -284,7 +310,8 @@ $("copySrc").addEventListener("click", async () => toast((await copyText(editor.
 
 $("shareBtn").addEventListener("click", async () => {
   const hash = await encodeShare(editor.value, state.style);
-  const url = location.origin === "null" ? hash : `${location.origin}${location.pathname}${location.search}${hash}`;
+  // In a sandboxed frame (opaque origin) location.origin is "null" but location.href is still the real address.
+  const url = `${location.href.split("#")[0]}${hash}`;
   if (await copyText(url)) toast("Link copied");
   else {
     history.replaceState(null, "", hash);
@@ -488,6 +515,7 @@ function setRef(open) {
   ref.inert = !open;
   $("refBtn").setAttribute("aria-expanded", String(open));
   $("app").classList.toggle("ref-open", open);
+  if (open) { $("gallery").hidden = true; $("examplesBtn").setAttribute("aria-expanded", "false"); }
   if (open) $("refSearch").focus({ preventScroll: true });
   else if (ref.contains(document.activeElement)) $("refBtn").focus();
 }
@@ -527,6 +555,8 @@ async function start() {
     return;
   }
   state.ready = true;
+  markExample();
+  drawExampleThumbs();
   buildChips();
   await doRender();
   document.documentElement.classList.add("ready");

@@ -43,7 +43,7 @@
       <span class="brand-tag">playground</span>
     </a>
 
-    <button class="btn" id="examplesBtn" popovertarget="examples" aria-haspopup="true">
+    <button class="btn" id="examplesBtn" aria-expanded="false" aria-controls="gallery" title="Browse all examples">
       <svg class="ic"><use href="#i-examples"/></svg><span class="lbl">Examples</span>
     </button>
 
@@ -63,10 +63,18 @@
     </button>
   </header>
 
-  <div popover id="examples" class="menu">
-    <p class="menu-h">Examples</p>
+  <nav class="exstrip" id="exStrip" aria-label="Examples">
+    <span class="exstrip-h">Try an<br>example</span>
+    <ul id="exampleStrip"></ul>
+  </nav>
+
+  <section class="gallery" id="gallery" aria-label="All examples" hidden>
+    <div class="gallery-h">
+      <h2>Examples <span id="exCount"></span></h2>
+      <button class="btn icon-only" id="galleryClose" aria-label="Close examples"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
     <ul id="exampleList"></ul>
-  </div>
+  </section>
 
   <main class="split" id="split">
     <section class="pane left" aria-label="Editor">
