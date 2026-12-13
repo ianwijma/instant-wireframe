@@ -77,7 +77,7 @@ Columns: `cmd` is the command (aliases in the entry). `args` is the numbers it r
 | [`in`](#in) | x1 y1 x2 y2 | no | `.rN` | no | `in 10 10 300 54 Email` |
 | [`kbd`](#kbd) | [x1 y1 x2 y2] | no | none | yes, bottom 260 | `kbd` |
 | [`l`](#l) | x1 y1 x2 y2 | no | `.d` | no | `l 10 10 200 10 .d` |
-| [`list`](#list) | x1 y1 x2 y2 | yes | `.nN` | no | `list 10 10 300 230 A \| *B \| C` |
+| [`list`](#list) | x1 y1 x2 y2 | yes | `.nN .x` | no | `list 10 10 300 230 A \| *B \| C` |
 | [`modal`](#modal) | [x1 y1 x2 y2] | yes | `.rN` | yes, centred | `modal Title \| Body \| Cancel \| OK` |
 | [`n`](#n) | x y | no | `.b .c .r .N` | no | `n 20 20 A note` |
 | [`nav`](#nav) | [x1 y1 x2 y2] | yes | none | yes, top 52 | `nav Title \| Back \| Edit` |
@@ -409,7 +409,7 @@ Effect of an active part:
 ### 6.5 Trailing flags
 
 - **Rule:** The statement rest is split into words (whitespace-separated). The scan goes from the END, word by word. A flag-shaped word matches `^\.[a-z]*\d*$` with at least one character after the dot. The scan stops at the first word that is not a flag of the command; that word and everything left of it is the label.
-- **Rule:** The flag vocabulary is: `.zN .rN .pN .nN .N` and the named flags `b c r m f o d s n on red green blue orange gray`. `.z` and `.p` without digits are not in it.
+- **Rule:** The flag vocabulary is: `.zN .rN .pN .nN .N` and the named flags `b c r m f o d s n on x red green blue orange gray`. `.z` and `.p` without digits are not in it.
 - **Rule:** A flag-shaped word that is NOT in the vocabulary (`.jpg`, `.com`, `.z`, `.p`, `.zero`) stops the scan. It stays in the label, and the statement warns `unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)`. A word that is not flag-shaped (`.B`, `.2.5`, `.z-1`, `5.`) stops the scan without a warning.
 - **Rule:** A word in the vocabulary that the command does not use is removed (it is not label text) and warns `flag ".d" has no effect on btn`. The scan continues left. The table of what each command uses is in [6.6](#66-named-flags) to [6.9](#69-colour-flags).
 - **Rule:** A flag is only a flag at the end. `Save .5 now` keeps `.5` in the label, without a warning. To keep a flag-shaped word at the end of the label, write a backslash before it: `Visit example \.com`.
@@ -422,7 +422,7 @@ Effect of an active part:
 | `.pN` (`p` + digits) | percent flag | percentage ([6.7](#67-typed-amounts)) |
 | `.nN` (`n` + digits) | count flag | number of rows, bars or body rows ([6.7](#67-typed-amounts)) |
 | `.N` (digits only) | size flag | text size ([6.7](#67-typed-amounts)) |
-| `.b .c .r .m .f .o .d .s .n .on` | named flag | [6.6](#66-named-flags) |
+| `.b .c .r .m .f .o .d .s .n .on .x` | named flag | [6.6](#66-named-flags) |
 | `.red .green .blue .orange .gray` | colour flag | [6.9](#69-colour-flags) |
 
 - **Rule:** If a kind appears more than once, the leftmost occurrence wins (words are removed right to left, later removals overwrite). A duplicate is still removed and clamped like the first.
@@ -447,6 +447,7 @@ t 20 20 Photo .jpg
 | `.s` | `btn` | secondary button: accent outline, accent text, no fill |
 | `.n` | `a` | arrow in the accent colour |
 | `.on` | `chk radio tog` | switched on (same as a leading `*` on the label) |
+| `.x` | `list` | no row chevron (text, separators and placeholder lines are unchanged) |
 | `.red .green .blue .orange .gray` | every box command and `t n h` | colour ([6.9](#69-colour-flags)) |
 
 A named flag on a command that is not listed for it (`.d` on `o`, `av` or `btn`) is removed from the label and warns `flag ".d" has no effect on btn`.
@@ -879,11 +880,12 @@ l 10 10 200 10 .d
 
 `list x1 y1 x2 y2 [row | row ...]` : list of rows of equal height `h / rows`. Row count = number of parts, or `.nN` (default 4) when the label is empty. Each row: 14 px text at `x1+14`, a right chevron at `x2-16`, a bottom separator. An empty label shows grey placeholder lines in the rows. `.nN` is ignored when there is a label; `.n0` with an empty label draws no rows.
 
-Parts: yes (an active part is bold). Flags: `.nN` (plain `.N` warns `use .nN`). Docks: no. Opaque: no.
+Parts: yes (an active part is bold). Flags: `.nN` (plain `.N` warns `use .nN`), `.x` (no right chevron; nothing else changes). Docks: no. Opaque: no.
 
 ```wf
 list 10 10 300 190 Inbox | *Sent | Drafts
 list 10 200 300 380 .n3
+list 10 390 300 470 Name | Email | Phone .x
 ```
 
 ### `modal`
@@ -1558,7 +1560,7 @@ percent     = ".p" , digit , { digit } ;        (* slider prog *)
 count       = ".n" , digit , { digit } ;        (* list table chart *)
 radius      = ".r" , digit , { digit } ;        (* b i video btn in seg sel card modal sheet *)
 layer       = ".z" , digit , { digit } ;        (* every command *)
-named       = ".b" | ".c" | ".r" | ".m" | ".f" | ".o" | ".d" | ".s" | ".n" | ".on" ;
+named       = ".b" | ".c" | ".r" | ".m" | ".f" | ".o" | ".d" | ".s" | ".n" | ".on" | ".x" ;
 colour      = ".red" | ".green" | ".blue" | ".orange" | ".gray" ;
 flag-shape  = "." , { "a".."z" } , { "0".."9" } ;   (* at least one character after "."; a flag-shaped word outside the flag rule stops the scan *)
 ws          = ? Unicode whitespace ? ;

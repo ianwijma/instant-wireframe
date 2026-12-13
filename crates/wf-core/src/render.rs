@@ -906,7 +906,9 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                     } else {
                         c.greek(x1 + 14.0, ry + rh / 2.0 - 12.0, x2 - 60.0, ry + rh / 2.0 + 12.0, Some(12.0));
                     }
-                    c.chevron(x2 - 16.0, ry + rh / 2.0, Dir::Right, Some(st.mute));
+                    if !has("x") {
+                        c.chevron(x2 - 16.0, ry + rh / 2.0, Dir::Right, Some(st.mute));
+                    }
                     if !st.blocks {
                         c.l(x1, ry + rh, x2, ry + rh, O { stroke: Some(st.mute), sw: Some(1.0), ..O::default() });
                     }

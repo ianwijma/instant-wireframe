@@ -26,7 +26,7 @@ const DOCKABLE: &[&str] = &["nav", "status", "tabs", "kbd", "modal", "sheet", "t
 /// The colour flags, in the order of `Style::colors`.
 pub const COLORS: &[&str] = &["red", "green", "blue", "orange", "gray"];
 /// Named flags that are not colours.
-const NAMED: &[&str] = &["b", "c", "r", "m", "f", "o", "d", "s", "n", "on"];
+const NAMED: &[&str] = &["b", "c", "r", "m", "f", "o", "d", "s", "n", "on", "x"];
 const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet"];
 
 /// Commands that draw nothing themselves: `(name, how many leading numbers)`.
@@ -298,6 +298,7 @@ fn named_applies(op: &str, f: &str) -> bool {
         "d" => matches!(op, "b" | "i" | "video" | "l" | "a"),
         "s" => op == "btn",
         "n" => op == "a",
+        "x" => op == "list",
         "on" => matches!(op, "chk" | "radio" | "tog"),
         _ => COLORS.contains(&f) && (is_pt || BOX.contains(&op)),
     }

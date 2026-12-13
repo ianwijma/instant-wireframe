@@ -1,0 +1,3 @@
+s 200 160
+list 10 10 190 70 Inbox | *Sent | Drafts .x
+list 10 80 190 150 .n3 .x

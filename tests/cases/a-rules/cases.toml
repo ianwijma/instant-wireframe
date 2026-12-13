@@ -165,6 +165,8 @@ text = true
 text = true
 ["s6.6-named-flags/muted-on-n-no-effect"]
 text = true
+["s6.6-named-flags/no-chevron-on-button-no-effect"]
+text = true
 ["s6.6-named-flags/on-flag-on-button-no-effect"]
 text = true
 ["s6.6-named-flags/secondary-on-box-no-effect"]
