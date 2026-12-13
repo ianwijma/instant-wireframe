@@ -1,4 +1,8 @@
-//! Parser. Port of `statements` and `parse` from explore/wf.js.
+//! Lexer (`statements`) and parser (`parse`).
+
+use crate::limits::{self, shorten, warn, At};
+use crate::style::{has_style, style_names};
+use std::fmt;
 
 pub const PRESETS: &[(&str, f64, f64)] = &[
     ("phone", 390.0, 844.0),
@@ -17,6 +21,14 @@ pub const BOX: &[&str] = &[
 ];
 /// Ops that take a point.
 pub const POINT: &[&str] = &["t", "n", "h"];
+/// Ops that dock when they have no rectangle.
+const DOCKABLE: &[&str] = &["nav", "status", "tabs", "kbd", "modal", "sheet", "toast"];
+/// The colour flags, in the order of `Style::colors`.
+pub const COLORS: &[&str] = &["red", "green", "blue", "orange", "gray"];
+/// Named flags that are not colours.
+const NAMED: &[&str] = &["b", "c", "r", "m", "f", "o", "d", "s", "n", "on"];
+const RADIUS_OPS: &[&str] = &["b", "i", "video", "btn", "in", "seg", "sel", "card", "modal", "sheet"];
+
 const ALIAS: &[(&str, &str)] = &[
     ("box", "b"),
     ("img", "i"),
@@ -32,19 +44,62 @@ const ALIAS: &[(&str, &str)] = &[
     ("para", "p"),
 ];
 
+/// A problem found in the source or an option. `line` is 1-based, 0 = none.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Warning {
+    pub line: usize,
+    pub stmt: String,
+    pub msg: String,
+}
+
+impl Warning {
+    /// The statement is cut to 80 characters so one huge line cannot flood the output.
+    pub fn new(line: usize, stmt: &str, msg: impl Into<String>) -> Self {
+        let stmt = if stmt.chars().count() > 80 {
+            let head: String = stmt.chars().take(77).collect();
+            format!("{}...", head)
+        } else {
+            stmt.to_string()
+        };
+        Warning { line, stmt, msg: msg.into() }
+    }
+}
+
+impl fmt::Display for Warning {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.line == 0 {
+            write!(f, "{}", self.msg)
+        } else {
+            write!(f, "line {}: \"{}\": {}", self.line, self.stmt, self.msg)
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Item {
     pub op: String,
     pub nums: Vec<f64>,
+    /// Raw label: escapes are still in it, `unescape` runs when text is drawn.
     pub label: String,
+    /// Named flags that have an effect on this command (not colours).
     pub flags: Vec<String>,
-    /// `.NUM` flag.
-    pub num: Option<f64>,
+    /// `.N` text size (`t n h`).
+    pub size: Option<f64>,
+    /// `.pN` percent (`slider prog`).
+    pub pct: Option<f64>,
+    /// `.nN` count (`list table chart`).
+    pub count: Option<f64>,
     /// `.rN` flag.
     pub rad: Option<f64>,
+    /// Colour flag name (`red green blue orange gray`), leftmost wins.
+    pub color: Option<String>,
     pub z: f64,
     /// Source order.
     pub n: usize,
+    /// 1-based source line where the statement starts.
+    pub line: usize,
+    /// The statement text.
+    pub stmt: String,
 }
 
 impl Item {
@@ -61,42 +116,106 @@ pub struct Doc {
     pub gy: f64,
     pub style: Option<String>,
     pub items: Vec<Item>,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Warning>,
 }
 
-/// Splits on newlines and `;`, drops `#` comments, keeps quoted text intact.
-pub fn statements(src: &str) -> Vec<String> {
+fn put(cur: &mut String, start: &mut Option<usize>, line: usize, ch: char) {
+    if start.is_none() && !ch.is_whitespace() {
+        *start = Some(line);
+    }
+    cur.push(ch);
+}
+
+fn finish(
+    cur: &mut String,
+    start: &mut Option<usize>,
+    line: usize,
+    ctrl: &mut usize,
+    unterminated: bool,
+    out: &mut Vec<(usize, String)>,
+    warns: &mut Vec<Warning>,
+) {
+    let st = cur.trim().to_string();
+    let at = start.take().unwrap_or(line);
+    if unterminated {
+        warns.push(Warning::new(at, &st, "unterminated quote, closed at end of line"));
+    }
+    if *ctrl > 0 {
+        warns.push(Warning::new(at, &st, format!("removed {} control character(s)", ctrl)));
+        *ctrl = 0;
+    }
+    cur.clear();
+    if !st.is_empty() {
+        out.push((at, st));
+    }
+}
+
+/// The lexer with its warnings.
+pub(crate) fn lex(src: &str, warns: &mut Vec<Warning>) -> Vec<(usize, String)> {
+    let src = src.strip_prefix('\u{feff}').unwrap_or(src);
     let chars: Vec<char> = src.chars().collect();
     let mut out = Vec::new();
     let mut cur = String::new();
+    let mut start: Option<usize> = None;
+    let mut line = 1usize;
     let mut q = false;
+    let mut ctrl = 0usize;
     let mut i = 0;
     while i < chars.len() {
         let ch = chars[i];
-        if ch == '"' {
-            q = !q;
-            cur.push(ch);
-        } else if !q && ch == '#' {
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
+        match ch {
+            '\r' | '\n' => {
+                if ch == '\r' && chars.get(i + 1) == Some(&'\n') {
+                    i += 1;
+                }
+                finish(&mut cur, &mut start, line, &mut ctrl, q, &mut out, warns);
+                q = false;
+                line += 1;
             }
-            // the newline itself ends the statement
-            continue;
-        } else if !q && (ch == '\n' || ch == ';') {
-            out.push(std::mem::take(&mut cur));
-        } else {
-            cur.push(ch);
+            ';' if !q => finish(&mut cur, &mut start, line, &mut ctrl, false, &mut out, warns),
+            '\\' => {
+                put(&mut cur, &mut start, line, '\\');
+                if let Some(&nx) = chars.get(i + 1) {
+                    if matches!(nx, '#' | '"' | ';' | '\\') {
+                        put(&mut cur, &mut start, line, nx);
+                        i += 1;
+                    }
+                }
+            }
+            '"' => {
+                q = !q;
+                put(&mut cur, &mut start, line, ch);
+            }
+            '#' if !q => {
+                let starts = cur.trim().is_empty();
+                let before_space = chars.get(i + 1).is_none_or(|c| c.is_whitespace());
+                if starts || before_space {
+                    // a comment runs to the end of the line; the line end is handled above
+                    while i < chars.len() && chars[i] != '\n' && chars[i] != '\r' {
+                        i += 1;
+                    }
+                    continue;
+                }
+                put(&mut cur, &mut start, line, ch);
+            }
+            c if c.is_control() && c != '\t' => ctrl += 1,
+            c => put(&mut cur, &mut start, line, c),
         }
         i += 1;
     }
-    out.push(cur);
-    out.into_iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+    finish(&mut cur, &mut start, line, &mut ctrl, q, &mut out, warns);
+    out
 }
 
-/// `^\s*,?\s*(-?\d+(?:\.\d+)?)(?=[\s,]|$)`: returns the number and the rest.
-fn take_num(s: &str) -> Option<(f64, &str)> {
+/// Splits on line ends and `;`, drops comments, keeps quoted text intact.
+/// Each statement comes with the 1-based line it starts on.
+pub fn statements(src: &str) -> Vec<(usize, String)> {
+    lex(src, &mut Vec::new())
+}
+
+/// `^\s*,?\s*(-?\d+(?:\.\d+)?)(?=[\s,]|$)`: returns the number, its text and the rest.
+fn take_num(s: &str) -> Option<(f64, &str, &str)> {
     let b = s.as_bytes();
-    let mut i = 0;
     let skip_ws = |s: &str, mut i: usize| {
         while let Some(c) = s[i..].chars().next() {
             if c.is_whitespace() {
@@ -107,7 +226,7 @@ fn take_num(s: &str) -> Option<(f64, &str)> {
         }
         i
     };
-    i = skip_ws(s, i);
+    let mut i = skip_ws(s, 0);
     if b.get(i) == Some(&b',') {
         i += 1;
     }
@@ -134,8 +253,9 @@ fn take_num(s: &str) -> Option<(f64, &str)> {
         Some(c) if c == ',' || c.is_whitespace() => {}
         _ => return None,
     }
-    let v: f64 = s[start..i].parse().ok()?;
-    Some((v, &s[i..]))
+    // a digit run too long for f64 parses to infinity and is clamped later
+    let v: f64 = s[start..i].parse().unwrap_or(f64::INFINITY);
+    Some((v, &s[start..i], &s[i..]))
 }
 
 /// `^\.[a-z]*\d*$` with at least one character after the dot.
@@ -158,32 +278,152 @@ fn all_digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit())
 }
 
-/// `z12` -> 12 (prefix then only digits).
-fn prefixed_num(f: &str, prefix: char) -> Option<f64> {
-    let rest = f.strip_prefix(prefix)?;
-    if all_digits(rest) {
-        rest.parse().ok()
-    } else {
-        None
+fn digits_value(s: &str) -> f64 {
+    s.parse().unwrap_or(f64::INFINITY)
+}
+
+/// Does the named flag do something on this command?
+fn named_applies(op: &str, f: &str) -> bool {
+    let is_pt = POINT.contains(&op);
+    match f {
+        "b" => matches!(op, "t" | "n"),
+        "c" | "r" => is_pt,
+        "m" => matches!(op, "t" | "h"),
+        "f" => matches!(op, "b" | "i" | "video" | "o" | "chip"),
+        "o" => matches!(op, "b" | "i" | "video"),
+        "d" => matches!(op, "b" | "i" | "video" | "l" | "a"),
+        "s" => op == "btn",
+        "n" => op == "a",
+        "on" => matches!(op, "chk" | "radio" | "tog"),
+        _ => COLORS.contains(&f) && (is_pt || BOX.contains(&op)),
     }
 }
 
+/// Which of the typed amounts a command takes: `.N` text size.
+fn takes_size(op: &str) -> bool {
+    POINT.contains(&op)
+}
+
+/// Scans trailing flag words right to left and fills `it`. Stops at the first
+/// word that is not a known flag. Returns nothing; the words left are the label.
+fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<Warning>) {
+    let op = it.op.clone();
+    while let Some(&w) = words.last() {
+        if !is_flag(w) {
+            break;
+        }
+        let f = &w[1..];
+        let typed = match f.as_bytes()[0] {
+            c @ (b'z' | b'r' | b'p' | b'n') if all_digits(&f[1..]) => Some((c as char, &f[1..])),
+            _ => None,
+        };
+        let plain = all_digits(f);
+        let named = NAMED.contains(&f) || COLORS.contains(&f);
+        if typed.is_none() && !plain && !named {
+            warn(
+                warns,
+                at,
+                format!("unknown flag \"{}\" on {}, kept as label text (write \\{} to make it plain text)", w, op, w),
+            );
+            break;
+        }
+        let no_effect = |warns: &mut Vec<Warning>| warn(warns, at, format!("flag \"{}\" has no effect on {}", w, op));
+        if let Some((kind, digits)) = typed {
+            let v = digits_value(digits);
+            match kind {
+                'z' => it.z = limits::clamp(v, -limits::MAX_LAYER, limits::MAX_LAYER, "layer", digits, at, warns),
+                'r' if RADIUS_OPS.contains(&op.as_str()) => {
+                    it.rad = Some(limits::clamp(v, 0.0, limits::MAX_RADIUS, "radius", digits, at, warns))
+                }
+                'p' if matches!(op.as_str(), "slider" | "prog") => {
+                    it.pct = Some(limits::clamp(v, 0.0, limits::PCT_MAX, "percent", digits, at, warns))
+                }
+                'n' if matches!(op.as_str(), "list" | "table" | "chart") => {
+                    it.count = Some(limits::clamp(v, 0.0, limits::COUNT_MAX, "count", digits, at, warns))
+                }
+                _ => no_effect(warns),
+            }
+        } else if plain {
+            if takes_size(&op) {
+                it.size = Some(limits::clamp(digits_value(f), limits::TEXT_MIN, limits::TEXT_MAX, "text size", f, at, warns));
+            } else if matches!(op.as_str(), "slider" | "prog") {
+                warn(warns, at, format!("\"{}\" is a text size; use .p{}", w, f));
+            } else if matches!(op.as_str(), "list" | "table" | "chart") {
+                warn(warns, at, format!("\"{}\" is a text size; use .n{}", w, f));
+            } else {
+                no_effect(warns);
+            }
+        } else if !named_applies(&op, f) {
+            no_effect(warns);
+        } else if COLORS.contains(&f) {
+            it.color = Some(f.to_string());
+        } else {
+            it.flags.push(f.to_string());
+        }
+        words.pop();
+    }
+}
+
+/// `\.jpg` -> `.jpg` for a word shaped like a flag.
+fn unescape_flag_word(w: &str) -> &str {
+    match w.strip_prefix('\\') {
+        Some(rest) if is_flag(rest) => rest,
+        _ => w,
+    }
+}
+
+/// Ends in an unescaped `"`?
+fn ends_with_open_quote(s: &str) -> bool {
+    if !s.ends_with('"') {
+        return false;
+    }
+    let slashes = s[..s.len() - 1].bytes().rev().take_while(|&b| b == b'\\').count();
+    slashes % 2 == 0
+}
+
 pub fn parse(src: &str) -> Doc {
+    parse_capped(src, limits::MAX_SOURCE, limits::MAX_STATEMENTS)
+}
+
+pub(crate) fn parse_capped(src: &str, max_src: usize, max_stmts: usize) -> Doc {
     let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![] };
+    let mut warns: Vec<Warning> = Vec::new();
+    let mut src = src;
+    if src.len() > max_src {
+        let mut cut = max_src;
+        while !src.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        warn(
+            &mut warns,
+            &At::NONE,
+            format!("source size: you entered {} bytes, using {}", src.len(), cut),
+        );
+        src = &src[..cut];
+    }
+    let stmts = lex(src, &mut warns);
+    let total = stmts.len();
     let mut z = 0.0;
-    for st in statements(src) {
+    let mut blurs = 0usize;
+    for (idx, (line, st)) in stmts.into_iter().enumerate() {
+        if idx >= max_stmts {
+            warn(&mut warns, &At::NONE, format!("statements: you entered {}, using {}", total, max_stmts));
+            break;
+        }
+        let at = At { line, stmt: &st };
         let (op_raw, rest) = match st.find(char::is_whitespace) {
             Some(i) => (&st[..i], st[i..].trim_start()),
             None => (&st[..], ""),
         };
-        let mut op = op_raw.to_lowercase();
+        let mut op = op_raw.to_ascii_lowercase();
         if let Some((_, to)) = ALIAS.iter().find(|(from, _)| *from == op) {
             op = to.to_string();
         }
         if let Some((a, b)) = op.split_once('x') {
             if all_digits(a) && all_digits(b) {
-                doc.w = a.parse().unwrap_or(doc.w);
-                doc.h = b.parse().unwrap_or(doc.h);
+                let (w, h) = limits::canvas(digits_value(a), digits_value(b), a, b, &at, &mut warns);
+                doc.w = w;
+                doc.h = h;
                 continue;
             }
         }
@@ -204,11 +444,13 @@ pub fn parse(src: &str) -> Doc {
             0
         };
         let mut nums: Vec<f64> = Vec::new();
+        let mut toks: Vec<&str> = Vec::new();
         let mut r = rest;
         while nums.len() < want {
             match take_num(r) {
-                Some((v, tail)) => {
+                Some((v, tok, tail)) => {
                     nums.push(v);
+                    toks.push(tok);
                     r = tail;
                 }
                 None => break,
@@ -216,69 +458,129 @@ pub fn parse(src: &str) -> Doc {
         }
         if op == "s" {
             if nums.len() == 2 {
-                doc.w = nums[0];
-                doc.h = nums[1];
+                let (w, h) = limits::canvas(nums[0], nums[1], toks[0], toks[1], &at, &mut warns);
+                doc.w = w;
+                doc.h = h;
+            } else {
+                warn(&mut warns, &at, "needs W H");
             }
             continue;
         }
         if op == "g" {
             if nums.len() == 2 {
-                doc.gx = nums[0];
-                doc.gy = nums[1];
+                doc.gx = limits::clamp_grid(nums[0], "grid GX", toks[0], &at, &mut warns);
+                doc.gy = limits::clamp_grid(nums[1], "grid GY", toks[1], &at, &mut warns);
+            } else {
+                warn(&mut warns, &at, "needs GX GY");
             }
             continue;
         }
         if op == "z" {
-            z = nums.first().copied().unwrap_or(0.0);
-            if z.is_nan() {
-                z = 0.0;
-            }
+            z = match nums.first() {
+                Some(&v) => limits::clamp(v, -limits::MAX_LAYER, limits::MAX_LAYER, "layer", toks[0], &at, &mut warns),
+                None => {
+                    warn(&mut warns, &at, "needs a layer number; using 0");
+                    0.0
+                }
+            };
             continue;
         }
         if op == "style" {
-            doc.style = Some(rest.trim().to_string());
+            let name = rest.trim();
+            if has_style(name) {
+                doc.style = Some(name.to_string());
+            } else {
+                warn(
+                    &mut warns,
+                    &at,
+                    format!("unknown style \"{}\"; valid: {}", shorten(name), style_names().join(", ")),
+                );
+            }
             continue;
         }
         if want == 4 && nums.len() != 4 {
             // all four or docked
+            if DOCKABLE.contains(&op.as_str()) && !nums.is_empty() {
+                warn(
+                    &mut warns,
+                    &at,
+                    format!(
+                        "has {} number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text",
+                        nums.len()
+                    ),
+                );
+            }
             nums.clear();
+            toks.clear();
             r = rest;
         } else if want == 2 && nums.len() != 2 && is_point {
-            doc.warnings.push(format!("\"{}\": needs x y", st));
+            warn(&mut warns, &at, "needs x y");
             continue;
         }
-        if want == 0 && op != "dim" && op != "blur" {
-            doc.warnings.push(format!("\"{}\": unknown command \"{}\"", st, op));
+        if want == 0 {
+            warn(&mut warns, &at, format!("unknown command \"{}\"", shorten(&op)));
             continue;
         }
-        // trailing .flags
-        let mut flags: Vec<String> = Vec::new();
-        let mut iz = z;
-        let mut num = None;
-        let mut rad = None;
+        if op == "dim" {
+            if let Some(v) = nums.first_mut() {
+                *v = limits::clamp(*v, 0.0, limits::PCT_MAX, "dim", toks[0], &at, &mut warns);
+            }
+        } else if op == "blur" {
+            blurs += 1;
+            if blurs > limits::MAX_BLURS {
+                warn(&mut warns, &at, format!("blur: only the first {} blur statements are used, this one is ignored", limits::MAX_BLURS));
+                continue;
+            }
+            if let Some(v) = nums.first_mut() {
+                *v = limits::clamp(*v, 0.0, limits::BLUR_MAX, "blur radius", toks[0], &at, &mut warns);
+            }
+        } else {
+            for (v, tok) in nums.iter_mut().zip(&toks) {
+                *v = limits::clamp(*v, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", tok, &at, &mut warns);
+            }
+        }
+        let mut it = Item {
+            op,
+            nums,
+            z,
+            n: doc.items.len(),
+            line,
+            stmt: st.clone(),
+            ..Item::default()
+        };
         let mut words: Vec<&str> = r.split_whitespace().collect();
-        while let Some(last) = words.last() {
-            if !is_flag(last) {
-                break;
-            }
-            let f = &last[1..];
-            if let Some(v) = prefixed_num(f, 'z') {
-                iz = v;
-            } else if let Some(v) = prefixed_num(f, 'r') {
-                rad = Some(v);
-            } else if all_digits(f) {
-                num = f.parse().ok();
-            } else {
-                flags.push(f.to_string());
-            }
-            words.pop();
-        }
+        scan_flags(&mut words, &mut it, &at, &mut warns);
+        let words: Vec<&str> = words.into_iter().map(unescape_flag_word).collect();
         let mut label = words.join(" ");
-        if label.len() >= 2 && label.starts_with('"') && label.ends_with('"') {
+        if label.len() >= 2 && label.starts_with('"') && ends_with_open_quote(&label) {
             label = label[1..label.len() - 1].to_string();
         }
-        let n = doc.items.len();
-        doc.items.push(Item { op, nums, label, flags, num, rad, z: iz, n });
+        it.label = label;
+        doc.items.push(it);
     }
+    doc.warnings = warns;
     doc
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn source_cap_cuts_at_char_boundary() {
+        let d = parse_capped("t 1 1 ééééé", 10, 100);
+        assert!(d.warnings.iter().any(|w| w.msg.starts_with("source size: you entered 16 bytes, using 10")));
+        // a cap in the middle of a character backs up to the boundary
+        let d = parse_capped("t 1 1 ééééé", 9, 100);
+        assert!(d.warnings.iter().any(|w| w.msg.ends_with("using 8")));
+        assert_eq!(d.items.len(), 1);
+    }
+
+    #[test]
+    fn statement_cap() {
+        let d = parse_capped("t 1 1 a; t 1 1 b; t 1 1 c", 1000, 2);
+        assert_eq!(d.items.len(), 2);
+        assert_eq!(d.warnings.len(), 1);
+        assert_eq!(d.warnings[0].msg, "statements: you entered 3, using 2");
+    }
 }

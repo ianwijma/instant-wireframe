@@ -25,12 +25,17 @@ fn aliases_and_numbers() {
 
 #[test]
 fn flags() {
-    let d = parse("slider 0 0 100 20 .on .30 .z3 .r8 .f");
+    let d = parse("slider 0 0 100 20 .p30 .z3");
     let it = &d.items[0];
-    assert!(it.has("on") && it.has("f"));
-    assert_eq!(it.num, Some(30.0));
+    assert_eq!(it.pct, Some(30.0));
     assert_eq!(it.z, 3.0);
+    assert!(d.warnings.is_empty(), "{:?}", d.warnings);
+    let d = parse("btn 0 0 100 20 Go .s .r8");
+    let it = &d.items[0];
+    assert!(it.has("s"));
     assert_eq!(it.rad, Some(8.0));
+    assert_eq!(it.label, "Go");
+    assert!(d.warnings.is_empty(), "{:?}", d.warnings);
 }
 
 #[test]
@@ -47,10 +52,13 @@ fn docking() {
 fn warnings() {
     let d = parse("foo bar; t 5; b 1 2 3");
     assert_eq!(d.warnings.len(), 2);
-    assert_eq!(d.warnings[0], "\"foo bar\": unknown command \"foo\"");
-    assert_eq!(d.warnings[1], "\"t 5\": needs x y");
+    assert_eq!(d.warnings[0].to_string(), "line 1: \"foo bar\": unknown command \"foo\"");
+    assert_eq!(d.warnings[1].to_string(), "line 1: \"t 5\": needs x y");
     let r = render("b 1 2 3", &Opts::default());
-    assert_eq!(r.warnings, vec!["\"b 1 2 3\": needs x1 y1 x2 y2".to_string()]);
+    assert_eq!(r.warnings.len(), 1);
+    assert_eq!(r.warnings[0].to_string(), "line 1: \"b 1 2 3\": needs x1 y1 x2 y2");
+    let r = render("phone\n\nfoo", &Opts::default());
+    assert_eq!(r.warnings[0].line, 3);
 }
 
 #[test]
@@ -73,6 +81,7 @@ fn z_order() {
 
 #[test]
 fn rounding_and_prng() {
+    // rounding is half up; the PRNG is deterministic for a seed
     assert_eq!(f1(-0.25), -0.2); // half up, not away from zero
     assert_eq!(f1(0.25), 0.3);
     let svg = render("t 10 10 x", &Opts::default()).svg;

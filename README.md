@@ -29,19 +29,21 @@ wf -f screen.wf -s all -o styles.png
 | Flag | Meaning |
 |---|---|
 | `-f <file>` | read the description from a file (else argument, else stdin) |
-| `-s <style>` | one style, `a,b` for several, or `all` for a sheet |
+| `-s <style>` | one style, `a,b` for several, or `all` for a sheet. An unknown name warns and is skipped |
 | `-o <file>` | `.png` or `.svg`; `-` writes to stdout (default `wf.png`) |
-| `-x <scale>` | pixel scale, `2` sharp, `0.5` small |
+| `-x <scale>` | pixel scale, `2` sharp, `0.5` small (0.05 to 16) |
 | `--seed <n>` | change the hand-drawn wobble |
 | `--time` | print timings to stderr |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
 
+Problems in the input are warnings on stderr, never errors: `warning: line 3: "btn Go": needs x1 y1 x2 y2`. Values over a limit are clamped with a warning (canvas up to 8192 px, 10,000 statements, 1 MiB of source).
+
 ## Input format
 
-One command per line or separated by `;`. `#` starts a comment. Boxes take `x1 y1 x2 y2`, points take `x y`.
-Trailing `.flags` tune a shape. Quote labels that need `;` or `#`. Examples are in `explore/examples/`.
+One command per line or separated by `;`. `# ` (a hash and a space) starts a comment. Boxes take `x1 y1 x2 y2`, points take `x y`.
+Trailing `.flags` tune a shape. A backslash makes `; # " | *` and `\` plain text (`Issue \#42 \; done`), and `\.jpg` keeps a flag-like word in a label. Examples are in `examples/`.
 The full language specification is in [docs/wf-language.md](docs/wf-language.md).
 
 | Command | What |
@@ -56,7 +58,10 @@ The full language specification is in [docs/wf-language.md](docs/wf-language.md)
 | `modal` `sheet` `toast` | overlays, docked when no coordinates are given |
 | `dim` `blur` `z` | layering effects, `.zN` per item |
 
-Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (accent outline, no fill), `.on` switched on, `.n` accent arrow, `.rN` radius, `.zN` layer, `.NUM` size or value.
+Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (accent outline, no fill), `.on` switched on, `.n` accent arrow, `.rN` radius, `.zN` layer.
+Amounts are typed: `.N` text size (`t n h`), `.pN` percent (`slider prog`), `.nN` count (`list table chart`), e.g. `prog 10 10 300 20 .p70`.
+Colours: `.red .green .blue .orange .gray` colour one item, each style has its own shades.
+A flag a command does not use, or an unknown `.word` at the end of a label, gives a warning.
 
 ## Browser
 

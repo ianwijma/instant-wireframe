@@ -1,8 +1,13 @@
-//! Renderer. Port of `render` and `sheet` from explore/wf.js, line by line.
-//! Order of PRNG calls matters: it must match the JS evaluation order.
+//! Renderer. Every item draws with its own wobble stream (see `item_seed`),
+//! so adding or removing an item never changes the strokes of the others.
 
-use crate::parser::{parse, Doc, Item, POINT};
-use crate::style::{lookup, style_names, Style, MONO, SANS};
+use crate::limits::{self, fmt_num, shorten, warn, At, MAX_LOOP};
+use crate::parser::{parse, Doc, Item, Warning, COLORS, POINT};
+use crate::style::{has_style, lookup, style_names, Style, MONO, SANS};
+use std::collections::HashMap;
+
+/// Most tiles in one style sheet (a `-s a,b,c,...` list is cut here).
+const MAX_SHEET_TILES: usize = 100;
 
 #[derive(Clone, Debug, Default)]
 pub struct Opts {
@@ -26,37 +31,37 @@ pub struct Rendered {
     pub svg: String,
     pub width: f64,
     pub height: f64,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Warning>,
     pub style: String,
 }
 
 // ---- number helpers -------------------------------------------------------
 
-/// JS number to string for the values we print (no exponent forms, `-0` is `0`).
+/// A number as printed in the SVG (no exponent forms, `-0` is `0`, never NaN or inf).
 fn n(v: f64) -> String {
-    if v == 0.0 {
+    if v == 0.0 || !v.is_finite() {
         "0".to_string()
     } else {
         format!("{}", v)
     }
 }
 
-/// JS `Math.round`: round half up.
+/// Round half up (towards +infinity).
 fn js_round(v: f64) -> f64 {
     (v + 0.5).floor()
 }
 
-/// JS `Math.round(v * 10) / 10`.
+/// Rounds to one decimal, half up.
 pub fn f1(v: f64) -> f64 {
     js_round(v * 10.0) / 10.0
 }
 
-/// `${f1(v)}`
+/// `f1(v)` as text.
 fn f(v: f64) -> String {
     n(f1(v))
 }
 
-/// JS `a || b` for numbers.
+/// `a`, or `b` when `a` is missing, zero or NaN.
 fn or_num(a: Option<f64>, b: f64) -> f64 {
     match a {
         Some(v) if v != 0.0 && !v.is_nan() => v,
@@ -64,16 +69,55 @@ fn or_num(a: Option<f64>, b: f64) -> f64 {
     }
 }
 
-/// JS `String.length` (UTF-16 units).
+/// `fg` at `a` over `bg`, both `#rrggbb`. Anything else returns `fg`.
+fn blend(fg: &str, bg: &str, a: f64) -> String {
+    let rgb = |s: &str| -> Option<[f64; 3]> {
+        if s.len() != 7 || !s.starts_with('#') {
+            return None;
+        }
+        let p = |i: usize| u8::from_str_radix(&s[1 + i * 2..3 + i * 2], 16).ok().map(f64::from);
+        Some([p(0)?, p(1)?, p(2)?])
+    };
+    match (rgb(fg), rgb(bg)) {
+        (Some(f), Some(b)) => {
+            let m = |i: usize| (f[i] * a + b[i] * (1.0 - a)).round() as u8;
+            format!("#{:02x}{:02x}{:02x}", m(0), m(1), m(2))
+        }
+        _ => fg.to_string(),
+    }
+}
+
+/// Text length in UTF-16 units (the width estimate counts these).
 fn jslen(s: &str) -> f64 {
     s.encode_utf16().count() as f64
 }
 
+/// Escapes text for SVG content and attribute values.
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// JS ToInt32 as u32 bits.
+/// Removes the backslash of the six escapes `\# \" \; \| \* \\`. Any other
+/// backslash is kept and drawn.
+pub(crate) fn unescape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        if c == '\\' {
+            if let Some(&nx) = it.peek() {
+                if matches!(nx, '#' | '"' | ';' | '|' | '*' | '\\') {
+                    out.push(nx);
+                    it.next();
+                    continue;
+                }
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Integer part of a seed as u32 bits (wraps, never fails).
 fn to_u32(v: f64) -> u32 {
     if !v.is_finite() {
         0
@@ -82,9 +126,53 @@ fn to_u32(v: f64) -> u32 {
     }
 }
 
+/// FNV-1a 64 over `bytes`, folded to 32 bits.
+fn fnv32(bytes: &[u8]) -> u32 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for &b in bytes {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    ((h >> 32) ^ (h & 0xffff_ffff)) as u32
+}
+
+/// The identity of an item for its wobble: command, numbers, raw label, flags.
+fn item_key(it: &Item) -> Vec<u8> {
+    let mut k: Vec<u8> = Vec::new();
+    k.extend(it.op.as_bytes());
+    k.push(0xff);
+    for v in &it.nums {
+        k.extend(v.to_bits().to_le_bytes());
+    }
+    k.push(0xff);
+    k.extend(it.label.as_bytes());
+    k.push(0xff);
+    for fl in &it.flags {
+        k.extend(fl.as_bytes());
+        k.push(b',');
+    }
+    k.push(0xff);
+    for o in [it.size, it.pct, it.count, it.rad, Some(it.z)] {
+        k.extend(o.unwrap_or(f64::NAN).to_bits().to_le_bytes());
+    }
+    if let Some(c) = &it.color {
+        k.extend(c.as_bytes());
+    }
+    k
+}
+
+/// The wobble seed of one item: FNV-1a over seed, item identity and `k`, the
+/// number of earlier items that are exactly the same.
+fn item_seed(seed: u32, key: &[u8], k: usize) -> u32 {
+    let mut bytes = seed.to_le_bytes().to_vec();
+    bytes.extend(key);
+    bytes.extend((k as u64).to_le_bytes());
+    fnv32(&bytes)
+}
+
 // ---- PRNG ----------------------------------------------------------------
 
-/// mulberry32, exactly as the prototype.
+/// mulberry32.
 pub struct Mulberry(u32);
 
 impl Mulberry {
@@ -121,15 +209,35 @@ struct Part {
     t: String,
 }
 
-fn parts_of(label: &str) -> Vec<Part> {
+/// Splits a raw label on unescaped `|`. An unescaped leading `*` marks the
+/// active part. Returns the parts (at most 100) and whether some were dropped.
+fn parts_of(label: &str) -> (Vec<Part>, bool) {
     if label.is_empty() {
-        return vec![];
+        return (vec![], false);
     }
-    label
-        .split('|')
+    let b = label.as_bytes();
+    let mut pieces: Vec<&str> = Vec::new();
+    let (mut start, mut i) = (0, 0);
+    while i < b.len() {
+        if b[i] == b'\\' {
+            i += 2;
+            continue;
+        }
+        if b[i] == b'|' {
+            pieces.push(&label[start..i]);
+            start = i + 1;
+        }
+        i += 1;
+    }
+    pieces.push(&label[start.min(label.len())..]);
+    let dropped = pieces.len() > limits::MAX_PARTS;
+    let parts = pieces
+        .into_iter()
+        .take(limits::MAX_PARTS)
         .map(|p| p.trim())
-        .map(|p| Part { on: p.starts_with('*'), t: p.strip_prefix('*').unwrap_or(p).to_string() })
-        .collect()
+        .map(|p| Part { on: p.starts_with('*'), t: unescape(p.strip_prefix('*').unwrap_or(p)) })
+        .collect();
+    (parts, dropped)
 }
 
 fn stroke_attr(c: &str, sw: f64, dash: Option<&str>) -> String {
@@ -215,6 +323,9 @@ impl Ctx {
         let st = self.st;
         let fill = o.fill.unwrap_or("none");
         let stroke = o.stroke.unwrap_or(self.shape_ink);
+        // corners in order: no negative width or height ever reaches the SVG
+        let (x1, x2) = if x1 > x2 { (x2, x1) } else { (x1, x2) };
+        let (y1, y2) = if y1 > y2 { (y2, y1) } else { (y1, y2) };
         let w = x2 - x1;
         let h = y2 - y1;
         let r = f64::max(0.0, o.r.unwrap_or(st.radius).min(w / 2.0).min(h / 2.0));
@@ -225,11 +336,13 @@ impl Ctx {
                 if st.hachure && !o.solid && r < h / 3.0 {
                     let mut d = String::new();
                     let mut k = 6.0;
+                    // the step is widened so a huge box stays within MAX_LOOP strokes
+                    let step = f64::max(6.0, (w + h) / MAX_LOOP as f64);
                     while k < w + h {
                         let (ax, ay) = if k <= w { (x1 + k, y1) } else { (x2, y1 + k - w) };
                         let (bx, by) = if k <= h { (x1, y1 + k) } else { (x1 + k - h, y2) };
                         d += &self.seg(ax, ay, bx, by);
-                        k += 6.0;
+                        k += step;
                     }
                     self.out.push(format!("<path d=\"{}\" {}/>", d, stroke_attr(fill, 1.0, None)));
                 } else {
@@ -344,7 +457,7 @@ impl Ctx {
         }
         let st = self.st;
         let s = if st.upper { s.to_uppercase() } else { s.to_string() };
-        let size = or_num(o.size, 14.0) * st.fs;
+        let size = o.size.map_or(14.0, |v| v.max(1.0)) * st.fs;
         let anchor = o.anchor.unwrap_or("start");
         let color = o.color.unwrap_or(st.ink);
         if st.blocks {
@@ -380,7 +493,8 @@ impl Ctx {
 
     fn greek(&mut self, x1: f64, y1: f64, x2: f64, y2: f64, gap: Option<f64>) {
         let st = self.st;
-        let gap = or_num(gap, f64::max(9.0, 13.0 * st.fs));
+        // the gap is widened so a huge area stays within MAX_LOOP lines
+        let gap = f64::max(or_num(gap, f64::max(9.0, 13.0 * st.fs)), (y2 - y1) / MAX_LOOP as f64);
         let cnt = f64::max(1.0, ((y2 - y1) / gap).floor()) as i64;
         for i in 0..cnt {
             let y = y1 + gap * (i as f64 + 0.5);
@@ -421,36 +535,109 @@ pub fn render(src: &str, opts: &Opts) -> Rendered {
 }
 
 pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
-    let requested = opts.style.as_deref().or(doc.style.as_deref()).unwrap_or("clean");
-    let (name, st) = lookup(requested);
-    let w_ = doc.w;
-    let h_ = doc.h;
-    let pad = opts.pad.unwrap_or(if st.dims { 38.0 } else { 20.0 });
-    let uid = opts.id.clone().unwrap_or_else(|| name.to_string());
-    let seed = or_num(opts.seed, 7.0);
+    render_inner(doc, opts, limits::MAX_SVG)
+}
+
+/// A coordinate after grid scaling, kept within the coordinate limit.
+fn coord(v: f64, scale: f64, it: &Item, warns: &mut Vec<Warning>) -> f64 {
+    let s = v * scale;
+    limits::clamp(s, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", &fmt_num(s), &At { line: it.line, stmt: &it.stmt }, warns)
+}
+
+pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let mut warnings = doc.warnings.clone();
+    let requested = match opts.style.as_deref() {
+        Some(s) if has_style(s) => Some(s),
+        Some(s) => {
+            warn(&mut warnings, &At::NONE, format!("unknown style \"{}\"; valid: {}", shorten(s), style_names().join(", ")));
+            None
+        }
+        None => None,
+    };
+    let requested = requested.or(doc.style.as_deref()).unwrap_or("clean");
+    let (name, base) = lookup(requested);
+    let st = base;
+    let w_ = doc.w.clamp(1.0, limits::MAX_SIDE);
+    let h_ = doc.h.clamp(1.0, limits::MAX_SIDE);
+    let pad = match opts.pad {
+        Some(p) if p.is_finite() => p.clamp(0.0, 1000.0),
+        _ => {
+            if st.dims {
+                38.0
+            } else {
+                20.0
+            }
+        }
+    };
+    let uid = esc(&opts.id.clone().unwrap_or_else(|| name.to_string()));
+    let seed = match opts.seed {
+        Some(s) if s.is_finite() => s,
+        Some(s) => {
+            warn(&mut warnings, &At::NONE, format!("seed: you entered {}, using 7", fmt_num(s)));
+            7.0
+        }
+        None => 7.0,
+    };
+    let seed32 = to_u32(seed);
     let mut c = Ctx {
         st,
-        rng: Mulberry::new(to_u32(seed)),
+        rng: Mulberry::new(seed32),
         out: Vec::new(),
         line_ink: if st.blocks { st.mute } else { st.ink },
         shape_ink: if st.blocks { "none" } else { st.ink },
     };
     let mut defs: Vec<String> = Vec::new();
     let mut dims_out: Vec<String> = Vec::new();
-    let line_ink = c.line_ink;
 
-    let sx = if doc.gx != 0.0 { w_ / doc.gx } else { 1.0 };
-    let sy = if doc.gy != 0.0 { h_ / doc.gy } else { 1.0 };
+    let sx = if doc.gx != 0.0 && doc.gx.is_finite() { w_ / doc.gx } else { 1.0 };
+    let sy = if doc.gy != 0.0 && doc.gy.is_finite() { h_ / doc.gy } else { 1.0 };
     let mut top = 0.0;
     let mut bot = h_;
 
     let mut items: Vec<&Item> = doc.items.iter().collect();
     items.sort_by(|a, b| a.z.partial_cmp(&b.z).unwrap_or(std::cmp::Ordering::Equal).then(a.n.cmp(&b.n)));
 
+    let mut same: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut seen = 0usize; // entries of c.out already counted
+    let mut bytes = 0usize;
+    let mut capped = false;
+
     for it in items {
-        let parts = parts_of(&it.label);
+        while seen < c.out.len() {
+            bytes += c.out[seen].len();
+            seen += 1;
+        }
+        if bytes > svg_cap {
+            capped = true;
+            break;
+        }
+        let at = At { line: it.line, stmt: &it.stmt };
+        let (parts, dropped) = parts_of(&it.label);
+        if dropped {
+            warn(&mut warnings, &at, format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS));
+        }
         let has = |fl: &str| it.has(fl);
+        // colour flag: replaces ink, accent and strong for this item only
+        let st = match it.color.as_deref().and_then(|cn| COLORS.iter().position(|x| *x == cn)) {
+            Some(i) => {
+                let col = base.colors[i];
+                Style { ink: col, accent: col, strong: col, ..base }
+            }
+            None => base,
+        };
+        let colored = it.color.is_some();
+        let key = item_key(it);
+        let k = {
+            let e = same.entry(key.clone()).or_insert(0);
+            let k = *e;
+            *e += 1;
+            k
+        };
+        c.st = st;
+        c.rng = Mulberry::new(item_seed(seed32, &key, k));
+        c.line_ink = if st.blocks { st.mute } else { st.ink };
+        c.shape_ink = if st.blocks { "none" } else { st.ink };
+        let line_ink = c.line_ink;
         if it.op == "dim" {
             let op = match it.nums.first() {
                 Some(v) => v / 100.0,
@@ -471,7 +658,7 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 id,
                 n(w_),
                 n(h_),
-                n(it.nums.first().copied().unwrap_or(4.0))
+                n(it.nums.first().copied().unwrap_or(4.0).clamp(0.0, limits::BLUR_MAX))
             ));
             let inner = c.out.join("");
             c.out = vec![format!(
@@ -482,12 +669,18 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 st.bg,
                 inner
             )];
+            seen = 0;
+            bytes = 0;
             continue;
         }
         if POINT.contains(&it.op.as_str()) {
-            let x = it.nums[0] * sx;
-            let y = it.nums[1] * sy;
-            let size = or_num(it.num, if it.op == "h" { 24.0 } else if it.op == "n" { 12.0 } else { 15.0 });
+            if it.nums.len() < 2 {
+                warn(&mut warnings, &at, "needs x y");
+                continue;
+            }
+            let x = coord(it.nums[0], sx, it, &mut warnings);
+            let y = coord(it.nums[1], sy, it, &mut warnings);
+            let size = it.size.unwrap_or(if it.op == "h" { 24.0 } else if it.op == "n" { 12.0 } else { 15.0 });
             let anchor = if has("c") {
                 "middle"
             } else if has("r") {
@@ -505,13 +698,18 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
             c.t(
                 x,
                 y + (size * st.fs) / 2.0,
-                &it.label,
+                &unescape(&it.label),
                 O { size: Some(size), anchor: Some(anchor), bold: has("b") || it.op == "h", color: Some(color), ..O::default() },
             );
             continue;
         }
         let boxed: Option<[f64; 4]> = if it.nums.len() == 4 {
-            Some([it.nums[0] * sx, it.nums[1] * sy, it.nums[2] * sx, it.nums[3] * sy])
+            Some([
+                coord(it.nums[0], sx, it, &mut warnings),
+                coord(it.nums[1], sy, it, &mut warnings),
+                coord(it.nums[2], sx, it, &mut warnings),
+                coord(it.nums[3], sy, it, &mut warnings),
+            ])
         } else {
             match it.op.as_str() {
                 "status" => {
@@ -534,19 +732,19 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 }
                 "sheet" => Some([0.0, h_ * 0.55, w_, h_]),
                 "modal" => {
-                    let w = f64::min(w_ - 48.0, 340.0);
+                    let w = f64::min(w_ - 48.0, 340.0).max(1.0);
                     let h = 190.0;
                     Some([(w_ - w) / 2.0, (h_ - h) / 2.0, (w_ + w) / 2.0, (h_ + h) / 2.0])
                 }
                 "toast" => {
-                    let w = f64::min(w_ - 64.0, 320.0);
+                    let w = f64::min(w_ - 64.0, 320.0).max(1.0);
                     Some([(w_ - w) / 2.0, bot - 60.0, (w_ + w) / 2.0, bot - 16.0])
                 }
                 _ => None,
             }
         };
         let Some([mut x1, mut y1, mut x2, mut y2]) = boxed else {
-            warnings.push(format!("\"{} {}\": needs x1 y1 x2 y2", it.op, it.label));
+            warn(&mut warnings, &at, "needs x1 y1 x2 y2");
             continue;
         };
         let line = it.op == "l" || it.op == "a";
@@ -556,6 +754,13 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
             }
             if y1 > y2 {
                 std::mem::swap(&mut y1, &mut y2);
+            }
+            // a zero-size box is drawn at least 1 px
+            if x2 - x1 < 1.0 {
+                x2 = x1 + 1.0;
+            }
+            if y2 - y1 < 1.0 {
+                y2 = y1 + 1.0;
             }
         }
         let w = x2 - x1;
@@ -571,14 +776,19 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
         } else {
             "none"
         };
-        let label = it.label.as_str();
-        let on_star = label.starts_with('*');
-        let nolabel_star = label.strip_prefix('*').unwrap_or(label);
+        let label_text = unescape(&it.label);
+        let label = label_text.as_str();
+        // only an unescaped leading `*` is active
+        let on_star = it.label.starts_with('*');
+        let nolabel_text = unescape(it.label.strip_prefix('*').unwrap_or(&it.label));
+        let nolabel_star = nolabel_text.as_str();
         let mid = O { anchor: Some("middle"), ..O::default() };
         match it.op.as_str() {
             "b" => {
                 c.r(x1, y1, x2, y2, O { fill: Some(fill_of), dash, r, solid: has("o"), ..O::default() });
-                c.t(cx, cy, label, mid);
+                // text on a coloured fill uses the button text colour
+                let tc = if colored && has("f") { Some(st.btn_text) } else { None };
+                c.t(cx, cy, label, O { color: tc, ..mid });
             }
             "i" | "video" => {
                 let fill = if st.blocks { st.strong } else { fill_of };
@@ -614,7 +824,8 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
             "o" | "av" => {
                 let fill = if has("f") || it.op == "av" { st.strong } else { "none" };
                 c.e(cx, cy, w / 2.0, h / 2.0, O { fill: Some(fill), ..O::default() });
-                c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(f64::min(14.0, h * 0.4)), bold: true, ..O::default() });
+                let tc = if colored && fill != "none" { Some(st.btn_text) } else { None };
+                c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(f64::min(14.0, h * 0.4)), bold: true, color: tc, ..O::default() });
             }
             "p" => c.greek(x1, y1, x2, y2, None),
             "l" => c.l(x1, y1, x2, y2, O { dash, ..O::default() }),
@@ -636,7 +847,9 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                         y2,
                         O { r, stroke: Some(if st.blocks { "none" } else { st.accent }), fill: Some(if st.blocks { st.strong } else { "none" }), ..O::default() },
                     );
-                    c.t(cx, cy, label, O { anchor: Some("middle"), bold: true, color: Some(st.accent), ..O::default() });
+                    // in blocks the secondary button is filled, so a coloured one needs light text
+                    let tc = if colored && st.blocks { st.btn_text } else { st.accent };
+                    c.t(cx, cy, label, O { anchor: Some("middle"), bold: true, color: Some(tc), ..O::default() });
                 } else {
                     c.r(
                         x1,
@@ -670,7 +883,8 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                         O { r: Some(3.0), fill: Some(if st.blocks && on { st.accent } else { "none" }), stroke: Some(line_ink), ..O::default() },
                     );
                     if on {
-                        let o = O { stroke: Some(st.accent), sw: Some(f64::max(2.0, st.sw)), ..O::default() };
+                        // in blocks the box is filled with the accent, so the mark is light
+                        let o = O { stroke: Some(if st.blocks { st.btn_text } else { st.accent }), sw: Some(f64::max(2.0, st.sw)), ..O::default() };
                         c.l(x1 + s * 0.22, cy, x1 + s * 0.42, cy + s * 0.22, o);
                         c.l(x1 + s * 0.42, cy + s * 0.22, x1 + s * 0.8, cy - s * 0.25, o);
                     }
@@ -694,7 +908,8 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                     cy + th / 2.0,
                     O {
                         r: Some(th / 2.0),
-                        fill: Some(if on { st.accent } else { st.strong }),
+                        // the off track keeps its normal colour
+                        fill: Some(if on { st.accent } else { base.strong }),
                         stroke: Some(if st.blocks {
                             "none"
                         } else if on {
@@ -715,19 +930,19 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 );
             }
             "slider" => {
-                let px = x1 + (w * it.num.unwrap_or(50.0)) / 100.0;
+                let px = x1 + (w * it.pct.unwrap_or(50.0)) / 100.0;
                 c.l(x1, cy, x2, cy, O { stroke: Some(st.mute), sw: Some(3.0), ..O::default() });
                 c.l(x1, cy, px, cy, O { stroke: Some(st.accent), sw: Some(3.0), ..O::default() });
                 c.e(px, cy, 8.0, 8.0, O { fill: Some(st.surface), stroke: Some(line_ink), ..O::default() });
             }
             "prog" => {
-                let px = x1 + (w * it.num.unwrap_or(50.0)) / 100.0;
-                c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(st.strong), stroke: Some("none"), solid: true, ..O::default() });
+                let px = x1 + (w * it.pct.unwrap_or(50.0)) / 100.0;
+                c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(base.strong), stroke: Some("none"), solid: true, ..O::default() });
                 c.r(x1, y1, px, y2, O { r: Some(h / 2.0), fill: Some(st.accent), stroke: Some("none"), solid: true, ..O::default() });
             }
             "list" => {
-                let cnt = if parts.is_empty() { or_num(it.num, 4.0) as usize } else { parts.len() };
-                let rh = h / cnt as f64;
+                let cnt = if parts.is_empty() { it.count.unwrap_or(4.0) as usize } else { parts.len() };
+                let rh = if cnt > 0 { h / cnt as f64 } else { 0.0 };
                 for i in 0..cnt {
                     let p = parts.get(i);
                     let ry = y1 + rh * i as f64;
@@ -763,7 +978,7 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
             }
             "seg" => {
                 let cw = w / (if parts.is_empty() { 1 } else { parts.len() }) as f64;
-                c.r(x1, y1, x2, y2, O { r, fill: Some(if st.blocks { st.strong } else { "none" }), ..O::default() });
+                c.r(x1, y1, x2, y2, O { r, fill: Some(if st.blocks { base.strong } else { "none" }), ..O::default() });
                 for (i, p) in parts.iter().enumerate() {
                     let fi = i as f64;
                     if p.on {
@@ -792,7 +1007,8 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
             }
             "chip" => {
                 c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(if has("f") || st.blocks { st.strong } else { "none" }), ..O::default() });
-                c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(12.0), ..O::default() });
+                let tc = if colored && (has("f") || st.blocks) { Some(st.btn_text) } else { None };
+                c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(12.0), color: tc, ..O::default() });
             }
             "badge" => {
                 c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(st.accent), stroke: Some("none"), solid: true, ..O::default() });
@@ -840,11 +1056,13 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
             }
             "toast" => {
                 c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(st.ink), stroke: Some("none"), solid: true, ..O::default() });
-                c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(13.0), color: Some(st.bg), ..O::default() });
+                c.t(cx, cy, label, O { anchor: Some("middle"), size: Some(13.0), color: Some(if colored { st.btn_text } else { st.bg }), ..O::default() });
             }
             "table" => {
                 let cols = if parts.is_empty() { 3 } else { parts.len() };
-                let rows = or_num(it.num, 4.0) as usize + 1;
+                let rows = it.count.unwrap_or(4.0) as usize + 1;
+                // the per-cell strokes are thinned out so a big table stays within MAX_LOOP
+                let cell_step = ((rows - 1) * cols).div_ceil(MAX_LOOP).max(1);
                 let cw = w / cols as f64;
                 let rh = h / rows as f64;
                 c.r(x1, y1, x2, y2, O { r: Some(0.0), fill: Some(if st.blocks { st.surface } else { "none" }), ..O::default() });
@@ -857,8 +1075,8 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                     if col > 0 && !st.blocks {
                         c.l(x1 + cw * fc, y1, x1 + cw * fc, y2, O { stroke: Some(st.mute), sw: Some(1.0), ..O::default() });
                     }
-                    c.t(x1 + cw * fc + 10.0, y1 + rh / 2.0, parts.get(col).map(|p| p.t.as_str()).unwrap_or(""), O { size: Some(12.0), bold: true, ..O::default() });
-                    for i in 1..rows {
+                    c.t(x1 + cw * fc + 10.0, y1 + rh / 2.0, parts.get(col).map(|p| p.t.as_str()).unwrap_or(""), O { size: Some(12.0), bold: true, color: if colored { Some(st.btn_text) } else { None }, ..O::default() });
+                    for i in (1..rows).step_by(cell_step) {
                         let ex = x1 + cw * fc + 10.0 + (cw - 20.0) * (0.4 + c.rng.next_f64() * 0.5);
                         let yy = y1 + rh * (i as f64 + 0.5);
                         c.l(x1 + cw * fc + 10.0, yy, ex, yy, O { stroke: Some(st.mute), sw: Some(if st.blocks { 5.0 } else { 2.0 }), ..O::default() });
@@ -866,6 +1084,8 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 }
             }
             "side" => {
+                // the active row is filled with the strong colour: coloured, its text is light
+                let on_row = if colored { st.btn_text } else { st.accent };
                 c.r(x1, y1, x2, y2, O { r: Some(0.0), fill: Some(st.surface), solid: true, stroke: Some("none"), ..O::default() });
                 c.l(x2, y1, x2, y2, O { sw: Some(1.0), ..O::default() });
                 for (i, p) in parts.iter().enumerate() {
@@ -878,9 +1098,9 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                         ry + 9.0,
                         x1 + 34.0,
                         ry + 25.0,
-                        O { r: Some(4.0), stroke: Some(if p.on { st.accent } else { line_ink }), fill: Some(if st.blocks { st.mute } else { "none" }), ..O::default() },
+                        O { r: Some(4.0), stroke: Some(if p.on { on_row } else { line_ink }), fill: Some(if st.blocks { st.mute } else { "none" }), ..O::default() },
                     );
-                    c.t(x1 + 44.0, ry + 17.0, &p.t, O { size: Some(13.0), bold: p.on, color: Some(if p.on { st.accent } else { st.ink }), ..O::default() });
+                    c.t(x1 + 44.0, ry + 17.0, &p.t, O { size: Some(13.0), bold: p.on, color: Some(if p.on { on_row } else { st.ink }), ..O::default() });
                 }
             }
             "ico" => {
@@ -890,8 +1110,10 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 }
             }
             "chart" => {
-                let cnt = or_num(it.num, 6.0) as i64;
-                let bw = (w - 16.0) / cnt as f64;
+                let cnt = it.count.unwrap_or(6.0) as i64;
+                let bw = (w - 16.0) / cnt.max(1) as f64;
+                // coloured: the highlighted bar has the colour, the others a 40 % tint of it
+                let tint = if colored { blend(st.strong, base.bg, 0.4) } else { st.strong.to_string() };
                 for i in 0..cnt {
                     let fi = i as f64;
                     let bh = (h - 12.0) * (0.25 + c.rng.next_f64() * 0.7);
@@ -901,7 +1123,7 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                         y2 - bh,
                         x1 + 8.0 + bw * (fi + 1.0) - 4.0,
                         y2,
-                        O { r: Some(0.0), fill: Some(if hi { st.accent } else { st.strong }), solid: hi, ..O::default() },
+                        O { r: Some(0.0), fill: Some(if hi { st.accent } else { &tint }), solid: hi, ..O::default() },
                     );
                 }
                 c.l(x1, y1, x1, y2, O::default());
@@ -999,13 +1221,21 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                 f(x1 + 3.0),
                 f(y1 + 10.0),
                 MONO,
-                st.accent,
+                base.accent,
                 n(js_round(x1)),
                 n(js_round(y1)),
                 n(js_round(w)),
                 n(js_round(h))
             ));
         }
+    }
+
+    if capped {
+        warn(
+            &mut warnings,
+            &At::NONE,
+            format!("output: SVG is over {} bytes, the items after that are skipped", svg_cap),
+        );
     }
 
     // assemble
@@ -1044,9 +1274,10 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
     ));
     let mut rulers = String::new();
     if st.dims {
-        let mut x = 0.0;
-        while x <= w_ {
-            let major = x % 100.0 == 0.0;
+        // tick counts come from the clamped canvas size, at most MAX_LOOP
+        for i in 0..=((w_ / 50.0).floor() as usize).min(MAX_LOOP) {
+            let x = i as f64 * 50.0;
+            let major = i % 2 == 0;
             rulers += &format!("<path d=\"M{} -4V{}\" stroke=\"{}\" stroke-width=\"1\"/>", n(x), if major { -12 } else { -8 }, st.accent);
             if major {
                 rulers += &format!(
@@ -1057,11 +1288,10 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                     n(x)
                 );
             }
-            x += 50.0;
         }
-        let mut y = 0.0;
-        while y <= h_ {
-            let major = y % 100.0 == 0.0;
+        for i in 0..=((h_ / 50.0).floor() as usize).min(MAX_LOOP) {
+            let y = i as f64 * 50.0;
+            let major = i % 2 == 0;
             rulers += &format!("<path d=\"M-4 {}H{}\" stroke=\"{}\" stroke-width=\"1\"/>", n(y), if major { -12 } else { -8 }, st.accent);
             if major {
                 rulers += &format!(
@@ -1072,7 +1302,6 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
                     n(y)
                 );
             }
-            y += 50.0;
         }
     }
     let frame = if st.blocks {
@@ -1103,7 +1332,10 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
         dims_out.join(""),
         rulers
     );
-    let scale = or_num(opts.scale, 1.0);
+    let scale = match opts.scale {
+        Some(s) => limits::clamp_scale(s, &fmt_num(s), &At::NONE, &mut warnings),
+        None => 1.0,
+    };
     let svg = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\"><defs>{}</defs>{}</svg>",
         f(cw * scale),
@@ -1118,10 +1350,33 @@ pub fn render_doc(doc: &Doc, opts: &Opts) -> Rendered {
 
 /// Every style side by side in one image.
 pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
-    let names: Vec<String> = match &opts.styles {
-        Some(v) => v.clone(),
+    let mut list_warnings: Vec<Warning> = Vec::new();
+    let mut names: Vec<String> = match &opts.styles {
+        Some(v) => v
+            .iter()
+            .map(|s| s.trim())
+            .filter(|s| {
+                let ok = has_style(s);
+                if !ok {
+                    warn(&mut list_warnings, &At::NONE, format!("unknown style \"{}\"; valid: {}", shorten(s), style_names().join(", ")));
+                }
+                ok
+            })
+            .map(String::from)
+            .collect(),
         None => style_names().into_iter().map(String::from).collect(),
     };
+    if names.len() > MAX_SHEET_TILES {
+        warn(&mut list_warnings, &At::NONE, format!("styles: you entered {}, using {}", names.len(), MAX_SHEET_TILES));
+        names.truncate(MAX_SHEET_TILES);
+    }
+    if names.is_empty() {
+        // nothing valid was asked for: the default style, as a single image
+        let mut r = render(src, &Opts { seed: opts.seed, scale: opts.scale, ..Opts::default() });
+        list_warnings.append(&mut r.warnings);
+        r.warnings = list_warnings;
+        return r;
+    }
     let cols = match opts.cols {
         Some(c) if c > 0 => c,
         _ => names.len().min(if names.len() > 10 { 6 } else { 5 }).max(1),
@@ -1155,7 +1410,10 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
         );
         body += &t.svg.replacen("<svg ", &format!("<svg x=\"{}\" y=\"{}\" ", n(x), n(y + cap)), 1);
     }
-    let scale = or_num(opts.scale, 1.0);
+    let scale = match opts.scale {
+        Some(s) if s.is_finite() => s.clamp(limits::SCALE_MIN, limits::SCALE_MAX),
+        _ => 1.0,
+    };
     Rendered {
         svg: format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\">{}</svg>",
@@ -1167,7 +1425,10 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
         ),
         width: w,
         height: h,
-        warnings: tiles.first().map(|t| t.warnings.clone()).unwrap_or_default(),
+        warnings: {
+            list_warnings.extend(tiles.first().map(|t| t.warnings.clone()).unwrap_or_default());
+            list_warnings
+        },
         style: "sheet".to_string(),
     }
 }
@@ -1181,5 +1442,37 @@ pub fn render_auto(src: &str, style_arg: Option<&str>, seed: Option<f64>, scale:
             &SheetOpts { seed, scale, styles: Some(s.split(',').map(String::from).collect()), ..SheetOpts::default() },
         ),
         _ => render(src, &Opts { style: style_arg.map(String::from), seed, scale, ..Opts::default() }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn svg_cap_skips_the_rest_with_one_warning() {
+        let doc = parse("t 1 1 a; t 2 2 b; t 3 3 c; t 4 4 d");
+        let r = render_inner(&doc, &Opts::default(), 150);
+        assert!(r.svg.contains(">a<"));
+        assert!(!r.svg.contains(">d<"));
+        let caps: Vec<_> = r.warnings.iter().filter(|w| w.msg.starts_with("output: SVG is over")).collect();
+        assert_eq!(caps.len(), 1);
+    }
+
+    #[test]
+    fn unescape_six_escapes_only() {
+        assert_eq!(unescape(r#"\# \" \; \| \* \\ C:\temp"#), r#"# " ; | * \ C:\temp"#);
+    }
+
+    #[test]
+    fn parts_split_on_unescaped_pipe_only() {
+        let (p, dropped) = parts_of(r"a\|b|*c|\*d");
+        assert!(!dropped);
+        let v: Vec<(bool, &str)> = p.iter().map(|x| (x.on, x.t.as_str())).collect();
+        assert_eq!(v, vec![(false, "a|b"), (true, "c"), (false, "*d")]);
+        let many = vec!["x"; 101].join("|");
+        let (p, dropped) = parts_of(&many);
+        assert_eq!(p.len(), 100);
+        assert!(dropped);
     }
 }

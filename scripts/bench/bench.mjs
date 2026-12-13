@@ -37,7 +37,7 @@ function native() {
   if (!fs.existsSync(wf)) throw new Error("build target/release/wf first (cargo build --release -p wf-cli)");
   const out = path.join(ROOT, "target/bench-out");
   fs.mkdirSync(out, { recursive: true });
-  const ex = (n) => path.join(ROOT, "explore/examples", n);
+  const ex = (n) => path.join(ROOT, "examples", n);
   const cases = [
     ["inbox.wf -> png (clean)", ["-f", ex("inbox.wf"), "-s", "clean", "-o", path.join(out, "a.png")]],
     ["inbox.wf -> svg (clean)", ["-f", ex("inbox.wf"), "-s", "clean", "-o", path.join(out, "a.svg")]],
@@ -71,7 +71,7 @@ function brotli(file, buf) {
 function resolveFile(url) {
   const p = decodeURIComponent(url.split("?")[0]);
   if (p === "/page.html") return path.join(ROOT, "scripts/bench/page.html");
-  if (p === "/inbox.wf") return path.join(ROOT, "explore/examples/inbox.wf");
+  if (p === "/inbox.wf") return path.join(ROOT, "examples/inbox.wf");
   if (p.startsWith("/extra/")) return path.join(EXTRA, p.slice(7));
   const f = path.join(WEB, p);
   return f.startsWith(WEB) ? f : null;

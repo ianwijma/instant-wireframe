@@ -17,4 +17,12 @@ Append only. Confirmed by the user.
 | 12 | The project lives in a public GitHub repository. The tool work goes straight to main; the release setup comes as one separate PR. | git history |
 | 13 | Releases follow the pr-reviewer pattern: started by hand with a major/minor/patch choice, tag `vX.Y.Z`, tar.gz per target with checksums on a GitHub release, plus an install script. The installable CLI comes first. | .github/workflows/release.yml |
 | 14 | The browser build is attached to the GitHub release as a bundle. npm publishing is wanted later, not now. | .github/workflows/release.yml |
+| 16 | Hard limits on sizes and counts. A value over the limit is clamped and gives a warning that names the value entered and the value used. Infinite and control-character input is handled the same way, never passed through. | docs/wf-language.md |
+| 17 | Characters with a meaning in the language (`#`, `"`, `;`, `|`, `*`, a trailing `.flag`) can be escaped with a backslash and are then drawn as plain text. `#` stays the comment character. | docs/wf-language.md |
+| 18 | Nothing is dropped silently: unknown flags and unknown styles always warn. One to three numbers on a docking command warns and still draws. | docs/wf-language.md |
+| 19 | Amounts are typed: `.pN` is a percentage (slider, progress), `.nN` is a count (rows, bars). A plain `.N` only means text size. Zero is a real zero. | docs/wf-language.md |
+| 20 | A small fixed set of colour flags (`.red .green .blue .orange .gray`) works in every style; each style picks its own shade. A style changes how things look, never what is supported. | docs/wf-language.md |
+| 21 | Hand-drawn wobble is seeded per item, so adding an item does not change the others. | docs/wf-language.md |
+| 22 | Docked bars keep following the explicit layer order. | docs/wf-language.md |
+| 23 | A check mode (`wf --check --json`) reports warnings, overlaps, items outside the frame and text that will not fit. It comes as its own PR. | README.md |
 | 5 | The browser build's size is the main concern. What it includes (PNG, which styles, which fonts) is decided after the size matrix is measured. | this file |

@@ -41,9 +41,14 @@ const load = (p) => {
 // ---------- number and text helpers ----------
 const kb = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(2)} MB` : b >= 1e5 ? `${Math.round(b / 1e3)} kB` : `${(b / 1e3).toFixed(1)} kB`);
 const ms = (v) => (v >= 100 ? `${Math.round(v)} ms` : v >= 10 ? `${v.toFixed(0)} ms` : `${v.toFixed(1)} ms`);
-// wf splits on ; and #, and reads trailing .word as a flag: keep labels plain
-const clean = (s) => String(s).replace(/[;#"]/g, ',').replace(/\s+/g, ' ').trim();
-const textW = (s, size) => clean(s).length * size * 0.56;
+// wf: ; ends a statement, # before a space starts a comment, " toggles quotes, and a
+// trailing flag-shaped word (.com) is a flag. A backslash makes any of them plain text.
+const plain = (s) => String(s).replace(/\s+/g, ' ').trim();
+const clean = (s) =>
+  plain(s)
+    .replace(/[\\;#"]/g, '\\$&')
+    .replace(/(^|\s)(\.[a-z]*\d*)$/, (m, sp, w) => (w.length > 1 ? `${sp}\\${w}` : m));
+const textW = (s, size) => plain(s).length * size * 0.56;
 
 /**
  * Horizontal bar chart as wf source.
@@ -223,7 +228,7 @@ sizeChart();
 speedCharts();
 
 // ---------- styles image (PNG so viewers need no fonts) ----------
-const inbox = join(root, 'explore/examples/inbox.wf');
+const inbox = join(root, 'examples/inbox.wf');
 if (existsSync(inbox)) {
   const png = join(imgDir, 'styles-inbox.png');
   execFileSync(wf, ['-f', inbox, '-s', 'all', '-o', png], { stdio: ['ignore', 'ignore', 'inherit'] });

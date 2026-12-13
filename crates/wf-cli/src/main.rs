@@ -44,6 +44,7 @@ fn main() {
     let mut style: Option<String> = None;
     let mut out = "wf.png".to_string();
     let mut scale = 1.0;
+    let mut scale_text = "1".to_string();
     let mut seed: Option<f64> = None;
     let mut file: Option<String> = None;
     let mut time = false;
@@ -58,7 +59,10 @@ fn main() {
             "-f" => file = Some(value(&args, &mut i, "-f")),
             "-s" => style = Some(value(&args, &mut i, "-s")),
             "-o" => out = value(&args, &mut i, "-o"),
-            "-x" => scale = number(&value(&args, &mut i, "-x"), "-x"),
+            "-x" => {
+                scale_text = value(&args, &mut i, "-x");
+                scale = number(&scale_text, "-x");
+            }
             "--seed" => seed = Some(number(&value(&args, &mut i, "--seed"), "--seed")),
             "--time" => time = true,
             k => {
@@ -81,13 +85,28 @@ fn main() {
             s
         }
     };
+    let mut opt_warnings: Vec<wf_core::Warning> = Vec::new();
+    let at = wf_core::limits::At::NONE;
+    // a seed that is not a finite number is dropped (the default seed is used)
+    let seed = match seed {
+        Some(s) if !s.is_finite() => {
+            wf_core::limits::warn(&mut opt_warnings, &at, format!("--seed: you entered {}, using default", wf_core::limits::fmt_num(s)));
+            None
+        }
+        s => s,
+    };
     let res = wf_core::render_auto(&src, style.as_deref(), seed, None);
     let t1 = Instant::now();
-    for w in &res.warnings {
+    let svg_out = out.ends_with(".svg");
+    if !svg_out {
+        scale = wf_core::limits::clamp_scale(scale, &scale_text, &at, &mut opt_warnings);
+        scale = wf_core::limits::fit_pixels(res.width, res.height, scale, &at, &mut opt_warnings);
+    }
+    for w in opt_warnings.iter().chain(&res.warnings) {
         eprintln!("warning: {}", w);
     }
 
-    let data: Vec<u8> = if out.ends_with(".svg") {
+    let data: Vec<u8> = if svg_out {
         res.svg.clone().into_bytes()
     } else {
         let fonts = wf_core::FontSet::new();

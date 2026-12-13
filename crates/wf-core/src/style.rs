@@ -32,6 +32,8 @@ pub struct Style {
     pub blocks: bool,
     pub weight: u32,
     pub dim: f64,
+    /// Shades for the colour flags, in the order red, green, blue, orange, gray.
+    pub colors: [&'static str; 5],
 }
 
 /// The clean values; every other style is this plus overrides.
@@ -56,6 +58,7 @@ pub const BASE: Style = Style {
     blocks: false,
     weight: 400,
     dim: 0.45,
+    colors: ["#d92d20", "#15803d", "#2563eb", "#c2410c", "#6b7280"],
 };
 
 #[cfg(feature = "style-sketch")]
@@ -74,6 +77,7 @@ fn sketch() -> Style {
         font: "'Patrick Hand', 'Comic Sans MS', cursive",
         fs: 1.15,
         radius: 0.0,
+        colors: ["#c8321f", "#3f7d3a", "#2e5fa8", "#b8590a", "#6f6a60"],
         ..BASE
     }
 }
@@ -92,6 +96,7 @@ fn drawn() -> Style {
         font: "'Indie Flower', 'Comic Sans MS', cursive",
         fs: 1.12,
         radius: 9.0,
+        colors: ["#e03131", "#2f9e44", "#1971c2", "#e8590c", "#6c757d"],
         ..BASE
     }
 }
@@ -113,6 +118,7 @@ fn blueprint() -> Style {
         upper: true,
         grid: Some(Grid { dots: false, step: 20.0, color: "#2c5fa5" }),
         dim: 0.55,
+        colors: ["#ff8a8a", "#7be0a0", "#a9c8ff", "#ffb870", "#c4d0e0"],
         ..BASE
     }
 }
@@ -129,6 +135,7 @@ fn dark() -> Style {
         btn_text: "#0d1017",
         radius: 8.0,
         dim: 0.6,
+        colors: ["#ff6b6b", "#5fd38d", "#7aa2ff", "#ffa94d", "#9aa3b2"],
         ..BASE
     }
 }
@@ -147,6 +154,7 @@ fn whiteboard() -> Style {
         font: "'Permanent Marker', 'Comic Sans MS', cursive",
         fs: 0.95,
         radius: 0.0,
+        colors: ["#d12020", "#1b7f3a", "#1d4ed8", "#c2530a", "#64748b"],
         ..BASE
     }
 }
@@ -168,6 +176,7 @@ fn notebook() -> Style {
         fs: 1.05,
         radius: 0.0,
         grid: Some(Grid { dots: true, step: 16.0, color: "#c9c9c9" }),
+        colors: ["#c0392b", "#2f7d4f", "#2a6fdb", "#b45309", "#6b6e75"],
         ..BASE
     }
 }
@@ -187,6 +196,7 @@ fn terminal() -> Style {
         fs: 0.92,
         radius: 0.0,
         dim: 0.6,
+        colors: ["#ff5f5f", "#39ff7a", "#5fa8ff", "#ffa640", "#8f9a90"],
         ..BASE
     }
 }
@@ -203,13 +213,22 @@ fn blocks() -> Style {
         accent: "#6b7280",
         blocks: true,
         radius: 8.0,
+        colors: ["#c23b3b", "#2f8a57", "#3b6fd4", "#c2570c", "#6b7280"],
         ..BASE
     }
 }
 
 #[cfg(feature = "style-spec")]
 fn spec() -> Style {
-    Style { ink: "#4b5563", sw: 1.0, accent: "#d6249f", radius: 0.0, dims: true, ..BASE }
+    Style {
+        ink: "#4b5563",
+        sw: 1.0,
+        accent: "#d6249f",
+        radius: 0.0,
+        dims: true,
+        colors: ["#d92d20", "#15803d", "#1d4ed8", "#c2410c", "#6b7280"],
+        ..BASE
+    }
 }
 
 #[cfg(feature = "style-bold")]
@@ -223,6 +242,7 @@ fn bold() -> Style {
         radius: 10.0,
         fs: 1.08,
         weight: 700,
+        colors: ["#d00000", "#007a33", "#0033cc", "#cc5500", "#555555"],
         ..BASE
     }
 }
@@ -263,6 +283,16 @@ pub fn style_names() -> Vec<&'static str> {
     STYLES.iter().map(|(n, _)| *n).collect()
 }
 
+/// The style with this exact name, if it is compiled in.
+pub fn style_by_name(name: &str) -> Option<Style> {
+    STYLES.iter().find(|(n, _)| *n == name).map(|(_, f)| f())
+}
+
+/// Is this the name of a compiled style?
+pub fn has_style(name: &str) -> bool {
+    STYLES.iter().any(|(n, _)| *n == name)
+}
+
 /// Looks a style up. Unknown (or compiled-out) names fall back to the first
 /// compiled style; with no style compiled in, to the base values.
 /// Returns the effective style name too.
@@ -273,5 +303,44 @@ pub fn lookup(name: &str) -> (&'static str, Style) {
     match STYLES.first() {
         Some((n, f)) => (n, f()),
         None => ("clean", BASE),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lum(hex: &str) -> f64 {
+        let c = |i: usize| {
+            let v = u8::from_str_radix(&hex[1 + i * 2..3 + i * 2], 16).unwrap() as f64 / 255.0;
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * c(0) + 0.7152 * c(1) + 0.0722 * c(2)
+    }
+
+    fn contrast(a: &str, b: &str) -> f64 {
+        let (la, lb) = (lum(a), lum(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    }
+
+    #[test]
+    fn colour_shades_have_contrast() {
+        let mut bad = vec![];
+        for (name, f) in STYLES {
+            let st = f();
+            for (i, col) in st.colors.iter().enumerate() {
+                for (what, other) in [("bg", st.bg), ("surface", st.surface), ("btn_text", st.btn_text)] {
+                    let c = contrast(col, other);
+                    if c < 3.0 {
+                        bad.push(format!("{name} colour {i} {col} vs {what} {other}: {c:.2}"));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 }

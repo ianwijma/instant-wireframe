@@ -12,7 +12,7 @@ Environment detail: `docs/speed-env.json` (generated).
 | Server | node static server on 127.0.0.1, brotli (q11) on, `max-age=3600` + ETag |
 | Date | 2026-12-13 |
 | Runs | browser: 9 repeats, median. native: 15 runs after 3 warm-up, median |
-| Input | `explore/examples/inbox.wf` unless stated |
+| Input | `examples/inbox.wf` unless stated |
 
 Cold = new browser context, empty cache. Warm = second reload in the same context (HTTP cache; no compiled-code cache effect was visible).
 Everything below is **measured** (local loopback, so network is about free) unless marked **modelled**.
