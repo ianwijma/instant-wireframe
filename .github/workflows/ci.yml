@@ -24,6 +24,18 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo test --locked --workspace
+      - name: Release build of the CLI
+        run: cargo build --locked --release -p wf-cli
+      # The check scripts arrive with other PRs; run them when present. An empty
+      # config dir keeps any wf config file out, like --no-config.
+      - name: Spec and skill checks
+        env:
+          WF: target/release/wf
+        run: |
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/no-config"
+          for s in scripts/check-spec.sh scripts/check-skill.sh; do
+            if [ -f "$s" ]; then bash "$s"; else echo "skip $s (not in this branch)"; fi
+          done
 
   # Install script and release scripts, plus the install script against a fake local release and the version scripts
   # (syntax check and unit tests).
