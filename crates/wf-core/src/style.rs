@@ -39,6 +39,27 @@ pub struct Style {
     pub colors: [&'static str; 5],
 }
 
+impl Style {
+    /// Fill behind a selected (`*`) row, button or tab: the strong colour mixed 25 % toward ink, so
+    /// it stands out from the surface in every style and is still made of base colours only.
+    pub fn sel(&self) -> String {
+        let rgb = |s: &str| -> Option<[f64; 3]> {
+            if s.len() != 7 || !s.starts_with('#') {
+                return None;
+            }
+            let p = |i: usize| u8::from_str_radix(&s[1 + i * 2..3 + i * 2], 16).ok().map(f64::from);
+            Some([p(0)?, p(1)?, p(2)?])
+        };
+        match (rgb(self.ink), rgb(self.strong)) {
+            (Some(f), Some(b)) => {
+                let m = |i: usize| (f[i] * 0.25 + b[i] * 0.75).round() as u8;
+                format!("#{:02x}{:02x}{:02x}", m(0), m(1), m(2))
+            }
+            _ => self.strong.to_string(),
+        }
+    }
+}
+
 /// The clean values; every other style is this plus overrides.
 pub const BASE: Style = Style {
     bg: "#ffffff",

@@ -691,6 +691,8 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             None => base,
         };
         let colored = it.color.is_some();
+        // fill behind a selected row, button or tab (the flag colour itself when coloured)
+        let sel = st.sel();
         let key = item_key(it);
         let k = {
             let e = same.entry(key.clone()).or_insert(0);
@@ -974,7 +976,10 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                         c.r(x1, ry + 3.0, x2, ry + rh - 3.0, O { fill: Some(st.surface), ..O::default() });
                     }
                     if let Some(p) = p {
-                        c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, ..O::default() });
+                        if p.on {
+                            c.r(x1 + 2.0, ry + 2.0, x2 - 2.0, ry + rh - 2.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(&sel), stroke: Some("none"), solid: true, ..O::default() });
+                        }
+                        c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, color: if p.on && colored { Some(st.btn_text) } else { None }, ..O::default() });
                     } else {
                         c.greek(x1 + 14.0, ry + rh / 2.0 - 12.0, x2 - 60.0, ry + rh / 2.0 + 12.0, Some(12.0));
                     }
@@ -1067,7 +1072,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                         }
                         // the `*` button gets a neutral fill: weight alone is invisible in the hand fonts
                         if p.on {
-                            c.r(x1 + bw * fi + 4.0, y2 - bh + 4.0, x1 + bw * (fi + 1.0) - 4.0, y2 - 4.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(st.strong), stroke: Some("none"), solid: true, ..O::default() });
+                            c.r(x1 + bw * fi + 4.0, y2 - bh + 4.0, x1 + bw * (fi + 1.0) - 4.0, y2 - 4.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(&sel), stroke: Some("none"), solid: true, ..O::default() });
                         }
                         // coloured, the strong fill is the colour: the text is light
                         let tc = if p.on && colored { st.btn_text } else { st.accent };
@@ -1101,7 +1106,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                     match rows.get(i) {
                         Some(p) => {
                             if p.on {
-                                c.r(x1 + 4.0, ry + 2.0, x2 - 4.0, ry + rh - 2.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(st.strong), stroke: Some("none"), solid: true, ..O::default() });
+                                c.r(x1 + 4.0, ry + 2.0, x2 - 4.0, ry + rh - 2.0, O { r: Some(if st.radius > 0.0 { 4.0 } else { 0.0 }), fill: Some(&sel), stroke: Some("none"), solid: true, ..O::default() });
                             }
                             // coloured, the strong fill is the colour: the text is light
                             c.t(x1 + 14.0, ry + rh / 2.0, &p.t, O { bold: p.on, color: if p.on && colored { Some(st.btn_text) } else { None }, ..O::default() })
@@ -1161,7 +1166,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 for (i, p) in parts.iter().enumerate() {
                     let ry = y1 + 12.0 + i as f64 * 40.0;
                     if p.on {
-                        c.r(x1 + 8.0, ry, x2 - 8.0, ry + 34.0, O { fill: Some(st.strong), stroke: Some("none"), solid: true, ..O::default() });
+                        c.r(x1 + 8.0, ry, x2 - 8.0, ry + 34.0, O { fill: Some(&sel), stroke: Some("none"), solid: true, ..O::default() });
                     }
                     c.r(
                         x1 + 18.0,
@@ -1269,11 +1274,11 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                     let fill = if st.blocks {
                         col
                     } else if p.on {
-                        st.strong
+                        st.ink
                     } else {
                         "none"
                     };
-                    c.r(tx - 11.0, y1 + 12.0, tx + 11.0, y1 + 34.0, O { r: Some(6.0), stroke: Some(if st.blocks { "none" } else { col }), fill: Some(fill), ..O::default() });
+                    c.r(tx - 11.0, y1 + 12.0, tx + 11.0, y1 + 34.0, O { r: Some(6.0), stroke: Some(if st.blocks { "none" } else { col }), fill: Some(fill), solid: p.on, ..O::default() });
                     c.t(tx, y1 + 48.0, &p.t, O { anchor: Some("middle"), size: Some(10.5), color: Some(col), bold: p.on, ..O::default() });
                 }
             }

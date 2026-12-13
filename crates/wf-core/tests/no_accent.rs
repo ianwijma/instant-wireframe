@@ -21,7 +21,19 @@ const USES: &[&str] = &[
     "n 20 20 A note",
     "a 20 20 200 80 .n",
     "menu 20 20 180 160 Profile | *Settings | - | Sign out",
+    "tip 20 20 160 60 Save your work",
+    "ico 20 20 60 60 gear",
+    "ico 20 20 60 60",
+    "list 20 20 300 190 Inbox | *Sent | Drafts",
+    "table 20 20 300 160 Name | Role | Team .n3",
 ];
+
+/// `fg` mixed over `bg` with weight `a`, as the renderer does for the tint of a coloured chart.
+fn blend(fg: &str, bg: &str, a: f64) -> String {
+    let p = |s: &str, i: usize| f64::from(u8::from_str_radix(&norm(s)[1 + i * 2..3 + i * 2], 16).unwrap());
+    let m = |i: usize| (p(fg, i) * a + p(bg, i) * (1.0 - a)).round() as u8;
+    format!("#{:02x}{:02x}{:02x}", m(0), m(1), m(2))
+}
 
 /// Lower-case `#rrggbb` for a `#rgb` or `#rrggbb` colour.
 fn norm(h: &str) -> String {
@@ -55,10 +67,18 @@ fn svg_colours(svg: &str) -> Vec<String> {
 fn no_element_has_an_accent_colour_of_its_own() {
     for s in style_names() {
         let st = style_by_name(s).unwrap();
+        // the accent role is a base colour, so nothing is blue (or any other hue) by itself;
+        // `blocks` keeps its documented neutral grey
+        let mut roles: Vec<String> = [st.ink, st.strong, st.mute, st.bg, st.surface].iter().map(|c| norm(c)).collect();
+        if st.blocks {
+            roles.push(norm("#6b7280"));
+        }
+        assert!(roles.contains(&norm(st.accent)), "{s}: accent {} is not one of the style's base colours", st.accent);
         let mut base: Vec<String> = [st.bg, st.surface, st.ink, st.strong, st.mute, st.accent, st.btn_text, "#000", "#000000"]
             .iter()
             .map(|c| norm(c))
             .collect();
+        base.push(norm(&st.sel()));
         if let Some(g) = st.grid {
             base.push(norm(g.color));
         }
@@ -75,6 +95,13 @@ fn no_element_has_an_accent_colour_of_its_own() {
             // the flag colour is the only way to get colour
             let flagged = render(&format!("{u} .red"), &opts);
             assert!(flagged.svg.to_lowercase().contains(&norm(st.colors[0])), "{s} `{u} .red` should draw {}", st.colors[0]);
+            // and nothing else leaves the base set but that shade (and the chart's 40 % tint of it)
+            let mut allowed = base.clone();
+            allowed.push(norm(st.colors[0]));
+            allowed.push(blend(st.colors[0], st.bg, 0.4));
+            for c in svg_colours(&flagged.svg) {
+                assert!(allowed.contains(&c), "{s} `{u} .red` draws {c}, neither a base colour nor {}", st.colors[0]);
+            }
         }
     }
 }
