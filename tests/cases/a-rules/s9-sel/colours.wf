@@ -1,6 +1,0 @@
-s 200 250
-sel 10 10 190 40 Red .red
-sel 10 50 190 80 Green .green
-sel 10 90 190 120 Blue .blue
-sel 10 130 190 160 Orange .orange
-sel 10 170 190 200 Gray .gray

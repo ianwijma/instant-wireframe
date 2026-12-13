@@ -205,14 +205,14 @@ Add a case: write `tests/cases/<layer>/<section>/<name>.wf`. Add a `cases.toml` 
 
 | Layer | Meaning | Inputs | SVG | PNG | Text |
 |---|---|---:|---:|---:|---:|
-| a-rules | rules per spec section | 830 | 838 | 0 | 167 |
+| a-rules | rules per spec section | 803 | 811 | 0 | 167 |
 | b-styles | each command in 11 styles | 51 | 561 | 99 | 0 |
 | c-pairs | flag pairs + colours | 310 | 460 | 50 | 0 |
-| d-canvas | canvas and grid | 22 | 102 | 33 | 0 |
+| d-canvas | canvas and grid | 22 | 82 | 23 | 0 |
 | e-screens | real screens, spec 10 recipes | 27 | 297 | 167 | 0 |
 | f-cli | CLI, warnings, limits, exit codes | 104 | 48 | 13 | 64 |
 | g-check | check mode | 30 | 0 | 1 | 30 |
-| **Total** | 2930 checks | 1374 | 2306 | 363 | 261 |
+| **Total** | 2873 checks | 1347 | 2259 | 353 | 261 |
 
 Coverage fails when any of these has no case: command, (command, flag) pair, alias, preset, warning message, limit, CLI option, check finding, spec section. The lists come from the code: `wf_core::commands()`, `flags_for`, warning literals in source, limits consts, `wf -h`, check `Kind`.
 
@@ -220,7 +220,7 @@ Platforms:
 - Same machine: every output is identical run to run (fixed seed 7, `--no-config`, bundled fonts).
 - SVG: approved on Linux x86_64. Other platforms should match, since numbers are rounded, but `sin`/`atan2` from the system maths library may differ in rare last digits. Not guaranteed.
 - PNG may differ slightly by rasteriser or CPU. The tolerance absorbs it.
-- Expected files are about 15 MB. No Git LFS.
+- Expected files are about 15 MB (PNG about 7 MB). No Git LFS.
 
 ## Refresh the docs
 

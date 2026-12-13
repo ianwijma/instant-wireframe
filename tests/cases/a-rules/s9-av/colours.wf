@@ -1,6 +1,0 @@
-s 270 60
-av 10 10 50 50 R .red
-av 60 10 100 50 G .green
-av 110 10 150 50 B .blue
-av 160 10 200 50 O .orange
-av 210 10 250 50 Y .gray

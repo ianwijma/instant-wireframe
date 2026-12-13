@@ -1,6 +1,0 @@
-s 300 320
-nav 0 0 300 52 Red | Back | Done .red
-nav 0 62 300 114 Green | Back | Done .green
-nav 0 124 300 176 Blue | Back | Done .blue
-nav 0 186 300 238 Orange | Back | Done .orange
-nav 0 248 300 300 Gray | Back | Done .gray

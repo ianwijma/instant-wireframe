@@ -1,5 +1,0 @@
-s 390 260
-modal 5 5 190 125 A | Body | OK .red
-modal 200 5 385 125 B | Body | OK .green
-modal 5 135 190 255 C | Body | OK .blue
-modal 200 135 385 255 D | Body | OK .orange

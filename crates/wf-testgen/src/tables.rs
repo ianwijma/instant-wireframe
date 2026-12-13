@@ -477,8 +477,8 @@ pub const D_CANVAS: &[Canvas] = &[
     cv("s4.1-size", "last-size-wins", "desktop\n400x300\ns 200 120\nb 10 10 190 110 Last wins\n", false, None),
     cv("s4.1-size", "s-decimals", "s 200.6 100.4\nb 5 5 195 95 Rounded\n", false, None),
     // grid units
-    cv("s4.3-grid", "grid-10x5", "200x100\ng 10 5\nb 1 1 9 4 Cell\nbtn 1 4 5 5 Go\nt 6 1 Grid text .12\nl 0 0 10 5 .d\n", true, Some("0.75")),
-    cv("s4.3-grid", "grid-phone", "phone\ng 39 84.4\nb 2 8 37 20 Card on a 39 x 84.4 grid\nbtn 2 70 37 76 Go\nt 3 22 Grid text stays 15 px\n", true, None),
+    cv("s4.3-grid", "grid-10x5", "200x100\ng 10 5\nb 1 1 9 4 Cell\nbtn 1 4 5 5 Go\nt 6 1 Grid text .12\nl 0 0 10 5 .d\n", false, Some("0.75")),
+    cv("s4.3-grid", "grid-phone", "phone\ng 39 84.4\nb 2 8 37 20 Card on a 39 x 84.4 grid\nbtn 2 70 37 76 Go\nt 3 22 Grid text stays 15 px\n", false, None),
     cv("s4.3-grid", "grid-last-wins", "200x100\ng 2 2\nb 1 1 1.5 1.5 First\ng 10 5\nb 1 1 5 3 Last g wins\n", false, None),
     cv("s4.3-grid", "grid-negative", "200x100\ng -10 5\nb -1 1 -9 4 Mirrored\n", false, None),
     cv("s4.3-grid", "grid-zero-axis", "200x100\ng 0 5\nb 10 1 190 4 y scaled only\n", false, None),

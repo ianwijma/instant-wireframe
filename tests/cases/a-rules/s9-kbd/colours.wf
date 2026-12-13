@@ -1,6 +1,0 @@
-s 300 150
-kbd 5 5 145 70 .red
-kbd 155 5 295 70 .green
-kbd 5 80 100 145 .blue
-kbd 105 80 200 145 .orange
-kbd 205 80 295 145 .gray

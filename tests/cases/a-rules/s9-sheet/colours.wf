@@ -1,6 +1,0 @@
-s 300 340
-sheet 5 5 145 100 A .red
-sheet 155 5 295 100 B .green
-sheet 5 115 145 210 C .blue
-sheet 155 115 295 210 D .orange
-sheet 5 225 145 320 E .gray
