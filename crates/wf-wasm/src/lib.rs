@@ -1,14 +1,11 @@
 use js_sys::{Array, Object, Reflect};
 use wasm_bindgen::prelude::*;
 
-fn opts(style: Option<String>, seed: Option<f64>, scale: Option<f64>) -> wf_core::Opts {
-    wf_core::Opts { style, seed, scale, ..wf_core::Opts::default() }
-}
-
 /// Renders SVG. Returns `{svg, width, height, warnings}`.
+/// `style` is one style name, `a,b` for a sheet of several, or `all` (same as the CLI's `-s`).
 #[wasm_bindgen]
 pub fn render_svg(src: &str, style: Option<String>, seed: Option<f64>) -> Object {
-    let r = wf_core::render(src, &opts(style, seed, None));
+    let r = wf_core::render_auto(src, style.as_deref(), seed, None);
     let o = Object::new();
     let warnings = Array::new();
     for w in &r.warnings {
@@ -53,6 +50,6 @@ pub fn register_font(_bytes: &[u8]) {}
 #[cfg(feature = "png")]
 #[wasm_bindgen]
 pub fn render_png(src: &str, style: Option<String>, scale: Option<f64>, seed: Option<f64>) -> Result<Vec<u8>, JsValue> {
-    let r = wf_core::render(src, &opts(style, seed, None));
+    let r = wf_core::render_auto(src, style.as_deref(), seed, None);
     FONTS.with(|f| wf_core::render_png(&r.svg, scale.unwrap_or(1.0), &f.borrow())).map_err(|e| JsValue::from_str(&e))
 }
