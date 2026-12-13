@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "t 5 5 abc": removed 2 control character(s)
+--- stdout
+<TMP>/out.svg

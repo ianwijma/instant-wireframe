@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 3: "av 140 20 180 60 AB .f": flag ".f" has no effect on av
+--- stdout
+<TMP>/out.svg

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "abcdefghijklmnopqrstuvwxyz0123456789 1 2": unknown command "abcdefghijklmnopqrstu..."
+--- stdout
+<TMP>/out.svg

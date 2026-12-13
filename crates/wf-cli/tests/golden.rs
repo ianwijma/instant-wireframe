@@ -25,6 +25,7 @@
 //!   exit = 0                          expected exit code (every run)
 //!   text = false                      true: compare exit + stderr + stdout (first run) with `<name>.txt`
 //!   stdin = false                     true: feed the input on stdin, no -f
+//!   style_flag = true                 false: pass no -s (the file's own `style` statement decides)
 //!   known_failure = "reason"          documents a bug: never approved, never fails the suite
 //!                                     (turns into a failure when it starts to pass)
 //! Without `text`, stderr must be empty. The runner always passes --no-config and an empty HOME.
@@ -91,7 +92,7 @@ fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Ru
     if !c.stdin && !has(&c.args, "-f") {
         a.extend(["-f".into(), c.rel.clone()]);
     }
-    if !has(&c.args, "-s") {
+    if c.style_flag && !has(&c.args, "-s") {
         a.extend(["-s".into(), style.into()]);
     }
     match ext {

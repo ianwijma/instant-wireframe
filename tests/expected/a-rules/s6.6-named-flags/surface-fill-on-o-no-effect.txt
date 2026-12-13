@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "o 10 10 90 50 Oval .o": flag ".o" has no effect on o
+--- stdout
+<TMP>/out.svg

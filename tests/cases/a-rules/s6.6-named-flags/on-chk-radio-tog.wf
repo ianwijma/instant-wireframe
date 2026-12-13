@@ -1,0 +1,4 @@
+s 200 140
+chk 10 10 190 40 Agree .on
+radio 10 50 190 80 Option .on
+tog 10 90 190 120 Wifi .on

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 4: "z": needs a layer number; using 0
+--- stdout
+<TMP>/out.svg

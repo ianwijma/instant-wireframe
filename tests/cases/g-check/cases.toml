@@ -1,10 +1,10 @@
-["s9.6-btn/overlap"]
+["s9-btn/overlap"]
 svg = false
 text = true
 exit = 4
 args = ["--check", "--items"]
 
-["s9.6-btn/clean-json"]
+["s9-btn/clean-json"]
 svg = false
 text = true
 args = ["--check", "--json"]

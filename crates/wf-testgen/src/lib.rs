@@ -126,7 +126,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
         add(&mut files, "a-rules", "s6.1-bytes", r.name, r.bytes);
         let mut e = Entry::new("s6.1-bytes", r.name);
         e.exit = r.exit;
-        e.text = r.exit != 0;
+        e.text = r.exit != 0 || r.text;
         e.svg = r.exit == 0;
         a.push(e);
     }

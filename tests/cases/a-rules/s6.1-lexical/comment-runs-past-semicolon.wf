@@ -1,0 +1,3 @@
+s 200 60
+t 5 5 Hi # comment ; t 5 30 hidden
+t 5 40 Shown

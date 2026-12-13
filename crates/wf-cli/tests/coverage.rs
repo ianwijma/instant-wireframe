@@ -4,7 +4,7 @@
 //!
 //! Lists, and where they come from:
 //!   commands (a)  wf_core::commands()    (BOX, POINT, CONTROL tables: the parser's own);
-//!                 each needs a case in a-rules `s9.*`
+//!                 each needs a case in a-rules `s9-*`
 //!   commands (b)  same list; each needs a case in b-styles
 //!   aliases       wf_core::ALIAS         each alias written in some case input
 //!   presets       wf_core::PRESETS       each preset word used as a statement
@@ -250,7 +250,7 @@ fn coverage() {
     let used_ops = |f: &dyn Fn(&Input) -> bool| -> BTreeSet<String> {
         inputs.iter().filter(|i| f(i)).flat_map(|i| i.stmts.iter().map(|s| s.0.clone())).collect()
     };
-    let in_a = used_ops(&|i| i.layer == "a-rules" && i.section.starts_with("s9."));
+    let in_a = used_ops(&|i| i.layer == "a-rules" && i.section.starts_with("s9-"));
     let in_b = used_ops(&|i| i.layer == "b-styles");
     let written: BTreeSet<String> = inputs.iter().flat_map(|i| i.stmts.iter().map(|s| s.1.to_ascii_lowercase())).collect();
     let pairs: BTreeSet<(String, String)> =

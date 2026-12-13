@@ -1,0 +1,6 @@
+exit: 0
+--- stderr
+warning: line 2: "t 5 5 Hi .r8": flag ".r8" has no effect on t
+warning: line 3: "chk 10 25 190 55 Agree .r8": flag ".r8" has no effect on chk
+--- stdout
+<TMP>/out.svg

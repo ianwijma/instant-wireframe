@@ -1,0 +1,5 @@
+s 200 100
+t 20 20 Hidden in blocks
+b 10 10 100 50
+t 120 20 Visible in blocks
+o 110 10 190 50

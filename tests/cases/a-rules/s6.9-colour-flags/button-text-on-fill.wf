@@ -1,0 +1,5 @@
+s 200 140
+btn 10 10 190 44 Delete .red
+b 10 52 190 86 Filled .f .green
+av 10 94 50 134 AB .blue
+badge 70 100 100 124 3 .orange

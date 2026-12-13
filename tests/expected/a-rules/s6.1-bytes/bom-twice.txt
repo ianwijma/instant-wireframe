@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 1: "﻿s 200 60": unknown command "﻿s"
+--- stdout
+<TMP>/out.svg

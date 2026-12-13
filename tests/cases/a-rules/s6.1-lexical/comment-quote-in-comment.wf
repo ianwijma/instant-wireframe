@@ -1,0 +1,5 @@
+s 200 60
+# a quote in a comment is harmless: "
+t 5 5 Next line is clean
+t 5 30 Hi # also a " here
+t 5 40 After

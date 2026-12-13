@@ -1,0 +1,5 @@
+s 200 140
+prog 10 10 190 30 .p40 .red
+slider 10 40 190 70 .p40 .red
+tog 10 80 190 110 Off .red
+tog 10 112 190 140 On .red .on

@@ -1,0 +1,5 @@
+s 200 100
+t 20 15 Hidden strong
+b 10 10 190 40 .f
+t 20 65 Hidden surface
+b 10 60 190 90 .o

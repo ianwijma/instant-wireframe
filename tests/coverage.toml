@@ -11,5 +11,5 @@
 MAX_SIDE = ["f-cli/s4.1-size/side-over"]
 
 # Waive single items: [exempt.<kind>] with "<item as listed>" = "reason".
-# Kinds: commands-a (a-rules s9.*), commands-b (b-styles), aliases, presets, flags,
+# Kinds: commands-a (a-rules s9-*), commands-b (b-styles), aliases, presets, flags,
 # warnings, limits, cli-options, check-kinds, spec-sections.

@@ -1,0 +1,4 @@
+s 200 80
+t 5 5 Red text .red
+n 5 30 Green note .green
+h 5 50 Blue head .blue

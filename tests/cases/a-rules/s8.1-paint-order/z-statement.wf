@@ -1,0 +1,5 @@
+s 200 100
+z 1
+t 20 40 Painted second, written first
+z 0
+b 10 10 190 90 .f

@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "btn 10 10 150 60 Flag over cap .z2000000": layer: you entered 2000000, using 1000000
+--- stdout
+<TMP>/out.svg

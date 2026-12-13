@@ -5,8 +5,7 @@
 //! expected output with `WF_APPROVE=1 cargo test -j 4 -p wf-cli --test golden`.
 //!
 //! Section names are `s<spec number>-<slug>`. For commands (spec section 9, whose
-//! headings have no number) the number is `9.<n>`, `n` = position of the command's
-//! heading inside section 9 (a = 1, av = 2, ..., btn = 6, ..., tog = 41, z = 44).
+//! headings have no number) the section is `s9-<cmd>` (heading `### \`cmd\``).
 
 /// Layer b (b-styles): one input, rendered as svg in all 11 styles.
 pub struct Single {
@@ -17,8 +16,8 @@ pub struct Single {
 
 /// Layer b: every command, one small input each (all styles, svg).
 pub const B_COMMANDS: &[Single] = &[
-    Single { section: "s9.6-btn", name: "btn", src: "phone\nbtn 20 20 200 56 Save\n" },
-    Single { section: "s9.41-tog", name: "tog", src: "phone\ntog 20 20 80 56 Wifi .on\n" },
+    Single { section: "s9-btn", name: "btn", src: "phone\nbtn 20 20 200 56 Save\n" },
+    Single { section: "s9-tog", name: "tog", src: "phone\ntog 20 20 80 56 Wifi .on\n" },
 ];
 
 /// Layer b: grouped sheets, rendered as png (scaled) in all 11 styles.
@@ -42,7 +41,7 @@ pub struct Pairs {
 }
 
 pub const C_PAIRS: &[Pairs] = &[Pairs {
-    section: "s9.6-btn",
+    section: "s9-btn",
     name: "btn",
     head: "btn 20 20 200 56",
     label: "Save",
@@ -85,9 +84,43 @@ pub struct Bytes {
     pub bytes: &'static [u8],
     /// Expected exit code; when not 0 the case also compares stderr/stdout text.
     pub exit: i32,
+    /// Compare stderr/stdout text (set when the input is meant to warn).
+    pub text: bool,
+}
+
+const fn ok(name: &'static str, bytes: &'static [u8]) -> Bytes {
+    Bytes { name, bytes, exit: 0, text: false }
+}
+
+const fn warns(name: &'static str, bytes: &'static [u8]) -> Bytes {
+    Bytes { name, bytes, exit: 0, text: true }
 }
 
 pub const A_BYTES: &[Bytes] = &[
-    Bytes { name: "bom", bytes: b"\xEF\xBB\xBFphone\nbtn 20 20 200 56 Save\n", exit: 0 },
-    Bytes { name: "invalid-utf8", bytes: b"phone\nbtn 20 20 200 56 \xFF\xFE\n", exit: 1 },
+    ok("bom", b"\xEF\xBB\xBFphone\nbtn 20 20 200 56 Save\n"),
+    Bytes { name: "invalid-utf8", bytes: b"phone\nbtn 20 20 200 56 \xFF\xFE\n", exit: 1, text: true },
+    // BOM: removed once; a second one is part of the command word
+    warns("bom-twice", b"\xEF\xBB\xBF\xEF\xBB\xBFs 200 60\nt 5 5 Hi\n"),
+    ok("bom-only", b"\xEF\xBB\xBF"),
+    // line ends
+    ok("crlf", b"s 200 60\r\nt 5 5 one\r\nt 5 30 two\r\n"),
+    ok("lone-cr", b"s 200 60\rt 5 5 one\rt 5 30 two\r"),
+    ok("no-trailing-newline", b"s 200 60\nt 5 5 end"),
+    warns("line-numbers-mixed-line-ends", b"s 200 60\r\nfrobnicate\rbtn Go\nt 5 5 x\r\n\r\nfrob2\n"),
+    ok("comment-ends-at-cr", b"s 200 60\n# comment\rt 5 5 Hi\r"),
+    warns("quote-ends-at-cr", b"s 200 60\nt 5 5 \"open\rt 5 30 next\r"),
+    ok("u2028-is-whitespace", b"s 200 60\nt 5 5 a\xE2\x80\xA8b\n"),
+    ok("unicode-whitespace-separators", b"s 200 60\nt\xE3\x80\x805\xC2\xA05\xE2\x80\x83Hi\xC2\xA0there\n"),
+    ok("tab-is-whitespace", b"s 200 60\nt\t5\t5\ta\tb\n"),
+    // control characters: removed, one warning per statement
+    warns("control-char", b"s 200 60\nt 5 5 a\x01b\n"),
+    warns("control-chars-two", b"s 200 60\nt 5 5 a\x01b\x02c\n"),
+    warns("control-char-nul", b"s 200 60\nt 5 5 a\x00b\n"),
+    warns("control-char-del", b"s 200 60\nt 5 5 a\x7Fb\n"),
+    warns("control-char-u0085", b"s 200 60\nt 5 5 a\xC2\x85b\n"),
+    warns("control-char-in-command", b"s 200 60\nt\x01 5 5 Hi\n"),
+    warns("control-char-per-statement", b"s 200 60\nt 5 5 a\x01; t 5 30 b\x02\x03; t 5 45 c\n"),
+    // empty inputs
+    ok("empty-file", b""),
+    ok("whitespace-only", b"  \n\t\n ;\n"),
 ];

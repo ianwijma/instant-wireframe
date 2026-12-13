@@ -1,0 +1,6 @@
+s 200 100
+z 2
+dim
+z 0
+b 10 10 100 90 Under dim .f
+b 100 10 190 90 Also under dim .f

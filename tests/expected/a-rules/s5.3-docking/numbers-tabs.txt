@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "tabs 1 2 A | B": has 2 number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text
+--- stdout
+<TMP>/out.svg

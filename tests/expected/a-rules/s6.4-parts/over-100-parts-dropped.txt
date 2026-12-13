@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "nav 0 0 200 52 p1|p2|p3|p4|p5|p6|p7|p8|p9|p10|p11|p12|p13|p14|p15|p16|p17|p18...": parts: more than 100 parts, the rest are dropped
+--- stdout
+<TMP>/out.svg

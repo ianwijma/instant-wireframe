@@ -1,0 +1,3 @@
+s 200 60
+t 5 5 Hi; #x not a statement
+t 5 30 Next; # note

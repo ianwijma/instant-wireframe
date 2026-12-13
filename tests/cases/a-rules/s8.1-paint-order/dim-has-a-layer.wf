@@ -1,0 +1,5 @@
+s 200 100
+b 10 10 100 90 Written before dim .f
+dim .z0
+b 100 10 190 90 Written after dim .f
+btn 20 40 80 60 Z1 over dim .z1

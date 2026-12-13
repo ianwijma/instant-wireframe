@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "n 5 5 Always accent .m": flag ".m" has no effect on n
+--- stdout
+<TMP>/out.svg

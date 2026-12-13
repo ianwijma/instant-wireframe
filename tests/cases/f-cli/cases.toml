@@ -8,6 +8,3 @@ text = true
 
 ["s6.2-commands/stdin-input"]
 stdin = true
-
-["s6.2-commands/known-demo"]
-known_failure = "PLACEHOLDER from the infrastructure phase: demonstrates the mechanism; delete this case"

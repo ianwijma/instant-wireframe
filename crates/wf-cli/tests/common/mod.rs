@@ -44,6 +44,8 @@ pub struct Case {
     pub exit: i32,
     pub text: bool,
     pub stdin: bool,
+    /// false: the runner passes no `-s` (so the file's own `style` statement decides).
+    pub style_flag: bool,
     pub known_failure: Option<String>,
 }
 
@@ -169,6 +171,7 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
                 exit: 0,
                 text: false,
                 stdin: false,
+                style_flag: true,
                 known_failure: None,
             };
             let at = format!("{}/{}", layer, key);
@@ -181,6 +184,7 @@ pub fn load_cases() -> (Vec<Case>, Vec<String>) {
                     ("png", toml::Value::Boolean(b)) => c.png = *b,
                     ("text", toml::Value::Boolean(b)) => c.text = *b,
                     ("stdin", toml::Value::Boolean(b)) => c.stdin = *b,
+                    ("style_flag", toml::Value::Boolean(b)) => c.style_flag = *b,
                     ("scale", toml::Value::Float(f)) => c.scale = Some(*f),
                     ("scale", toml::Value::Integer(i)) => c.scale = Some(*i as f64),
                     ("exit", toml::Value::Integer(i)) => c.exit = *i as i32,

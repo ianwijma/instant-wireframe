@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "prog 10 10 190 30 Load .p": unknown flag ".p" on prog, kept as label text (write \.p to make it plain text)
+--- stdout
+<TMP>/out.svg

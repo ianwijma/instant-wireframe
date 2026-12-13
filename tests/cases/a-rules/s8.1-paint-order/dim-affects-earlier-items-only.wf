@@ -1,0 +1,4 @@
+s 200 100
+b 10 10 100 90 Before dim .f
+dim
+b 100 10 190 90 After dim .f

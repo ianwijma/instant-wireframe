@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 2: "t 5 5 "open": unterminated quote, closed at end of line
+--- stdout
+<TMP>/out.svg
