@@ -41,16 +41,21 @@ impl Kind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Finding {
     pub kind: Kind,
+    /// The included file (`use`) the statement is in; `None` = the top file.
+    pub file: Option<String>,
     pub line: usize,
     pub stmt: String,
     pub msg: String,
     /// The other statement involved (`overlap`, `hidden`).
     pub other_line: Option<usize>,
+    /// The included file of the other statement; `None` = the top file.
+    pub other_file: Option<String>,
 }
 
 /// One placed item, as listed by `--items` and in the JSON.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReportItem {
+    pub file: Option<String>,
     pub line: usize,
     pub op: String,
     pub label: String,
@@ -195,8 +200,26 @@ fn fits(doc: &Doc, e: &Entry) -> Vec<Fit> {
     }
 }
 
-fn push(out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Option<usize>) {
-    out.push(Finding { kind, line: e.line, stmt: e.stmt.clone(), msg, other_line: other });
+/// `parts/a.wf ` before a `line N` of an included file, nothing for the top file.
+fn file_prefix(file: &Option<String>) -> String {
+    file.as_deref().map(|f| format!("{} ", f)).unwrap_or_default()
+}
+
+/// `"file":"parts/a.wf",` for an included file (with the comma), nothing for the top file.
+fn json_file(key: &str, file: &Option<String>) -> String {
+    file.as_deref().map(|f| format!("\"{}\":{},", key, json_str(f))).unwrap_or_default()
+}
+
+fn push(out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Option<&Entry>) {
+    out.push(Finding {
+        kind,
+        file: e.file.clone(),
+        line: e.line,
+        stmt: e.stmt.clone(),
+        msg,
+        other_line: other.map(|o| o.line),
+        other_file: other.and_then(|o| o.file.clone()),
+    });
 }
 
 /// Lays `doc` out in `style` (empty = the document's own) and finds problems.
@@ -235,7 +258,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
                 for c in missing {
                     if !seen.contains(&c) {
                         seen.push(c);
-                        warnings.push(Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family)));
+                        warnings.push(Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family)).in_file(e.file.clone()));
                     }
                 }
             }
@@ -301,7 +324,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
             if late.docked && !early.docked && !contains(&early.rect, &late.rect) {
                 let share = inter(&early.rect, &late.rect) / area(&early.rect).max(EPS);
                 let pct = ((share * 100.0).round() as i64).clamp(1, 100);
-                push(&mut findings, Kind::Hidden, early, format!("{} is {}% hidden under {}", desc(early), pct, late.op), Some(late.line));
+                push(&mut findings, Kind::Hidden, early, format!("{} is {}% hidden under {}", desc(early), pct, late.op), Some(late));
                 continue;
             }
             if contains(&a.rect, &b.rect) || contains(&b.rect, &a.rect) {
@@ -312,8 +335,8 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
                 continue;
             }
             // reported at the statement that comes later in the source
-            let (first, second) = if (a.line, a.index) < (b.line, b.index) { (a, b) } else { (b, a) };
-            push(&mut findings, Kind::Overlap, second, format!("{} overlaps {}", desc(second), desc(first)), Some(first.line));
+            let (first, second) = if a.index < b.index { (a, b) } else { (b, a) };
+            push(&mut findings, Kind::Overlap, second, format!("{} overlaps {}", desc(second), desc(first)), Some(first));
         }
     }
 
@@ -374,7 +397,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
 
     let items: Vec<ReportItem> = live
         .iter()
-        .map(|e| ReportItem { line: e.line, op: e.op.clone(), label: e.label.clone(), rect: e.rect, z: e.z, docked: e.docked, overlay: e.overlay })
+        .map(|e| ReportItem { file: e.file.clone(), line: e.line, op: e.op.clone(), label: e.label.clone(), rect: e.rect, z: e.z, docked: e.docked, overlay: e.overlay })
         .collect();
     let mut report = Report {
         style: name.to_string(),
@@ -464,12 +487,17 @@ impl Report {
             if w.line == 0 {
                 o += &format!("warning: {}\n", w.msg);
             } else {
-                o += &format!("line {} warning: {}\n", w.line, w.msg);
+                o += &format!("{}line {} warning: {}\n", file_prefix(&w.file), w.line, w.msg);
             }
         }
         for f in &self.findings {
-            let other = f.other_line.map(|l| format!(" (line {})", l)).unwrap_or_default();
-            o += &format!("line {} {}: {}{}\n", f.line, f.kind.name(), f.msg, other);
+            // the other statement names its file when it is not in the same file
+            let other = match f.other_line {
+                Some(l) if f.other_file == f.file => format!(" (line {})", l),
+                Some(l) => format!(" ({}line {})", f.other_file.as_deref().map(|x| format!("{} ", x)).unwrap_or_else(|| "top ".to_string()), l),
+                None => String::new(),
+            };
+            o += &format!("{}line {} {}: {}{}\n", file_prefix(&f.file), f.line, f.kind.name(), f.msg, other);
         }
         let s = &self.summary;
         o += &format!(
@@ -491,7 +519,8 @@ impl Report {
         let mut o = String::new();
         for it in &self.items {
             o += &format!(
-                "line {} {} [{},{},{},{}] z{} docked={}{}\n",
+                "{}line {} {} [{},{},{},{}] z{} docked={}{}\n",
+                file_prefix(&it.file),
                 it.line,
                 it.op,
                 num(it.rect[0]),
@@ -514,7 +543,7 @@ impl Report {
         let ws: Vec<String> = self
             .warnings
             .iter()
-            .map(|w| format!("{{\"line\":{},\"stmt\":{},\"msg\":{}}}", w.line, json_str(&w.stmt), json_str(&w.msg)))
+            .map(|w| format!("{{{}\"line\":{},\"stmt\":{},\"msg\":{}}}", json_file("file", &w.file), w.line, json_str(&w.stmt), json_str(&w.msg)))
             .collect();
         o += &ws.join(",");
         o += "],\"items\":[";
@@ -523,7 +552,8 @@ impl Report {
             .iter()
             .map(|i| {
                 format!(
-                    "{{\"line\":{},\"op\":{},\"label\":{},\"rect\":[{},{},{},{}],\"z\":{},\"docked\":{},\"overlay\":{}}}",
+                    "{{{}\"line\":{},\"op\":{},\"label\":{},\"rect\":[{},{},{},{}],\"z\":{},\"docked\":{},\"overlay\":{}}}",
+                    json_file("file", &i.file),
                     i.line,
                     json_str(&i.op),
                     json_str(&i.label),
@@ -544,11 +574,13 @@ impl Report {
             .iter()
             .map(|f| {
                 format!(
-                    "{{\"kind\":{},\"line\":{},\"stmt\":{},\"msg\":{},\"other_line\":{}}}",
+                    "{{\"kind\":{},{}\"line\":{},\"stmt\":{},\"msg\":{},{}\"other_line\":{}}}",
                     json_str(f.kind.name()),
+                    json_file("file", &f.file),
                     f.line,
                     json_str(&f.stmt),
                     json_str(&f.msg),
+                    json_file("other_file", &f.other_file),
                     f.other_line.map(|l| l.to_string()).unwrap_or_else(|| "null".to_string())
                 )
             })

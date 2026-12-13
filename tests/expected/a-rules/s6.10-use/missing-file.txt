@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 3: "use nope.part": use: cannot read "nope.part": no such file or directory
+--- stdout
+<TMP>/out.svg

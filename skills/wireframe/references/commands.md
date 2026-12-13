@@ -73,6 +73,7 @@ Docking follows paint order (layer, then source order), not plain source order. 
 | `g GX GY` | grid: the canvas is GX by GY units for box and point coordinates |
 | `style NAME` | file default style (`-s` wins). Lower case, raw rest of the line |
 | `z N` | layer for the items after it |
+| `use PATH` | include another file here (CLI with `-f` or the working directory; not in the playground). Path relative to the including file, `"quoted"` for spaces. Canvas statements and `z` of the part stay in the part. Cycles, depth over 16 and unreadable files warn and are skipped. Warnings name `file line N` |
 | `dim [percent]` | dark layer over everything before it (`dim 0` is 0) |
 | `blur [radius]` | blur everything before it (0 to 50) |
 

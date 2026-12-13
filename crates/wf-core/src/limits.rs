@@ -20,6 +20,8 @@ pub const COUNT_MAX: f64 = 1000.0;
 pub const MAX_PARTS: usize = 100;
 pub const BLUR_MAX: f64 = 50.0;
 pub const MAX_BLURS: usize = 8;
+/// Files nested through `use` (the top file is not counted).
+pub const MAX_USE_DEPTH: usize = 16;
 /// Per-shape loop iterations (internal, steps are widened, no warning).
 pub const MAX_LOOP: usize = 2000;
 pub const MAX_SVG: usize = 16 * 1024 * 1024;
@@ -27,19 +29,21 @@ pub const SCALE_MIN: f64 = 0.05;
 pub const SCALE_MAX: f64 = 16.0;
 pub const MAX_PIXELS: f64 = 64_000_000.0;
 
-/// Where a warning belongs: a source line and statement (line 0 = none).
+/// Where a warning belongs: a source line and statement (line 0 = none), and the
+/// included file it is in (`None` = the top file).
 #[derive(Clone, Copy, Debug)]
 pub struct At<'a> {
     pub line: usize,
     pub stmt: &'a str,
+    pub file: Option<&'a str>,
 }
 
 impl At<'_> {
-    pub const NONE: At<'static> = At { line: 0, stmt: "" };
+    pub const NONE: At<'static> = At { line: 0, stmt: "", file: None };
 }
 
 pub fn warn(warns: &mut Vec<Warning>, at: &At, msg: impl Into<String>) {
-    warns.push(Warning::new(at.line, at.stmt, msg));
+    warns.push(Warning::new(at.line, at.stmt, msg).in_file(at.file.map(String::from)));
 }
 
 /// The text a user entered, cut to 24 characters (`...` marks the cut).

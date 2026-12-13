@@ -454,6 +454,20 @@ text = true
 svg = false
 text = true
 
+["s11.4-limits/use-too-deep"]
+svg = false
+text = true
+
+# ---------------- 6.10 includes through the CLI ----------------
+
+["s6.10-use/stdin-cwd"]
+stdin = true
+
+["s6.10-use/missing-from-stdin"]
+stdin = true
+svg = false
+text = true
+
 ["s11.4-limits/dim-over"]
 svg = false
 text = true

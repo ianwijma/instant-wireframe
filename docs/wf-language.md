@@ -100,6 +100,7 @@ Columns: `cmd` is the command (aliases in the entry). `args` is the numbers it r
 | [`tabs`](#tabs) | [x1 y1 x2 y2] | yes | none | yes, bottom 72 | `tabs Home \| *Search \| Me` |
 | [`toast`](#toast) | [x1 y1 x2 y2] | no | none | yes, above bottom | `toast Saved` |
 | [`tog`](#tog) | x1 y1 x2 y2 | `*` only | `.on` | no | `tog 10 10 300 40 Alerts .on` |
+| [`use`](#use) | path | no | none | no | `use parts/header.wf` |
 | [`video`](#video) | x1 y1 x2 y2 | no | `.f .o .d .rN` | no | `video 10 10 200 120` |
 | [`WxH`](#wxh) | none | no | none | no | `400x300` |
 | [`z`](#z) | [layer] | no | none | no | `z 1` |
@@ -117,6 +118,7 @@ One term per concept. This document uses these words and no others for these thi
 | box command | A command that takes the four numbers `x1 y1 x2 y2` (a rectangle). 33 commands are box commands ([5.1](#51-box-and-point-commands)) |
 | point command | `t`, `n`, `h`: they take two numbers `x y` |
 | setting command | `g s z style dim blur`, the presets and `WxH`. They set state or draw a full-canvas layer |
+| include | `use PATH`: splices another file in at that point ([6.10](#610-includes-use)) |
 | rectangle | The area given by `x1 y1 x2 y2` of a box command |
 | `b` command | The plain rectangle command `b` (alias `box`). The word "box" alone is not used for it |
 | label | The text of a statement: what is left after the numbers and the trailing flags are removed ([6.3](#63-quotes-and-the-label)) |
@@ -539,6 +541,34 @@ btn 20 150 200 194 Retry .s .orange
 badge 20 210 50 232 3 .blue
 chk 20 250 200 280 Gray label .gray .on
 b 20 300 200 360 Orange outline .orange .d
+```
+
+### 6.10 Includes (`use`)
+
+`use PATH` puts the statements of another file here, so a screen can be built from parts (a header, a tab bar, a set of icons). It is an include and nothing more: a part has no parameters, blocks or variables.
+
+- **Rule:** `use PATH` is a statement on its own. `PATH` is the rest of the statement, trimmed. One pair of surrounding double quotes is removed, so `use "my parts/header.wf"` works. There are no flags and no numbers. The path may have any extension. An empty path warns `use needs a file path`.
+- **Rule:** The statements of the included file are spliced in at that point, as if they were written there. Layers, colours and flags work as in the file; the part starts on the layer that is current in the including file.
+- **Rule:** A part cannot set the canvas: `WxH`, the presets, `s`, `g` and `style` in an included file are ignored, without a warning. Only the top file sets the canvas, so a part can carry its own preview canvas and still be included.
+- **Rule:** `z` set inside an included file is local to it: when the include ends, the layer of the including file is back.
+- **Rule:** A relative path is relative to the directory of the file that contains the `use`. For text that is not a file (a command line argument, stdin) it is relative to the working directory. An absolute path is allowed. A path is shown in messages as it is joined (`parts/header.wf`), not resolved further.
+- **Rule:** Includes nest, to at most 16 files deep (the top file is not counted). The same file may be included several times. An include that would enter a file that is already being read (a cycle) is skipped with `use cycle: a.wf -> b.wf -> a.wf`. Over the depth it is skipped with `use: too deep (more than 16 nested files)`. A file that cannot be read is skipped with `use: cannot read "PATH": REASON`. Every skipped `use` warns at its own line, in the file that contains it.
+- **Rule:** Included statements count toward the limits ([11.4](#114-limits)): the statement cap counts all statements of all files, and each file has the source size cap.
+- **Rule:** Where files cannot be read (the playground, the library without a file resolver) `use` is skipped with `use needs files; not available here`.
+- **Rule:** A warning or a `--check` finding in an included file names the file: `warning: parts/header.wf line 3: "bogus 1": unknown command "bogus"`. See [11.1](#111-warnings) and [Check mode](#check-mode).
+
+The wf blocks of this document are rendered without files, so the example is plain text:
+
+```text
+# screen.wf
+phone
+use parts/header.wf       # parts/header.wf holds a nav, may start with its own "phone"
+t 20 120 Body text
+
+# parts/header.wf
+phone
+z 5
+nav Inbox | Back | Edit
 ```
 
 ---
@@ -1114,6 +1144,16 @@ Alias: `toggle`. Parts: no (only the leading `*` counts). Flags: `.on`. Docks: n
 tog 10 10 300 40 Notifications .on
 ```
 
+### `use`
+
+`use PATH` : includes another file at this point ([6.10](#610-includes-use)). `PATH` is the trimmed rest of the statement; one pair of double quotes is removed. Creates no item itself. The included statements are spliced in; their canvas statements are ignored and their `z` stays local. Cycles, nesting over 16, unreadable files and a missing path warn and are skipped. Needs files: the playground skips it with a warning.
+
+Parts: no. Flags: none. Docks: no. Opaque: no.
+
+```text
+use parts/header.wf
+```
+
 ### `video`
 
 `video x1 y1 x2 y2` : like `i`, plus a play button (circle with triangle) at the centre. The label is ignored. In `blocks`: a filled block with the play button, no diagonals.
@@ -1437,6 +1477,7 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 ```
 
 - A warning with a source position is `warning: line N: "STATEMENT": MESSAGE`. `N` is the 1-based line where the statement starts. `STATEMENT` is the trimmed statement as written (case, flags and escapes kept), cut to 77 characters plus `...` when longer than 80. An alias is not resolved: `text 5` warns with `text`.
+- A warning in an included file ([6.10](#610-includes-use)) names the file: `warning: parts/header.wf line 3: "STATEMENT": MESSAGE`. The `use` warnings above point at the `use` line of the including file.
 - A warning without a position (source size, statement count, CLI options, output size, unknown `-s` names) is `warning: MESSAGE`.
 - Order: CLI option warnings, then source size, lexer warnings, parser warnings (source order), then render warnings (paint order). In a style sheet (`-s all`, `-s a,b`) the style-list warnings come first, then the warnings of the first tile only.
 - In the messages below, `{what}` is the name of the clamped value, `X` is the value as entered (cut to 24 characters, `...` marks the cut) and `Y` the value used.
@@ -1457,6 +1498,11 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 | `".65" is a text size; use .p65` | plain `.N` on `slider` or `prog` | flag removed, default used |
 | `".5" is a text size; use .n5` | plain `.N` on `list`, `table` or `chart` | flag removed, default used |
 | `no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` | `--check` only ([Check mode](#check-mode)): a character in an item's text that neither the style's font nor any other embedded font has. One warning per distinct character per item. `U+` is the code point, the font is the one the text resolves to | nothing is dropped from the source; the rasteriser draws nothing for it |
+| `use needs a file path` | `use` with no path ([6.10](#610-includes-use)) | skipped |
+| `use needs files; not available here` | `use` where files cannot be read (playground, library) | skipped |
+| `use: cannot read "PATH": REASON` | the file is missing, a directory or not UTF-8 | skipped |
+| `use cycle: a.wf -> b.wf -> a.wf` | the `use` would enter a file that is being read | skipped |
+| `use: too deep (more than 16 nested files)` | includes nested over 16 files | skipped |
 | `parts: more than 100 parts, the rest are dropped` | label with over 100 parts | extra parts dropped |
 | `blur: only the first 8 blur statements are used, this one is ignored` | the 9th and later `blur` | ignored |
 | `{what}: you entered X, using Y` | a value outside its range ([11.4](#114-limits)) | Y is used |
@@ -1510,7 +1556,8 @@ The `.wf` language itself has no errors, only warnings. The SVG is always valid:
 | What | Range / cap | Over the cap |
 |---|---|---|
 | Source size | 1 MiB (1,048,576 bytes) | cut at a character boundary, warning |
-| Statements | 10,000 | the rest is ignored, one warning |
+| Statements (all files together, `use` lines not counted) | 10,000 | the rest is ignored, one warning |
+| Files nested with `use` | 16 (the top file is not counted) | the `use` is skipped, warning |
 | Canvas side `W`, `H` (`WxH`, `s`) | 1 .. 8192 px | clamped, warning |
 | Canvas area `W x H` | 16,777,216 px | `H` reduced to `floor(16,777,216 / W)`, warning |
 | Coordinates (as written and after grid scaling) | -1,000,000 .. 1,000,000 | clamped, warning |
@@ -1576,6 +1623,7 @@ Decision order for a statement:
 2. It matches `^\d+x\d+$`: set the canvas size (clamped), stop. The rest is ignored.
 3. It is a preset name: set the canvas size, stop. The rest is ignored.
 4. Read up to N numbers: N = 4 for box commands, 2 for point commands, `g` and `s`, 1 for `dim`, `blur` and `z`, otherwise 0.
+0. Before this, `use PATH` statements are replaced by the statements of the file ([6.10](#610-includes-use)); in an included file, `WxH`, presets, `s`, `g` and `style` are skipped.
 5. `s`, `g`, `z`, `style`: apply and stop (never create an item). `s` and `g` with fewer than 2 numbers warn. `style` takes the raw rest, trimmed, and warns when the name is unknown.
 6. Box command with fewer than 4 numbers: drop the numbers (they become label text); a dockable command with 1 to 3 numbers warns. Point command with fewer than 2: warning, stop.
 7. Unknown command: warning, stop.
@@ -1589,7 +1637,7 @@ wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--no-config] [
 
 | Option | Behaviour |
 |---|---|
-| input | `-f FILE` if given, else the remaining arguments joined with a space, else stdin. With `-f`, extra text arguments are silently ignored |
+| input | `-f FILE` if given, else the remaining arguments joined with a space, else stdin. With `-f`, extra text arguments are silently ignored. `use` paths ([6.10](#610-includes-use)) are relative to the directory of the `-f` file, else the working directory |
 | `-s STYLE` | a style, a comma list (`sketch,dark`, at most 100 names) or `all` (sheet of every style). Each unknown name warns and is skipped (an empty name too: `-s ,` warns twice). If no valid name is left, one image is rendered the default way (the file's `style`, else `clean`) |
 | `-o OUT` | name ends with exactly `.svg` (case-sensitive; `x.SVG` writes a PNG): SVG. Anything else, including `-`: PNG. `-` writes to stdout. Default `wf.png`. Prints the absolute output path to stdout, except for `-o -` |
 | `-x SCALE` | PNG pixel scale. Ignored for SVG. Clamped to 0.05 .. 16 with a warning (so 0 and negative values give 0.05). `nan` and `inf` warn and use 1. If the PNG would be over 64,000,000 pixels the scale is reduced to fit, with a warning |
@@ -1618,6 +1666,8 @@ Findings, in source order:
 | `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal`; a point command that runs past the right edge. More than 1 px counts |
 
 Every warning is listed with its line. Human output, one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, `line 4 warning: MESSAGE`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).
+
+For statements in an included file ([6.10](#610-includes-use)) every line, warning, finding and `--items` entry starts with the file: `parts/header.wf line 3 overlap: btn "Save" overlaps b "Card" (line 9)`. The other statement names its file too when it is in a different one (`(top line 9)` is the top file). In JSON the objects get `"file"` (and `"other_file"` on a finding) only for an included file; for the top file the keys are absent, so output without includes is unchanged.
 
 JSON (`--check --json`):
 

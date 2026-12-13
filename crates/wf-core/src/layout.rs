@@ -22,6 +22,8 @@ pub struct Entry {
     /// Index in `Doc::items` (source order).
     pub index: usize,
     pub op: String,
+    /// The included file it was written in (`None` = the top file).
+    pub file: Option<String>,
     pub line: usize,
     pub stmt: String,
     /// Unescaped label, cut to 120 characters.
@@ -84,7 +86,7 @@ pub fn layout(doc: &Doc, style: &str) -> Layout {
 /// A coordinate after grid scaling, kept within the coordinate limit.
 fn coord(v: f64, scale: f64, it: &Item, warns: &mut Vec<Warning>) -> f64 {
     let s = v * scale;
-    limits::clamp(s, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", &fmt_num(s), &At { line: it.line, stmt: &it.stmt }, warns)
+    limits::clamp(s, -limits::MAX_COORD, limits::MAX_COORD, "coordinate", &fmt_num(s), &At { line: it.line, stmt: &it.stmt, file: it.file.as_deref() }, warns)
 }
 
 /// Width of `text` in px at `size` (already multiplied by the style's font scale).
@@ -139,11 +141,12 @@ pub(crate) fn layout_with(doc: &Doc, name: &'static str, st: &Style, measure: Op
     let mut entries = Vec::with_capacity(order.len());
     for index in order {
         let it = &doc.items[index];
-        let at = At { line: it.line, stmt: &it.stmt };
+        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref() };
         let mut warns: Vec<Warning> = Vec::new();
         let mut e = Entry {
             index,
             op: it.op.clone(),
+            file: it.file.clone(),
             line: it.line,
             stmt: it.stmt.clone(),
             label: short_label(unescape(&it.label)),

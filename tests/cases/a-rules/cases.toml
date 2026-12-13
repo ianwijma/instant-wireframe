@@ -407,8 +407,23 @@ text = true
 text = true
 ["s9-table/plain-size-warns"]
 text = true
+["s9-use/canvas-ignored"]
+style_flag = false
 ["s9-video/blocks-style-block"]
 styles = ["blocks"]
+
+# ---- 6.10 includes
+["s6.10-use/missing-file"]
+text = true
+["s6.10-use/empty-path"]
+text = true
+["s6.10-use/cycle"]
+text = true
+["s6.10-use/top-includes-itself"]
+text = true
+["s6.10-use/warning-in-part"]
+text = true
+
 ["s9-wxh/decimals-unknown-command"]
 text = true
 ["s9-wxh/spaces-unknown-command"]

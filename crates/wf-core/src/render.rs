@@ -3,7 +3,7 @@
 
 use crate::limits::{self, fmt_num, shorten, warn, At, MAX_LOOP};
 use crate::layout::layout_with;
-use crate::parser::{parse, Doc, Item, Warning, COLORS};
+use crate::parser::{parse, parse_with, Doc, Item, Resolve, Warning, COLORS};
 use crate::style::{has_style, lookup, style_names, Style, MONO, SANS};
 use std::collections::HashMap;
 
@@ -602,7 +602,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             capped = true;
             break;
         }
-        let at = At { line: it.line, stmt: &it.stmt };
+        let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref() };
         let (parts, dropped) = parts_of(&it.label);
         if dropped {
             warn(&mut warnings, &at, format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS));
@@ -1304,6 +1304,11 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
 
 /// Every style side by side in one image.
 pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
+    sheet_doc(&parse(src), opts)
+}
+
+/// [`sheet`] for a document that is already parsed.
+pub fn sheet_doc(doc: &Doc, opts: &SheetOpts) -> Rendered {
     let mut list_warnings: Vec<Warning> = Vec::new();
     let mut names: Vec<String> = match &opts.styles {
         Some(v) => v
@@ -1326,7 +1331,7 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
     }
     if names.is_empty() {
         // nothing valid was asked for: the default style, as a single image
-        let mut r = render(src, &Opts { seed: opts.seed, scale: opts.scale, ..Opts::default() });
+        let mut r = render_doc(doc, &Opts { seed: opts.seed, scale: opts.scale, ..Opts::default() });
         list_warnings.append(&mut r.warnings);
         r.warnings = list_warnings;
         return r;
@@ -1337,12 +1342,11 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
     };
     let gap = 16.0;
     let cap = 30.0;
-    let doc = parse(src);
     let tiles: Vec<Rendered> = names
         .iter()
         .enumerate()
         .map(|(i, nm)| {
-            render_doc(&doc, &Opts { style: Some(nm.clone()), seed: opts.seed, id: Some(format!("{}{}", nm, i)), ..Opts::default() })
+            render_doc(doc,&Opts { style: Some(nm.clone()), seed: opts.seed, id: Some(format!("{}{}", nm, i)), ..Opts::default() })
         })
         .collect();
     let tw = tiles.iter().map(|t| t.width).fold(0.0, f64::max);
@@ -1389,13 +1393,29 @@ pub fn sheet(src: &str, opts: &SheetOpts) -> Rendered {
 
 /// The CLI logic: `all` or a comma list renders a sheet, anything else one style.
 pub fn render_auto(src: &str, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
+    render_auto_doc(&parse(src), style_arg, seed, scale)
+}
+
+/// [`render_auto`] with files for `use`; `name` is the id of the top file.
+pub fn render_auto_with(
+    src: &str,
+    name: Option<&str>,
+    res: &dyn Resolve,
+    style_arg: Option<&str>,
+    seed: Option<f64>,
+    scale: Option<f64>,
+) -> Rendered {
+    render_auto_doc(&parse_with(src, name, res), style_arg, seed, scale)
+}
+
+fn render_auto_doc(doc: &Doc, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
     match style_arg {
-        Some("all") => sheet(src, &SheetOpts { seed, scale, ..SheetOpts::default() }),
-        Some(s) if s.contains(',') => sheet(
-            src,
+        Some("all") => sheet_doc(doc, &SheetOpts { seed, scale, ..SheetOpts::default() }),
+        Some(s) if s.contains(',') => sheet_doc(
+            doc,
             &SheetOpts { seed, scale, styles: Some(s.split(',').map(String::from).collect()), ..SheetOpts::default() },
         ),
-        _ => render(src, &Opts { style: style_arg.map(String::from), seed, scale, ..Opts::default() }),
+        _ => render_doc(doc, &Opts { style: style_arg.map(String::from), seed, scale, ..Opts::default() }),
     }
 }
 

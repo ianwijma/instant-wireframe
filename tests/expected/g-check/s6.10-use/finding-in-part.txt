@@ -1,0 +1,5 @@
+exit: 4
+--- stderr
+--- stdout
+s6.10-use/overlap.part line 2 overlap: btn "Second in part" overlaps btn "First in part" (line 1)
+check: 1 findings (1 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 3 items, width: glyphs

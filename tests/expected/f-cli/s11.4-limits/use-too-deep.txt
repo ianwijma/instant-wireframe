@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: s11.4-limits/use-chain-16.part line 2: "use use-chain-17.part": use: too deep (more than 16 nested files)
+--- stdout
+<TMP>/out.svg

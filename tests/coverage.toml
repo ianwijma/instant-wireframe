@@ -24,6 +24,7 @@ COUNT_MAX = ["f-cli/s11.4-limits/count-over"]
 MAX_PARTS = ["f-cli/s11.4-limits/parts-over"]
 BLUR_MAX = ["f-cli/s11.4-limits/blur-over"]
 MAX_BLURS = ["f-cli/s11.4-limits/blurs-ninth"]
+MAX_USE_DEPTH = ["f-cli/s11.4-limits/use-too-deep"]
 MAX_LOOP = ["f-cli/s11.4-limits/loop-widened-silent"]
 SCALE_MIN = ["f-cli/s12.2-cli/scale-clamp-low", "f-cli/s12.2-cli/scale-negative"]
 SCALE_MAX = ["f-cli/s12.2-cli/scale-clamp-high", "f-cli/s12.2-cli/scale-exponent"]
@@ -40,7 +41,11 @@ MAX_SOURCE = "a case needs an input file of more than 1 MiB; inputs of this suit
 MAX_SVG = "a case needs more than 16 MiB of SVG for one tile, which no tiny input produces (the cap is unit-tested in wf-core)"
 MAX_PIXELS = "a case needs a PNG of more than 64 million pixels (about 256 MB of memory); the clamp of -x is covered by scale-clamp-high"
 
+[exempt.commands-b]
+use = "draws nothing itself and needs part files; the styles of its parts are the styles of the commands in them (cases: a-rules s9-use, s6.10-use)"
+
 [exempt.warnings]
+"use needs files; not available here" = "unreachable from the CLI, which always reads files; only the library without a resolver (playground, wasm) emits it (unit-tested in wf-core tests/use_include.rs)"
 "source size: you entered … bytes, using " = "needs a source over 1 MiB, see the exempt MAX_SOURCE"
 "output: SVG is over … bytes, the items after that are skipped" = "needs more than 16 MiB of SVG, see the exempt MAX_SVG"
 "output pixels: …x… px is over …, using scale " = "needs a PNG of more than 64 million pixels, see the exempt MAX_PIXELS"

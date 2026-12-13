@@ -1,0 +1,5 @@
+exit: 0
+--- stderr
+warning: line 3: "use top-includes-itself.wf": use cycle: s6.10-use/top-includes-itself.wf -> s6.10-use/top-includes-itself.wf
+--- stdout
+<TMP>/out.svg
