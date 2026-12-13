@@ -21,20 +21,23 @@ fn help() -> String {
   -o <file>    .png or .svg; \"-\" writes to stdout (default: wf.png)
   -x <scale>   pixel scale, e.g. 2 for sharp, 0.5 for a small fast image
   --seed <n>   change the hand-drawn wobble
-  --time       print timings to stderr
   --check      report problems instead of writing an image (no image unless -o is given)
   --json       with --check: the report as JSON
   --items      with --check: also list every item with its rectangle
   --no-config  ignore the config file (for scripts, reproducible output)
-  -h, --help   this text
+  --time       print timings to stderr
+  -V, --version  print the version
+  -h, --help   this text",
+        wf_core::style_names().join(", ")
+    ) + &format!(
+        "
 
 --check exits 0 when clean, 3 with only warnings, 4 with findings (overlap, outside,
 text-overflow, hidden), 1 on a usage or file error. It checks the style the image
-uses (the first name of a list; for `all` the file's own).
+uses (the first valid name of a list; for `all` the file's own).
 
 Config: {} (YAML, one key: \"style: <name>\")
 sets the default style. Order: -s, style statement in the source, config, clean.",
-        wf_core::style_names().join(", "),
         config::path_from(&|k| std::env::var(k).ok(), cfg!(windows))
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| "~/.config/instant-wireframe/config.yaml".to_string())
@@ -75,6 +78,10 @@ fn main() {
         match args[i].as_str() {
             "-h" | "--help" => {
                 println!("{}", help());
+                return;
+            }
+            "--version" | "-V" => {
+                println!("wf {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
             "-f" => file = Some(value(&args, &mut i, "-f")),
