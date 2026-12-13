@@ -552,7 +552,7 @@ b 20 300 200 360 Orange outline .orange .d
 
 `use PATH` puts the statements of another file here, so a screen can be built from parts (a header, a tab bar, a set of icons). It is an include and nothing more: a part has no parameters, blocks or variables.
 
-- **Rule:** `use PATH` is a statement on its own. `PATH` is the rest of the statement, trimmed. One pair of surrounding double quotes is removed, so `use "my parts/header.wf"` works. There are no flags and no numbers. The path may have any extension. An empty path warns `use needs a file path`.
+- **Rule:** `use PATH` is a statement on its own. `PATH` is the rest of the statement, trimmed. One pair of surrounding double quotes is removed, so `use "my parts/header.wf"` works. There are no flags and no numbers. The path must end in `.wf` (upper or lower case). A path with another extension, or none, is skipped with `use only takes .wf files; "PATH" skipped` and the file is not read, not even to see if it exists. The reason: a future renderer or viewer can then treat every included file as a `.wf` file and render it without further checks. An empty path warns `use needs a file path`.
 - **Rule:** The statements of the included file are spliced in at that point, as if they were written there. Layers, colours and flags work as in the file; the part starts on the layer that is current in the including file.
 - **Rule:** A part cannot set the canvas: `WxH`, the presets, `s`, `g` and `style` in an included file are ignored, without a warning. Only the top file sets the canvas, so a part can carry its own preview canvas and still be included.
 - **Rule:** `z` set inside an included file is local to it: when the include ends, the layer of the including file is back.
@@ -1183,7 +1183,7 @@ tog 10 10 300 40 Notifications .on
 
 ### `use`
 
-`use PATH` : includes another file at this point ([6.10](#610-includes-use)). `PATH` is the trimmed rest of the statement; one pair of double quotes is removed. Creates no item itself. The included statements are spliced in; their canvas statements are ignored and their `z` stays local. Cycles, nesting over 16, unreadable files and a missing path warn and are skipped. Needs files: the playground skips it with a warning.
+`use PATH` : includes another file at this point ([6.10](#610-includes-use)). `PATH` is the trimmed rest of the statement; one pair of double quotes is removed. Creates no item itself. The included statements are spliced in; their canvas statements are ignored and their `z` stays local. Only `.wf` files are included; cycles, nesting over 16, unreadable files, other extensions and a missing path warn and are skipped. Needs files: the playground skips it with a warning.
 
 Parts: no. Flags: none. Docks: no. Opaque: no.
 
@@ -1537,6 +1537,7 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 | `".5" is a text size; use .n5` | plain `.N` on `list`, `table`, `chart` or `menu` | flag removed, default used |
 | `no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` | `--check` only ([Check mode](#check-mode)): a character in an item's text that neither the style's font nor any other embedded font has. One warning per distinct character per item. `U+` is the code point, the font is the one the text resolves to | nothing is dropped from the source; the rasteriser draws nothing for it |
 | `use needs a file path` | `use` with no path ([6.10](#610-includes-use)) | skipped |
+| `use only takes .wf files; "PATH" skipped` | `use` of a path that does not end in `.wf` (any case); the file is not read | skipped |
 | `use needs files; not available here` | `use` where files cannot be read (playground, library) | skipped |
 | `use: cannot read "PATH": REASON` | the file is missing, a directory or not UTF-8 | skipped |
 | `use cycle: a.wf -> b.wf -> a.wf` | the `use` would enter a file that is being read | skipped |

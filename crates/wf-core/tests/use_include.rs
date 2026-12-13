@@ -217,3 +217,16 @@ fn findings_name_file_and_line() {
     let r = check(&parse("btn 10 10 100 50 a; btn 20 20 110 60 b"), "", None);
     assert!(!r.json().contains("file"));
 }
+
+#[test]
+fn only_wf_files_are_included_and_others_are_not_read() {
+    let m = Mem::new(&[("notes.txt", "t 1 1 x"), ("notes", "t 1 1 x"), ("a.WF", "t 1 1 up"), ("dir.wf.bak", "t 1 1 x")]);
+    for p in ["notes.txt", "notes", "dir.wf.bak", "wf", ".wf"] {
+        let d = parse_with(&format!("use {}", p), None, &m);
+        assert!(d.items.is_empty(), "{}", p);
+        assert_eq!(msgs(&d), [format!("line 1: \"use {}\": use only takes .wf files; \"{}\" skipped", p, p)]);
+    }
+    let d = parse_with("use a.WF", None, &m);
+    assert!(d.warnings.is_empty(), "{:?}", msgs(&d));
+    assert_eq!(d.items.len(), 1);
+}

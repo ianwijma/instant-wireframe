@@ -1,6 +1,6 @@
 exit: 0
 --- stderr
-warning: s6.10-use/bad.part line 2: "bogus 1 2": unknown command "bogus"
-warning: s6.10-use/bad.part line 3: "btn 10 40 100 70 Go .d": flag ".d" has no effect on btn
+warning: s6.10-use/bad.part.wf line 2: "bogus 1 2": unknown command "bogus"
+warning: s6.10-use/bad.part.wf line 3: "btn 10 40 100 70 Go .d": flag ".d" has no effect on btn
 --- stdout
 <TMP>/out.svg
