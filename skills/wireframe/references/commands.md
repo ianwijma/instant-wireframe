@@ -20,7 +20,7 @@ Every command that makes an item also takes the layer flag `.zN`. Every box comm
 | `av` (`avatar`) | filled disc, label = initials | none | no |
 | `ico` | icon placeholder; label = icon name draws that icon (gear home user plus search bell menu close check more chevron arrow folder file trash edit star heart mail calendar lock download link info), unknown name warns | none | no |
 | `l` (`line`) | line, keeps direction | `.d` | no |
-| `a` (`arrow`) | arrow ending at x2 y2 | `.d .n` (accent) | no |
+| `a` (`arrow`) | arrow ending at x2 y2 | `.d .n` (ink) | no |
 | `p` (`para`) | grey text lines | none | no |
 | `btn` (`button`) | button | `.s` secondary, `.rN` | no |
 | `in` (`input`) | text field, label = placeholder | `.rN` | no |
@@ -62,7 +62,7 @@ Docking follows paint order (layer, then source order), not plain source order. 
 |---|---|---|
 | `t` (`text`) | text, default 15 | `.b .c .r .m .N` |
 | `h` | heading, bold, default 24 | `.c .r .m .N` |
-| `n` (`note`) | note in the accent colour, default 12 | `.b .c .r .N` |
+| `n` (`note`) | note in ink, default 12 | `.b .c .r .N` |
 
 `y` is the top of the text line. `.c` centres on x, `.r` ends at x.
 

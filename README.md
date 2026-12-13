@@ -139,9 +139,9 @@ The full language specification is in [docs/wf-language.md](docs/wf-language.md)
 | `menu` `tip` | overlays with coordinates: dropdown panel (`-` divider) and tooltip (pointer at the bottom centre) |
 | `dim` `blur` `z` | layering effects, `.zN` per item |
 
-Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (accent outline, no fill), `.on` switched on, `.n` accent arrow, `.rN` radius, `.zN` layer.
+Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (ink outline, no fill), `.on` switched on, `.n` ink arrow, `.rN` radius, `.zN` layer.
 Amounts are typed: `.N` text size (`t n h`), `.pN` percent (`slider prog`), `.nN` count (`list table chart`), e.g. `prog 10 10 300 20 .p70`.
-Colours: `.red .green .blue .orange .gray` colour one item, each style has its own shades.
+Colours: `.red .green .blue .orange .gray` colour one item, each style has its own shades. No style adds colour by itself.
 A flag a command does not use, or an unknown `.word` at the end of a label, gives a warning.
 
 ## Use with AI agents

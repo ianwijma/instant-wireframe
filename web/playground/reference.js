@@ -61,7 +61,7 @@ export const FLAGS = [
   [".d", "dashed"],
   [".s", "secondary button"],
   [".on", "switched on"],
-  [".n", "accent arrow"],
+  [".n", "ink arrow"],
   [".rN", "corner radius"],
   [".zN", "layer"],
 ];

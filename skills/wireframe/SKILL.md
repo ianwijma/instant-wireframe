@@ -44,7 +44,7 @@ Config: an optional `~/.config/instant-wireframe/config.yaml` can set a default 
 
 Options: `-f FILE` (else text arguments, else stdin), `-s STYLE|a,b,c|all`, `-o OUT` (`.svg` = SVG, anything else PNG; default `wf.png`), `-x SCALE`, `--seed N`, `--no-config`, `--check [--json] [--items]`.
 
-`-s bold` is the only strictly black-and-white style (`.red .green .blue .orange` still add colour). `--check` also warns (exit 3) about characters the font cannot draw: no symbol or emoji font is bundled, so use plain text or shapes.
+No style adds colour by itself: only `.red .green .blue .orange` do. Styles whose base colours are not neutral: `terminal` (green ink), `blueprint` (blue paper), `whiteboard` (navy ink). `--check` also warns (exit 3) about characters the font cannot draw: no symbol or emoji font is bundled, so use plain text or shapes.
 
 ## Language in 12 lines
 
@@ -69,8 +69,8 @@ Aliases: `box` b, `img` i, `text` t, `line` l, `arrow` a, `note` n, `input` in, 
 |---|---|
 | Canvas | `phone tablet desktop laptop watch square` `WxH` `s W H` `g X Y` `style NAME` |
 | Include | `use parts/header.wf` splices another file in (CLI only; path relative to the including file). The part's canvas statements are ignored and its `z` stays inside it, so a part can keep its own preview canvas |
-| Shapes | `b` box, `i` image, `video`, `o` ellipse, `av` avatar, `ico` icon (`ico 10 10 50 50 gear`: a name draws that icon, see commands.md), `l` line, `a` arrow (`.n` accent), `p` text lines |
-| Text (point) | `t` text, `h` heading, `n` note (accent colour) |
+| Shapes | `b` box, `i` image, `video`, `o` ellipse, `av` avatar, `ico` icon (`ico 10 10 50 50 gear`: a name draws that icon, see commands.md), `l` line, `a` arrow (`.n` ink), `p` text lines |
+| Text (point) | `t` text, `h` heading, `n` note (ink) |
 | Controls | `btn in search sel chk radio tog slider prog seg chip badge` |
 | Content | `list card table chart side` |
 | Docked bars | `status nav tabs kbd` |
