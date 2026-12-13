@@ -42,6 +42,7 @@ Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, b
 
 One command per line or separated by `;`. `#` starts a comment. Boxes take `x1 y1 x2 y2`, points take `x y`.
 Trailing `.flags` tune a shape. Quote labels that need `;` or `#`. Examples are in `explore/examples/`.
+The full language specification is in [docs/wf-language.md](docs/wf-language.md).
 
 | Command | What |
 |---|---|
