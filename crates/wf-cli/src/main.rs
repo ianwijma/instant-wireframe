@@ -20,6 +20,7 @@ fn help() -> String {
   -x <scale>   pixel scale, e.g. 2 for sharp, 0.5 for a small fast image
   --seed <n>   change the hand-drawn wobble
   --time       print timings to stderr
+  -V, --version  print the version
   -h, --help   this text",
         wf_core::style_names().join(", ")
     )
@@ -53,6 +54,10 @@ fn main() {
         match args[i].as_str() {
             "-h" | "--help" => {
                 println!("{}", help());
+                return;
+            }
+            "--version" | "-V" => {
+                println!("wf {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
             "-f" => file = Some(value(&args, &mut i, "-f")),

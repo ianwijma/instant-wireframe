@@ -645,21 +645,21 @@ dependencies = [
 
 [[package]]
 name = "wf-cli"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "wf-core",
 ]
 
 [[package]]
 name = "wf-core"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "resvg",
 ]
 
 [[package]]
 name = "wf-wasm"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
