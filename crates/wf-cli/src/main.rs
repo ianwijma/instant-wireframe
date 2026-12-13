@@ -1,5 +1,7 @@
 //! `wf` command line. Input: argument text, -f file, or stdin.
 
+mod config;
+
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::exit;
@@ -20,8 +22,15 @@ fn help() -> String {
   -x <scale>   pixel scale, e.g. 2 for sharp, 0.5 for a small fast image
   --seed <n>   change the hand-drawn wobble
   --time       print timings to stderr
-  -h, --help   this text",
-        wf_core::style_names().join(", ")
+  --no-config  ignore the config file (for scripts, reproducible output)
+  -h, --help   this text
+
+Config: {} (YAML, one key: \"style: <name>\")
+sets the default style. Order: -s, style statement in the source, config, clean.",
+        wf_core::style_names().join(", "),
+        config::path_from(&|k| std::env::var(k).ok(), cfg!(windows))
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "~/.config/instant-wireframe/config.yaml".to_string())
     )
 }
 
@@ -47,6 +56,7 @@ fn main() {
     let mut seed: Option<f64> = None;
     let mut file: Option<String> = None;
     let mut time = false;
+    let mut no_config = false;
     let mut text: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
@@ -61,6 +71,7 @@ fn main() {
             "-x" => scale = number(&value(&args, &mut i, "-x"), "-x"),
             "--seed" => seed = Some(number(&value(&args, &mut i, "--seed"), "--seed")),
             "--time" => time = true,
+            "--no-config" => no_config = true,
             k => {
                 text = Some(match text {
                     None => k.to_string(),
@@ -81,7 +92,13 @@ fn main() {
             s
         }
     };
-    let res = wf_core::render_auto(&src, style.as_deref(), seed, None);
+    let config_style = if no_config || style.is_some() { None } else { config::load_style(&wf_core::style_names()) };
+    let eff = config::effective_style(
+        style.as_deref(),
+        config_style.is_some() && wf_core::parse(&src).style.is_some(),
+        config_style.as_deref(),
+    );
+    let res = wf_core::render_auto(&src, eff.as_deref(), seed, None);
     let t1 = Instant::now();
     for w in &res.warnings {
         eprintln!("warning: {}", w);

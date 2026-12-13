@@ -18,3 +18,4 @@ Append only. Confirmed by the user.
 | 13 | Releases follow the pr-reviewer pattern: started by hand with a major/minor/patch choice, tag `vX.Y.Z`, tar.gz per target with checksums on a GitHub release, plus an install script. The installable CLI comes first. | .github/workflows/release.yml |
 | 14 | The browser build is attached to the GitHub release as a bundle. npm publishing is wanted later, not now. | .github/workflows/release.yml |
 | 5 | The browser build's size is the main concern. What it includes (PNG, which styles, which fonts) is decided after the size matrix is measured. | this file |
+| 15 | The default style is `clean`. A config file at `~/.config/instant-wireframe/config.yaml` (YAML, honours `$XDG_CONFIG_HOME`; `%APPDATA%\instant-wireframe\config.yaml` on Windows) can set another default with `style: <name>`. CLI only; `--no-config` ignores it. | README.md, crates/wf-cli/src/config.rs |

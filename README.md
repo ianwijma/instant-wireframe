@@ -34,9 +34,36 @@ wf -f screen.wf -s all -o styles.png
 | `-x <scale>` | pixel scale, `2` sharp, `0.5` small |
 | `--seed <n>` | change the hand-drawn wobble |
 | `--time` | print timings to stderr |
+| `--no-config` | ignore the [config file](#configuration) |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
+
+## Configuration
+
+An optional YAML file sets the default style. The built-in default is `clean`.
+
+| Platform | Path |
+|---|---|
+| Linux, macOS | `~/.config/instant-wireframe/config.yaml` (or `$XDG_CONFIG_HOME/instant-wireframe/config.yaml`) |
+| Windows | `%APPDATA%\instant-wireframe\config.yaml` |
+
+```yaml
+style: sketch
+```
+
+`style` is the only key. One style name, no `all`, no lists. Other lines (nesting, lists, unknown keys) and bad values give a warning on stderr and are ignored; a missing file is silent.
+
+Precedence, highest first:
+
+| # | Source |
+|---|---|
+| 1 | `-s` flag |
+| 2 | `style` statement in the wireframe |
+| 3 | config file |
+| 4 | `clean` |
+
+`--no-config` skips the file (for scripts and reproducible output). The browser build never reads it.
 
 ## Input format
 
