@@ -1,6 +1,7 @@
 //! Renderer. Every item draws with its own wobble stream (see `item_seed`),
 //! so adding or removing an item never changes the strokes of the others.
 
+use crate::icons;
 use crate::limits::{self, fmt_num, shorten, warn, At, MAX_LOOP};
 use crate::layout::layout_with;
 use crate::parser::{parse, parse_with, Doc, Item, Resolve, Warning, COLORS};
@@ -303,6 +304,63 @@ impl Ctx {
             d += &self.seg(x1, y1, x2, y2);
         }
         self.out.push(format!("<path d=\"{}\" {}/>", d, stroke_attr(c, sw, o.dash)));
+    }
+
+    /// A polyline as one path (closed with `close`); rough styles wobble each segment.
+    fn pl(&mut self, pts: &[(f64, f64)], close: bool, stroke: &str, sw: f64) {
+        if pts.len() < 2 {
+            return;
+        }
+        let mut d = String::new();
+        for _ in 0..(if self.st.rough != 0.0 && self.st.double { 2 } else { 1 }) {
+            if self.st.rough == 0.0 {
+                for (i, p) in pts.iter().enumerate() {
+                    d += &format!("{}{} {}", if i == 0 { "M" } else { "L" }, f(p.0), f(p.1));
+                }
+                if close {
+                    d += "Z";
+                }
+            } else {
+                for w in pts.windows(2) {
+                    d += &self.seg(w[0].0, w[0].1, w[1].0, w[1].1);
+                }
+                if close {
+                    d += &self.seg(pts[pts.len() - 1].0, pts[pts.len() - 1].1, pts[0].0, pts[0].1);
+                }
+            }
+        }
+        self.out.push(format!("<path d=\"{}\" {}/>", d, stroke_attr(stroke, sw, None)));
+    }
+
+    /// A named icon: the glyph strokes scaled to the box (a small inset, centred).
+    fn icon(&mut self, prims: &[icons::P], x1: f64, y1: f64, w: f64, h: f64, ink: &str) {
+        let s = f64::min(w, h) * 0.92;
+        let k = s / 24.0;
+        let ox = x1 + (w - s) / 2.0;
+        let oy = y1 + (h - s) / 2.0;
+        let sw = if self.st.blocks { 2.5 } else { self.st.sw };
+        let map = |p: &(f64, f64)| (ox + p.0 * k, oy + p.1 * k);
+        for p in prims {
+            match p {
+                icons::P::Line(v) => self.pl(&v.iter().map(map).collect::<Vec<_>>(), false, ink, sw),
+                icons::P::Poly(v) => self.pl(&v.iter().map(map).collect::<Vec<_>>(), true, ink, sw),
+                icons::P::Circle(cx, cy, r) => {
+                    let (cx, cy) = map(&(*cx, *cy));
+                    self.e(cx, cy, r * k, r * k, O { stroke: Some(ink), sw: Some(sw), ..O::default() });
+                }
+                icons::P::Dot(cx, cy, r) => {
+                    let (cx, cy) = map(&(*cx, *cy));
+                    // a round-capped stroke of no length is a steady dot in every style
+                    let rr = f64::max(r * k, sw * 0.75);
+                    self.pl(&[(cx, cy), (cx + 0.01, cy)], false, ink, rr * 2.0);
+                }
+                icons::P::Rect(ax, ay, bx, by, r) => {
+                    let (ax, ay) = map(&(*ax, *ay));
+                    let (bx, by) = map(&(*bx, *by));
+                    self.r(ax, ay, bx, by, O { r: Some(r * k), stroke: Some(ink), sw: Some(sw), ..O::default() });
+                }
+            }
+        }
     }
 
     /// `pt` helper of the rough rect outline.
@@ -1058,9 +1116,18 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 }
             }
             "ico" => {
-                c.r(x1, y1, x2, y2, O { r: Some(f64::min(w, h) * 0.22), fill: Some(if st.blocks { if colored { st.ink } else { st.mute } } else { "none" }), ..O::default() });
-                if !st.blocks {
-                    c.e(cx, cy, w * 0.2, h * 0.2, O::default());
+                let name = label.trim().to_lowercase();
+                let prims = if name.is_empty() { None } else { icons::glyph(&name) };
+                if !name.is_empty() && prims.is_none() {
+                    warn(&mut warnings, &at, format!("unknown icon \"{}\"; known: {}", shorten(label.trim()), icons::NAMES.join(", ")));
+                }
+                if let Some(prims) = prims {
+                    c.icon(&prims, x1, y1, w, h, st.ink);
+                } else {
+                    c.r(x1, y1, x2, y2, O { r: Some(f64::min(w, h) * 0.22), fill: Some(if st.blocks { if colored { st.ink } else { st.mute } } else { "none" }), ..O::default() });
+                    if !st.blocks {
+                        c.e(cx, cy, w * 0.2, h * 0.2, O::default());
+                    }
                 }
             }
             "chart" => {
@@ -1448,5 +1515,26 @@ mod tests {
         let (p, dropped) = parts_of(&many);
         assert_eq!(p.len(), 100);
         assert!(dropped);
+    }
+
+    #[test]
+    fn every_icon_name_draws_a_glyph_without_the_frame() {
+        for name in icons::NAMES {
+            let r = render(&format!("s 60 60; ico 10 10 50 50 {}", name.to_uppercase()), &Opts::default());
+            assert!(r.warnings.is_empty(), "{}: {:?}", name, r.warnings.iter().map(|w| &w.msg).collect::<Vec<_>>());
+            assert!(!r.svg.contains("<rect x=\"10\" y=\"10\""), "{} keeps the frame", name);
+            assert!(r.svg.contains("<path") || r.svg.contains("<ellipse"), "{} draws nothing", name);
+        }
+    }
+
+    #[test]
+    fn unknown_icon_keeps_the_old_shape_and_warns() {
+        let r = render("s 60 60; ico 10 10 50 50 Rocket", &Opts::default());
+        let w: Vec<_> = r.warnings.iter().map(|w| w.msg.as_str()).collect();
+        assert_eq!(w.len(), 1);
+        assert!(w[0].starts_with("unknown icon \"Rocket\"; known: gear, home, user,"), "{}", w[0]);
+        assert!(r.svg.contains("<rect x=\"10\" y=\"10\""));
+        let plain = render("s 60 60; ico 10 10 50 50", &Opts::default());
+        assert!(plain.warnings.is_empty());
     }
 }

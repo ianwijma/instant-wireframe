@@ -38,7 +38,7 @@ export const COMMANDS = [
   ["badge", "badge", "x1 y1 x2 y2", "", "", false, "badge 10 10 40 28 12"],
   ["table", "table", "x1 y1 x2 y2", ".nN", "", true, "table 10 10 300 200 A | B .n3"],
   ["chart", "bar chart", "x1 y1 x2 y2", ".nN", "", false, "chart 10 10 190 120 .n5"],
-  ["ico", "icon", "x1 y1 x2 y2", "", "", false, "ico 10 10 50 50"],
+  ["ico", "icon (label = name: gear, home, user, plus, search, bell, menu, close, check, more, chevron, arrow, folder, file, trash, edit, star, heart, mail, calendar, lock, download, link, info)", "x1 y1 x2 y2", "", "", false, "ico 10 10 50 50 gear"],
   ["side", "sidebar", "x1 y1 x2 y2", "", "", true, "side 0 0 200 300 Home | *Reports"],
   ["nav", "top bar", "[x1 y1 x2 y2]", "", "top 52", true, "nav Title | Back | Edit"],
   ["tabs", "bottom tab bar", "[x1 y1 x2 y2]", "", "bottom 72", true, "tabs Home | *Search | Me"],

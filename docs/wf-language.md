@@ -525,7 +525,7 @@ What takes the colour is whatever the command draws in ink, accent or strong ([7
 | `nav` | title, border, back and action text, chevron | |
 | `tabs` | icons, labels, active highlight, border | |
 | `status` | text, battery, signal | |
-| `ico` | outline, circle | |
+| `ico` | outline, circle (named icon: its strokes) | |
 | `p` | nothing: it is drawn in the muted colour | all |
 
 Ink, accent and strong become one colour, so some parts that a style tells apart are told apart in another way: text on a coloured fill is button text, tracks keep their colour, and `chart` shades the bars that are not highlighted. Parts that are only an outline and a label (`b`, `sel`, `in`) are one colour.
@@ -866,12 +866,18 @@ i 10 10 200 120 Photo
 
 ### `ico`
 
-`ico x1 y1 x2 y2` : icon placeholder. A rounded square (radius 22% of the short side) with a circle (20% of w and h). The label is ignored. In `blocks`: a filled square.
+`ico x1 y1 x2 y2 [name]` : icon. With no label: a placeholder, a rounded square (radius 22% of the short side) with a circle (20% of w and h); in `blocks`: a filled square. With a name as the label: that icon, drawn as line art with no frame.
+
+- **Rule:** The name is matched case-insensitively against exactly these 24: `gear home user plus search bell menu close check more chevron arrow folder file trash edit star heart mail calendar lock download link info`. `chevron` and `arrow` point right, `more` is three dots in a row, `menu` is three lines, `close` is a cross.
+- **Rule:** The glyph is scaled evenly to 92% of the short side of the box and centred, so a box that is not square leaves room on the long side. Strokes have the style's normal stroke width (2.5 px in `blocks`, which has none) and use the ink colour, or the colour flag. Only the dots of `more` and `info` are filled. Wobble and double strokes of the hand-drawn styles apply.
+- **Rule:** An unknown name keeps the placeholder and warns `unknown icon "foo"; known: gear, home, ...` (the name is cut to 24 characters, all 24 names are listed). The name is not drawn as text, so `--check` does not look for its glyphs.
 
 Parts: no. Flags: none. Docks: no. Opaque: no.
 
 ```wf
 ico 10 10 50 50
+ico 60 10 100 50 gear
+ico 110 10 150 50 heart .red
 ```
 
 ### `in`
@@ -1441,7 +1447,7 @@ The grey bars in the body cells of a `table` are random filler ([`table`](#table
 | Body text, one line | `t`; several lines: several `t` |
 | Paragraph filler | `p` |
 | Photo, map, illustration | `i` (with a label), `video` for video |
-| Small icon | `ico` |
+| Small icon | `ico` (with a name such as `gear` for a real icon) |
 | Profile picture | `av` with initials |
 | Main action | `btn`; secondary action `btn .s` |
 | Single-line input | `in`; dropdown `sel`; search `search` |
@@ -1493,6 +1499,7 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 | `needs a layer number; using 0` | `z` with no number | layer reset to 0 |
 | `unknown command "OP"` | first word is not a command, alias, preset or `WxH`. `OP` is lowercased and cut to 24 characters | skipped |
 | `unknown style "x"; valid: clean, sketch, ...` | `style` statement, `-s` or an entry of an `-s` list with an unknown name | ignored |
+| `unknown icon "foo"; known: gear, home, ...` | `ico` with a label that is not one of the 24 icon names ([`ico`](#ico)) | the placeholder shape is drawn |
 | `unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)` | flag-shaped word that is not in the vocabulary ([6.5](#65-trailing-flags)) | word and everything left of it stay in the label |
 | `flag ".d" has no effect on btn` | known flag the command does not use, also a colour flag on `dim` or `blur` | flag removed |
 | `".65" is a text size; use .p65` | plain `.N` on `slider` or `prog` | flag removed, default used |

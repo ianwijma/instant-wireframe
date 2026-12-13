@@ -96,7 +96,9 @@ fn blocks_style_gets_coloured_fills() {
 fn every_style_accepts_one_file_with_all_colours_without_warnings() {
     let mut src = String::from("phone\n");
     for (i, op) in BOX_OPS.iter().chain(POINT_OPS).enumerate() {
-        src += &stmt(op, &format!(".{}", COLORS[i % COLORS.len()]));
+        let line = stmt(op, &format!(".{}", COLORS[i % COLORS.len()]));
+        // `ico` takes an icon name as its label: "Hello" would be an unknown icon
+        src += &if *op == "ico" { line.replace("Hello", "gear") } else { line };
         src += "\n";
     }
     for s in style_names() {

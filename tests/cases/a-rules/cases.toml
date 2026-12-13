@@ -334,6 +334,10 @@ styles = ["blocks"]
 text = true
 ["s9-ico/blocks-style-square"]
 styles = ["blocks"]
+["s9-ico/unknown-name"]
+text = true
+["s9-ico/named-blocks-style"]
+styles = ["blocks"]
 ["s9-in/fill-flag-warns"]
 text = true
 ["s9-l/accent-flag-warns"]

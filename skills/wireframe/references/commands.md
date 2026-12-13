@@ -18,7 +18,7 @@ Every command that makes an item also takes the layer flag `.zN`. Every box comm
 | `video` | video placeholder with play triangle | `.f .o .d .rN` | no |
 | `o` | ellipse | `.f` | no |
 | `av` (`avatar`) | filled disc, label = initials | none | no |
-| `ico` | icon placeholder | none | no |
+| `ico` | icon placeholder; label = icon name draws that icon (gear home user plus search bell menu close check more chevron arrow folder file trash edit star heart mail calendar lock download link info), unknown name warns | none | no |
 | `l` (`line`) | line, keeps direction | `.d` | no |
 | `a` (`arrow`) | arrow ending at x2 y2 | `.d .n` (accent) | no |
 | `p` (`para`) | grey text lines | none | no |

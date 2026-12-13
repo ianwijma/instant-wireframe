@@ -41,6 +41,7 @@ pub const B_COMMANDS: &[Single] = &[
         src: "s 260 160\ni 10 10 120 80 Photo\ni 140 10 250 80 Filled .f\ni 10 90 120 150 Dashed .d\ni 140 90 250 150 Surface .o .r12\n",
     },
     Single { section: "s9-ico", name: "ico", src: "s 200 80\nico 10 10 50 50\nico 70 10 130 70\nico 150 20 180 50\n" },
+    Single { section: "s9-ico", name: "ico-named", src: "s 200 80\nico 10 10 50 50 gear\nico 70 10 130 70 heart .red\nico 150 20 190 40 arrow\n" },
     Single { section: "s9-in", name: "in", src: "s 260 150\nin 10 10 250 50 Email\nin 10 55 250 95 Rounded .r20\nin 10 100 250 140\n" },
     Single { section: "s9-kbd", name: "kbd", src: "s 320 360\nkbd 10 10 310 130\nkbd\n" },
     Single { section: "s9-l", name: "l", src: "s 220 100\nl 10 10 210 10\nl 10 30 210 90\nl 10 50 210 50 .d\n" },
@@ -107,6 +108,37 @@ pub struct Sheet {
 }
 
 pub const B_SHEETS: &[Sheet] = &[
+    // all 24 named icons of `ico`
+    Sheet {
+        section: "s9-ico",
+        name: "icons",
+        scale: "1",
+        src: "s 360 240\n\
+ico 10 10 50 50 gear\n\
+ico 70 10 110 50 home\n\
+ico 130 10 170 50 user\n\
+ico 190 10 230 50 plus\n\
+ico 250 10 290 50 search\n\
+ico 310 10 350 50 bell\n\
+ico 10 70 50 110 menu\n\
+ico 70 70 110 110 close\n\
+ico 130 70 170 110 check\n\
+ico 190 70 230 110 more\n\
+ico 250 70 290 110 chevron\n\
+ico 310 70 350 110 arrow\n\
+ico 10 130 50 170 folder\n\
+ico 70 130 110 170 file\n\
+ico 130 130 170 170 trash\n\
+ico 190 130 230 170 edit\n\
+ico 250 130 290 170 star\n\
+ico 310 130 350 170 heart\n\
+ico 10 190 50 230 mail\n\
+ico 70 190 110 230 calendar\n\
+ico 130 190 170 230 lock\n\
+ico 190 190 230 230 download\n\
+ico 250 190 290 230 link\n\
+ico 310 190 350 230 info\n",
+    },
     // form controls: accent fills, strong track, muted placeholder, surface handle
     Sheet {
         section: "s7.1-colour-roles",
@@ -316,6 +348,7 @@ pub const C_PAIRS: &[Pairs] = &[
     pairs("s9-chk", "chk", "chk 20 20 200 50", "Agree", &[COL, ON, Z], true),
     pairs("s9-h", "h", "h 200 20", "Head", &[COL, ANCHOR, &["", ".m"], &["", ".30"], Z], true),
     pairs("s9-i", "i", "i 20 20 200 120", "Photo", &[COL, FILL_OR_SURFACE, DASH, RAD, Z], true),
+    pairs("s9-ico", "ico-named", "ico 20 20 60 60", "star", &[COL, Z], false),
     pairs("s9-in", "in", "in 20 20 300 64", "Email", &[COL, RAD, Z], true),
     pairs("s9-l", "l", "l 20 20 200 20", "", &[COL, DASH, Z], false),
     pairs("s9-list", "list", "list 20 20 300 160", "", &[COL, COUNT, &["", ".x"], Z], true),
