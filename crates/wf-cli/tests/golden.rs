@@ -149,7 +149,9 @@ fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Ru
                 .replace(&home.to_string_lossy().into_owned(), "<HOME>")
                 .replace(&root().to_string_lossy().into_owned(), "<ROOT>")
                 // the OS message of a missing file differs on Windows
-                .replace("The system cannot find the file specified.", "No such file or directory"),
+                .replace("The system cannot find the file specified.", "No such file or directory")
+                // `wf --version` prints this crate's own version: the expected files hold `wf <VERSION>`
+                .replace(concat!("wf ", env!("CARGO_PKG_VERSION")), "wf <VERSION>"),
         )
     };
     Run { exit: out.status.code().unwrap_or(-1), stdout: norm(&out.stdout), stderr: norm(&out.stderr), raw: out.stdout }
