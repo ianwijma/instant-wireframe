@@ -18,7 +18,10 @@ pub struct Style {
     pub sw: f64,
     pub strong: &'static str,
     pub mute: &'static str,
+    /// Fill/stroke of primary and selected elements; always a base colour.
     pub accent: &'static str,
+    /// Colour of the spec style's rulers and dimension labels.
+    pub marks: &'static str,
     pub btn_text: &'static str,
     pub font: &'static str,
     pub fs: f64,
@@ -36,6 +39,27 @@ pub struct Style {
     pub colors: [&'static str; 5],
 }
 
+impl Style {
+    /// Fill behind a selected (`*`) row, button or tab: the strong colour mixed 25 % toward ink, so
+    /// it stands out from the surface in every style and is still made of base colours only.
+    pub fn sel(&self) -> String {
+        let rgb = |s: &str| -> Option<[f64; 3]> {
+            if s.len() != 7 || !s.starts_with('#') {
+                return None;
+            }
+            let p = |i: usize| u8::from_str_radix(&s[1 + i * 2..3 + i * 2], 16).ok().map(f64::from);
+            Some([p(0)?, p(1)?, p(2)?])
+        };
+        match (rgb(self.ink), rgb(self.strong)) {
+            (Some(f), Some(b)) => {
+                let m = |i: usize| (f[i] * 0.25 + b[i] * 0.75).round() as u8;
+                format!("#{:02x}{:02x}{:02x}", m(0), m(1), m(2))
+            }
+            _ => self.strong.to_string(),
+        }
+    }
+}
+
 /// The clean values; every other style is this plus overrides.
 pub const BASE: Style = Style {
     bg: "#ffffff",
@@ -44,7 +68,8 @@ pub const BASE: Style = Style {
     sw: 1.5,
     strong: "#e9ecf0",
     mute: "#a3a9b3",
-    accent: "#2563eb",
+    accent: "#2b2f36",
+    marks: "#d6249f",
     btn_text: "#ffffff",
     font: SANS,
     fs: 1.0,
@@ -73,7 +98,7 @@ fn sketch() -> Style {
         hachure: true,
         strong: "#cfc8b8",
         mute: "#9b958a",
-        accent: "#e4572e",
+        accent: "#33312e",
         font: "'Patrick Hand', 'Comic Sans MS', cursive",
         fs: 1.15,
         radius: 0.0,
@@ -92,7 +117,7 @@ fn drawn() -> Style {
         hachure: true,
         strong: "#b8c4d6",
         mute: "#8a8f98",
-        accent: "#1971c2",
+        accent: "#1e1e1e",
         font: "'Indie Flower', 'Comic Sans MS', cursive",
         fs: 1.12,
         radius: 9.0,
@@ -110,7 +135,7 @@ fn blueprint() -> Style {
         sw: 1.2,
         strong: "#3566a8",
         mute: "#8fb3e6",
-        accent: "#ffd166",
+        accent: "#eaf2ff",
         btn_text: "#1d4f91",
         font: MONO,
         fs: 0.92,
@@ -131,7 +156,7 @@ fn dark() -> Style {
         ink: "#d8dce4",
         strong: "#2a2f3a",
         mute: "#5d6470",
-        accent: "#7c9cff",
+        accent: "#d8dce4",
         btn_text: "#0d1017",
         radius: 8.0,
         dim: 0.6,
@@ -150,7 +175,7 @@ fn whiteboard() -> Style {
         rough: 1.3,
         strong: "#dbe4f5",
         mute: "#94a3b8",
-        accent: "#dc2626",
+        accent: "#1e3a8a",
         font: "'Permanent Marker', 'Comic Sans MS', cursive",
         fs: 0.95,
         radius: 0.0,
@@ -171,7 +196,7 @@ fn notebook() -> Style {
         hachure: true,
         strong: "#c4c4c4",
         mute: "#a9abb0",
-        accent: "#2a6fdb",
+        accent: "#55585e",
         font: "Kalam, 'Comic Sans MS', cursive",
         fs: 1.05,
         radius: 0.0,
@@ -223,7 +248,7 @@ fn spec() -> Style {
     Style {
         ink: "#4b5563",
         sw: 1.0,
-        accent: "#d6249f",
+        accent: "#4b5563",
         radius: 0.0,
         dims: true,
         colors: ["#d92d20", "#15803d", "#1d4ed8", "#c2410c", "#6b7280"],

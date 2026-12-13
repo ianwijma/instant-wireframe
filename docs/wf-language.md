@@ -403,11 +403,12 @@ Effect of an active part:
 
 | Command | Active part effect |
 |---|---|
-| `list`, `menu` | row text is bold |
-| `seg` | segment filled with the accent colour, text in the button text colour, bold |
-| `side` | row highlighted, icon and text in the accent colour, bold |
-| `tabs` | icon and text in the accent colour, bold |
-| `modal` | bold text, only on parts 3 and up (the buttons) |
+| `list` | row filled with the selection fill ([7.1](#71-colour-roles)), bold text |
+| `menu` | row filled with the selection fill, bold text |
+| `seg` | segment filled with the accent colour (the style's ink), text in the button text colour, bold |
+| `side` | row filled with the selection fill, bold text |
+| `tabs` | icon box filled with ink, bold text |
+| `modal` | button filled with the selection fill, bold text, only on parts 3 and up (the buttons) |
 | `nav`, `table` | the `*` is removed, nothing else changes. The same holds for the title and body parts of `modal` |
 
 ### 6.5 Trailing flags
@@ -430,7 +431,7 @@ Effect of an active part:
 | `.red .green .blue .orange .gray` | colour flag | [6.9](#69-colour-flags) |
 
 - **Rule:** If a kind appears more than once, the leftmost occurrence wins (words are removed right to left, later removals overwrite). A duplicate is still removed and clamped like the first.
-- `.r` and `.n` (no digits) are named flags (right anchor, accent arrow). `.r8` and `.n4` have digits and are the radius and count flags. `.on` and `.o` are different names, and `.b` is the bold flag, not the start of `.blue`: words are matched whole.
+- `.r` and `.n` (no digits) are named flags (right anchor, ink arrow). `.r8` and `.n4` have digits and are the radius and count flags. `.on` and `.o` are different names, and `.b` is the bold flag, not the start of `.blue`: words are matched whole.
 - Flags cannot be negative or decimal: `.z-1` and `.2.5` are not flags and stay in the label.
 
 ```wf warn
@@ -444,12 +445,12 @@ t 20 20 Photo .jpg
 | `.b` | `t n` | bold text. (`h` is always bold: `.b` on `h` warns `has no effect`) |
 | `.c` | `t n h` | centre anchor: x is the text centre. `.c` wins over `.r` |
 | `.r` | `t n h` | right anchor: x is the text end |
-| `.m` | `t h` | muted colour. `n` is always the accent colour: `.m` on `n` warns `has no effect` |
+| `.m` | `t h` | muted colour. `n` is always drawn in ink: `.m` on `n` warns `has no effect` |
 | `.f` | `b i video o chip` | fill with the strong colour (`av` is always filled: `.f` on `av` warns). Opacity: [8.2](#82-opaque-and-transparent-components) |
 | `.o` | `b i video` | fill with the surface colour. Opacity: [8.2](#82-opaque-and-transparent-components) |
 | `.d` | `b i video l a` | dashed stroke (`6 4`) |
-| `.s` | `btn` | secondary button: accent outline, accent text, no fill |
-| `.n` | `a` | arrow in the accent colour |
+| `.s` | `btn` | secondary button: ink outline, ink text, no fill |
+| `.n` | `a` | arrow in ink |
 | `.on` | `chk radio tog` | switched on (same as a leading `*` on the label) |
 | `.x` | `list` | no row chevron (text, separators and placeholder lines are unchanged) |
 | `.red .green .blue .orange .gray` | every box command and `t n h` | colour ([6.9](#69-colour-flags)) |
@@ -486,8 +487,8 @@ Three flags carry a number, each with its own meaning. The meaning is in the nam
 - **Rule:** A colour flag is accepted on every drawable command: all 35 box commands and `t n h`. On `dim` and `blur` it warns `has no effect`.
 - **Rule:** Two colour flags on one statement: the leftmost wins (`.red .blue` is red).
 - **Rule:** The flag replaces three of the style's colours, for that item only: ink, accent and strong ([7.1](#71-colour-roles)). Background, surface, muted and button text keep their style values. Other items are not affected.
-- **Rule:** The coloured parts are strokes and outlines, the text of `t n h` and of controls without a fill, and the accent and strong fills.
-- **Rule:** Text or a mark drawn ON a coloured fill uses the button text colour of the style, so it stays readable: the initials of `av`, the label of `b`, `o` and `chip` with `.f`, the label of `btn`, `badge`, the active part of `seg`, the header text of `table`, the active row of `side`, the label of `toast`.
+- **Rule:** The coloured parts are strokes and outlines, the text of `t n h` and of controls without a fill, and the accent and strong fills. The selection fill ([7.1](#71-colour-roles)) of the active `list` row, `menu` row, `side` row and `modal` button is the colour too (the text on it is button text); the ink-filled icon of the active `tab` is the colour.
+- **Rule:** Text or a mark drawn ON a coloured fill uses the button text colour of the style, so it stays readable: the initials of `av`, the label of `b`, `o` and `chip` with `.f`, the label of `btn`, `badge`, the active part of `seg`, the header text of `table`, the active row of `side`, `menu` and `list`, the active button of `modal`, the label of `toast`.
 - **Rule:** A track or background that shows the remaining part keeps its normal style colour, so the amount stays visible: the track of `prog` and `slider`, the off track of `tog`, the background of `seg` in `blocks`.
 - **Rule:** In `chart` the highlighted bar (the second-last) has the colour; the other bars have 40 % of it over the background colour of the style.
 - In `blocks` the flag makes bars and fills coloured.
@@ -589,24 +590,28 @@ A style controls colours, stroke width, font and size factor, hand-drawn wobble,
 | surface | fill of `.o`, `card`, `menu`, `modal`, `sheet`, `nav`, `tabs`, `side`, key caps, slider handle |
 | ink | text, outlines, the frame, `toast` pill, `tip` bubble |
 | strong | `.f` fills, `av`, progress track, selected rows, table header, keyboard |
+| selection fill | derived, not a field: the strong colour mixed 25 % toward ink. Behind the active (`*`) row of `list`, `menu` and `side` and the active button of `modal`; clearly visible on the surface in every style, and no weight is needed to tell it apart |
 | muted | placeholders, separators, placeholder lines, `.m` text |
-| accent | `btn`, `badge`, active parts, `n`, `.n`, switches that are on |
+| accent | `btn`, `badge`, active `seg` part, `prog`, `slider`, switches that are on, check and radio marks, highlighted `chart` bar, `n`, `.n`, `nav` back and action. Always a base colour: equal to ink in every style except `blocks` (neutral grey `#6b7280`) |
+| marks | `spec` rulers and size labels (magenta `#d6249f`, all styles share the field, only `spec` draws it) |
 | button text | text on accent fills (`btn`, `badge`, active `seg` part) |
+
+No style adds colour by itself. Primary elements use an ink fill, selected rows use the strong (neutral) fill, and colour comes only from the colour flags ([6.9](#69-colour-flags)). Styles whose base colours are not neutral: `terminal` (green ink), `blueprint` (blue paper), `whiteboard` (navy ink).
 
 Every colour per style. The `dim` column is the default opacity of [`dim`](#dim).
 
 | Style | Background | Surface | Ink | Strong | Muted | Accent | Button text | Dim |
 |---|---|---|---|---|---|---|---|---|
-| `clean` (default) | `#ffffff` | `#ffffff` | `#2b2f36` | `#e9ecf0` | `#a3a9b3` | `#2563eb` | `#ffffff` | 0.45 |
-| `sketch` | `#fbf8f1` | `#fbf8f1` | `#33312e` | `#cfc8b8` | `#9b958a` | `#e4572e` | `#ffffff` | 0.45 |
-| `drawn` | `#ffffff` | `#ffffff` | `#1e1e1e` | `#b8c4d6` | `#8a8f98` | `#1971c2` | `#ffffff` | 0.45 |
-| `blueprint` | `#1d4f91` | `#1d4f91` | `#eaf2ff` | `#3566a8` | `#8fb3e6` | `#ffd166` | `#1d4f91` | 0.55 |
-| `dark` | `#15171c` | `#1b1e25` | `#d8dce4` | `#2a2f3a` | `#5d6470` | `#7c9cff` | `#0d1017` | 0.6 |
-| `whiteboard` | `#fdfdfd` | `#fdfdfd` | `#1e3a8a` | `#dbe4f5` | `#94a3b8` | `#dc2626` | `#ffffff` | 0.45 |
-| `notebook` | `#fffef8` | `#fffef8` | `#55585e` | `#c4c4c4` | `#a9abb0` | `#2a6fdb` | `#ffffff` | 0.45 |
+| `clean` (default) | `#ffffff` | `#ffffff` | `#2b2f36` | `#e9ecf0` | `#a3a9b3` | `#2b2f36` | `#ffffff` | 0.45 |
+| `sketch` | `#fbf8f1` | `#fbf8f1` | `#33312e` | `#cfc8b8` | `#9b958a` | `#33312e` | `#ffffff` | 0.45 |
+| `drawn` | `#ffffff` | `#ffffff` | `#1e1e1e` | `#b8c4d6` | `#8a8f98` | `#1e1e1e` | `#ffffff` | 0.45 |
+| `blueprint` | `#1d4f91` | `#1d4f91` | `#eaf2ff` | `#3566a8` | `#8fb3e6` | `#eaf2ff` | `#1d4f91` | 0.55 |
+| `dark` | `#15171c` | `#1b1e25` | `#d8dce4` | `#2a2f3a` | `#5d6470` | `#d8dce4` | `#0d1017` | 0.6 |
+| `whiteboard` | `#fdfdfd` | `#fdfdfd` | `#1e3a8a` | `#dbe4f5` | `#94a3b8` | `#1e3a8a` | `#ffffff` | 0.45 |
+| `notebook` | `#fffef8` | `#fffef8` | `#55585e` | `#c4c4c4` | `#a9abb0` | `#55585e` | `#ffffff` | 0.45 |
 | `terminal` | `#0b0f0b` | `#0b0f0b` | `#39ff7a` | `#123a1f` | `#1f8a45` | `#39ff7a` | `#0b0f0b` | 0.6 |
 | `blocks` | `#eef0f3` | `#ffffff` | `#9aa1ac` | `#d3d7dd` | `#c3c8d0` | `#6b7280` | `#ffffff` | 0.45 |
-| `spec` | `#ffffff` | `#ffffff` | `#4b5563` | `#e9ecf0` | `#a3a9b3` | `#d6249f` | `#ffffff` | 0.45 |
+| `spec` | `#ffffff` | `#ffffff` | `#4b5563` | `#e9ecf0` | `#a3a9b3` | `#4b5563` | `#ffffff` | 0.45 |
 | `bold` | `#ffffff` | `#ffffff` | `#000000` | `#dddddd` | `#777777` | `#000000` | `#ffffff` | 0.45 |
 
 Shades of the colour flags ([6.9](#69-colour-flags)). Every shade has a contrast of at least 3.0 against the style's background, its surface colour and its button text colour.
@@ -720,7 +725,7 @@ Entry format: syntax, then a line `Alias / Parts / Flags / Docks / Opaque`, then
 
 `a x1 y1 x2 y2` : arrow. Line from point 1 to point 2 with an arrowhead (two 9 px barbs, +/-0.45 rad) at `(x2, y2)`.
 
-Alias: `arrow`. Parts: no. Flags: `.d` dashed, `.n` accent colour. Docks: no. Opaque: no. The label is ignored. Direction is kept (no corner normalisation).
+Alias: `arrow`. Parts: no. Flags: `.d` dashed, `.n` ink colour. Docks: no. Opaque: no. The label is ignored. Direction is kept (no corner normalisation).
 
 ```wf
 a 10 10 200 80 .n
@@ -749,7 +754,7 @@ b 8 90 48 126 logo .o .11
 
 ### `badge`
 
-`badge x1 y1 x2 y2 [label]` : accent-filled pill (radius h/2), bold label 11 px in the button text colour, centred. Use at least 18 px height.
+`badge x1 y1 x2 y2 [label]` : ink-filled pill (radius h/2), bold label 11 px in the button text colour, centred. Use at least 18 px height.
 
 Parts: no. Flags: none. Docks: no. Opaque: yes.
 
@@ -774,7 +779,7 @@ blur 6
 
 ### `btn`
 
-`btn x1 y1 x2 y2 label` : button. Solid accent fill and outline, bold 14 px label in the button text colour, centred. With `.s`: no fill, accent outline, accent text (the secondary button).
+`btn x1 y1 x2 y2 label` : button. Solid ink fill and outline, bold 14 px label in the button text colour, centred. With `.s`: no fill, ink outline, ink text (the secondary button).
 
 Parts: no. Flags: `.s`, `.rN`. Docks: no. Opaque: yes, except with `.s`.
 
@@ -795,7 +800,7 @@ card 10 10 190 160 Trip
 
 ### `chart`
 
-`chart x1 y1 x2 y2` : bar chart. `.nN` bars (default 6, 0 to 1000; `.n0` draws only the axes) with random heights (25% to 95% of `h - 12`, seeded, [12.3](#123-determinism-and-seed)). The second-last bar uses the accent colour. Axes on the left and bottom. The label is ignored.
+`chart x1 y1 x2 y2` : bar chart. `.nN` bars (default 6, 0 to 1000; `.n0` draws only the axes) with random heights (25% to 95% of `h - 12`, seeded, [12.3](#123-determinism-and-seed)). The second-last bar is drawn in ink. Axes on the left and bottom. The label is ignored.
 
 Parts: no. Flags: `.nN` (plain `.N` warns `use .nN`). Docks: no. Opaque: no (bars are filled, the rest is not).
 
@@ -817,7 +822,7 @@ chip 10 10 80 38 Tag .f
 
 ### `chk`
 
-`chk x1 y1 x2 y2 [label]` : checkbox. A square of `min(h, 18)` at the left, vertically centred, with a check mark in the accent colour when on. The 14 px label starts at `x1 + size + 9`.
+`chk x1 y1 x2 y2 [label]` : checkbox. A square of `min(h, 18)` at the left, vertically centred, with a check mark in ink when on. The 14 px label starts at `x1 + size + 9`.
 
 Parts: no (only the leading `*` counts, [6.4](#64-parts-and-the-active-marker)). Flags: `.on`. Docks: no. Opaque: no. On when `.on` is given or the label starts with `*`.
 
@@ -920,7 +925,7 @@ l 10 10 200 10 .d
 
 `list x1 y1 x2 y2 [row | row ...]` : list of rows of equal height `h / rows`. Row count = number of parts, or `.nN` (default 4) when the label is empty. Each row: 14 px text at `x1+14`, a right chevron at `x2-16`, a bottom separator. An empty label shows grey placeholder lines in the rows. `.nN` is ignored when there is a label; `.n0` with an empty label draws no rows.
 
-Parts: yes (an active part is bold). Flags: `.nN` (plain `.N` warns `use .nN`), `.x` (no right chevron; nothing else changes). Docks: no. Opaque: no.
+Parts: yes (an active part is bold, with the selection fill). Flags: `.nN` (plain `.N` warns `use .nN`), `.x` (no right chevron; nothing else changes). Docks: no. Opaque: no.
 
 ```wf
 list 10 10 300 190 Inbox | *Sent | Drafts
@@ -930,9 +935,9 @@ list 10 390 300 470 Name | Email | Phone .x
 
 ### `menu`
 
-`menu x1 y1 x2 y2 item | *item | - | item` : dropdown or context menu panel: rounded box (radius default 1.5 x the style radius), surface fill, outline. One row per part, all of equal height `h / rows`, 14 px text at `x1+14`, centred vertically. No chevrons. A part that is exactly `-` is a divider: a thin line between the neighbouring rows; it takes no row height (a divider at the start or end, or a second one in a row, draws nothing). The active part (`*item`) is bold, as in `list`. An empty label shows `.nN` placeholder rows (default 4). It is an overlay: draw it after the content it covers, it never gives `overlap` or `hidden` findings.
+`menu x1 y1 x2 y2 item | *item | - | item` : dropdown or context menu panel: rounded box (radius default 1.5 x the style radius), surface fill, outline. One row per part, all of equal height `h / rows`, 14 px text at `x1+14`, centred vertically. No chevrons. A part that is exactly `-` is a divider: a thin line between the neighbouring rows; it takes no row height (a divider at the start or end, or a second one in a row, draws nothing). The active part (`*item`) is bold and has the selection fill behind its row ([7.1](#71-colour-roles)), like `side`. An empty label shows `.nN` placeholder rows (default 4). It is an overlay: draw it after the content it covers, it never gives `overlap` or `hidden` findings.
 
-Parts: yes (an active part is bold). Flags: `.rN`, `.nN` (only when the label is empty; plain `.N` warns `use .nN`), `.zN`, colour flags. Docks: no. Opaque: yes.
+Parts: yes (an active part is bold, with the selection fill). Flags: `.rN`, `.nN` (only when the label is empty; plain `.N` warns `use .nN`), `.zN`, colour flags. Docks: no. Opaque: yes.
 
 ```wf
 menu 10 10 170 150 Profile | *Settings | - | Sign out
@@ -941,7 +946,7 @@ menu 180 10 280 110 .n3
 
 ### `modal`
 
-`modal [x1 y1 x2 y2] title | body | button | button ...` : dialog. Part 1: title (17 px, bold, centred). Part 2: body (13 px, muted, one line); empty or missing: grey placeholder lines. Parts 3 and up: buttons in a 46 px row at the bottom, equal width, accent text, bold when active. Radius default 2 x the style radius.
+`modal [x1 y1 x2 y2] title | body | button | button ...` : dialog. Part 1: title (17 px, bold, centred). Part 2: body (13 px, muted, one line); empty or missing: grey placeholder lines. Parts 3 and up: buttons in a 46 px row at the bottom, equal width, ink text; the active button (`*`) gets the selection fill ([7.1](#71-colour-roles)) and bold text. Radius default 2 x the style radius.
 
 Parts: yes (`*` is removed from title and body without effect). Flags: `.rN`. Docks: yes, centred, `w = min(W-48, 340)`, `h = 190` ([5.3](#53-docking)). Opaque: yes.
 
@@ -951,17 +956,17 @@ modal Delete item? | This cannot be undone. | Cancel | *Delete
 
 ### `n`
 
-`n x y label` : note or annotation. Default nominal size 12, always the accent colour. `y` is the top of the text line.
+`n x y label` : note or annotation. Default nominal size 12, always drawn in ink. `y` is the top of the text line.
 
-Parts: no. Flags: `.b`, `.c`, `.r`, `.N` (`.m` warns: `n` is always the accent colour). Docks: no. Opaque: no.
+Parts: no. Flags: `.b`, `.c`, `.r`, `.N` (`.m` warns: `n` is always drawn in ink). Docks: no. Opaque: no.
 
 ```wf
-n 20 20 A note in the accent colour
+n 20 20 A note in ink
 ```
 
 ### `nav`
 
-`nav [title | back | action]` : navigation bar, 52 px, surface fill, bottom border. Part 1: title, centred, bold, 16 px. Part 2: back label with a left chevron (drawn by the command: write `Back`, not `< Back`), accent colour. Part 3: right action, accent colour. Empty parts are skipped.
+`nav [title | back | action]` : navigation bar, 52 px, surface fill, bottom border. Part 1: title, centred, bold, 16 px. Part 2: back label with a left chevron (drawn by the command: write `Back`, not `< Back`), in ink. Part 3: right action, in ink. Empty parts are skipped.
 
 Parts: yes (`*` is removed without effect). Flags: none. Docks: yes, `0, top, W, top+52`. Opaque: yes.
 
@@ -1008,7 +1013,7 @@ tablet
 
 ### `prog`
 
-`prog x1 y1 x2 y2` : progress bar. A pill filling the whole rectangle height: strong track, accent fill to `.pN` percent (default 50; `.p0` is 0 percent). The label is ignored.
+`prog x1 y1 x2 y2` : progress bar. A pill filling the whole rectangle height: strong track, ink fill to `.pN` percent (default 50; `.p0` is 0 percent). The label is ignored.
 
 Parts: no. Flags: `.pN` (plain `.N` warns `use .pN`). Docks: no. Opaque: yes.
 
@@ -1018,7 +1023,7 @@ prog 10 10 300 20 .p70
 
 ### `radio`
 
-`radio x1 y1 x2 y2 [label]` : like `chk`, but a circle of diameter `min(h, 18)` with a dot in the accent colour when on.
+`radio x1 y1 x2 y2 [label]` : like `chk`, but a circle of diameter `min(h, 18)` with a dot in ink when on.
 
 Parts: no (only the leading `*` counts). Flags: `.on`. Docks: no. Opaque: no.
 
@@ -1046,7 +1051,7 @@ search 10 10 300 50
 
 ### `seg`
 
-`seg x1 y1 x2 y2 A | *B | C` : segmented control: equal columns, one per part, 13 px labels centred. The active part is filled with the accent colour. No parts: only the outline is drawn.
+`seg x1 y1 x2 y2 A | *B | C` : segmented control: equal columns, one per part, 13 px labels centred. The active part is filled with ink. No parts: only the outline is drawn.
 
 Parts: yes. Flags: `.rN`. Docks: no. Opaque: no (the active segment is filled).
 
@@ -1076,7 +1081,7 @@ sheet Share
 
 ### `side`
 
-`side x1 y1 x2 y2 item | *item ...` : sidebar panel with a right border. One 40 px row per part, starting at `y1 + 12`, each with a small square icon and a 13 px label. The active row is highlighted, with accent icon and bold text. It does not dock: coordinates are required.
+`side x1 y1 x2 y2 item | *item ...` : sidebar panel with a right border. One 40 px row per part, starting at `y1 + 12`, each with a small square icon and a 13 px label. The active row is highlighted with the selection fill ([7.1](#71-colour-roles)), with bold text. It does not dock: coordinates are required.
 
 Parts: yes. Flags: none. Docks: no. Opaque: yes.
 
@@ -1137,7 +1142,7 @@ table 10 10 300 160 Name | Role | Team .n3
 
 ### `tabs`
 
-`tabs [tab | *tab ...]` : tab bar, 72 px, surface fill, top border. Equal columns, each with a rounded square icon and a 10.5 px label. The active tab uses the accent colour and bold.
+`tabs [tab | *tab ...]` : tab bar, 72 px, surface fill, top border. Equal columns, each with a rounded square icon and a 10.5 px label. The active tab has an ink-filled icon box and bold text.
 
 Parts: yes. Flags: none. Docks: yes, `0, bot-72, W, bot`. Opaque: yes.
 
