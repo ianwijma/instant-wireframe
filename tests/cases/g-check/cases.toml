@@ -83,6 +83,12 @@ text = true
 exit = 4
 args = ["--check"]
 
+["s12.2-check-kinds/text-overflow-b-size"]
+svg = false
+text = true
+exit = 4
+args = ["--check"]
+
 ["s12.2-check-kinds/hidden-by-bar"]
 svg = false
 text = true

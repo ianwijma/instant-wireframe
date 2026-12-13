@@ -193,6 +193,8 @@ text = true
 text = true
 ["s6.7-typed-amounts/plain-number-on-table-warns"]
 text = true
+["s6.7-typed-amounts/text-size-b-zero-clamped"]
+text = true
 ["s6.7-typed-amounts/text-size-on-button-no-effect"]
 text = true
 ["s6.7-typed-amounts/text-size-over-range-clamped"]

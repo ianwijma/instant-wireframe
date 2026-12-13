@@ -145,7 +145,7 @@ fn fits(doc: &Doc, e: &Entry) -> Vec<Fit> {
     let one = |size: f64, bold: bool, space: f64| -> Vec<Fit> { vec![(label.clone(), size, bold, space)] };
     let cells = |size: f64, space: f64| -> Vec<Fit> { parts.iter().map(|p| (p.t.clone(), size, p.on, space)).collect() };
     match it.op.as_str() {
-        "b" => one(14.0, false, w - 16.0),
+        "b" => one(it.size.unwrap_or(14.0), false, w - 16.0),
         "btn" => one(14.0, true, w - 16.0),
         "i" => one(13.0, false, w - 12.0),
         "o" | "av" => one(f64::min(14.0, h * 0.4), true, w * 0.7),

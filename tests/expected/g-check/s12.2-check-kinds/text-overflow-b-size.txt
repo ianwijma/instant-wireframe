@@ -1,0 +1,5 @@
+exit: 4
+--- stderr
+--- stdout
+line 2 text-overflow: b "A label that is long" text is 114px wide, 74px fit
+check: 1 findings (0 overlap, 0 outside, 1 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs

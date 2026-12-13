@@ -341,7 +341,7 @@ pub fn flags_for(op: &str) -> Vec<String> {
 
 /// Which of the typed amounts a command takes: `.N` text size.
 fn takes_size(op: &str) -> bool {
-    POINT.contains(&op)
+    POINT.contains(&op) || op == "b"
 }
 
 /// Scans trailing flag words right to left and fills `it`. Stops at the first

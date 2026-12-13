@@ -61,7 +61,7 @@ Columns: `cmd` is the command (aliases in the entry). `args` is the numbers it r
 |---|---|---|---|---|---|
 | [`a`](#a) | x1 y1 x2 y2 | no | `.d .n` | no | `a 10 10 200 80 .n` |
 | [`av`](#av) | x1 y1 x2 y2 | no | none | no | `av 10 10 50 50 AB` |
-| [`b`](#b) | x1 y1 x2 y2 | no | `.f .o .d .rN` | no | `b 10 10 200 80 Card .f` |
+| [`b`](#b) | x1 y1 x2 y2 | no | `.f .o .d .rN .N` | no | `b 10 10 200 80 Card .f` |
 | [`badge`](#badge) | x1 y1 x2 y2 | no | none | no | `badge 10 10 40 28 12` |
 | [`blur`](#blur) | [radius] | no | none | no | `blur 6` |
 | [`btn`](#btn) | x1 y1 x2 y2 | no | `.s .rN` | no | `btn 16 700 374 744 Send` |
@@ -457,11 +457,11 @@ Three flags carry a number, each with its own meaning. The meaning is in the nam
 
 | Flag | Meaning | Commands | Default | Range |
 |---|---|---|---|---|
-| `.N` | nominal text size in px | `t n h` | `t` 15, `n` 12, `h` 24 | 1 .. 512 |
+| `.N` | nominal text size in px | `t n h b` | `t` 15, `n` 12, `h` 24, `b` 14 | 1 .. 512 |
 | `.pN` | percent of the width | `slider` (handle position), `prog` (filled part) | 50 | 0 .. 100 |
 | `.nN` | count | `list` (rows, only when the label is empty), `table` (body rows; a header row is added), `chart` (bars) | `list` 4, `table` 4, `chart` 6 | 0 .. 1000 |
 
-- **Rule:** Plain `.N` is only a text size. On `slider` and `prog` it warns `".65" is a text size; use .p65`, on `list`, `table` and `chart` it warns `".5" is a text size; use .n5`. In both cases it is not applied (the default stays). On every other command it warns `has no effect`.
+- **Rule:** Plain `.N` is only a text size. On `slider` and `prog` it warns `".65" is a text size; use .p65`, on `list`, `table` and `chart` it warns `".5" is a text size; use .n5`. In both cases it is not applied (the default stays). On every other command (all box commands except `b`) it warns `has no effect`. On `b` it sizes the label: `b 8 8 48 44 logo .11` draws `logo` at 11 px (times the font factor, like `t`).
 - **Rule:** `.pN` on any other command, and `.nN` on any other command, warn `has no effect` and are removed.
 - **Rule:** Zero is a real zero. `.p0` is 0 percent (an empty bar, a handle at the left end). `.n0` draws no rows or bars: `list` has no rows, `chart` has only its axes, `table` has only its header row. A `list` with a label ignores `.nN`: the number of parts is the number of rows.
 - **Rule:** `.0` as a text size is clamped to 1 with the warning `text size: you entered 0, using 1`.
@@ -703,12 +703,13 @@ av 10 10 60 60 AB
 
 ### `b`
 
-`b x1 y1 x2 y2 [label]` : the plain rectangle (alias `box`). The label is always centred in the rectangle, 14 px, not bold. To title a container, draw the title with a separate `t` or `h`.
+`b x1 y1 x2 y2 [label]` : the plain rectangle (alias `box`). The label is always centred in the rectangle, 14 px (or `.N`), not bold. To title a container, draw the title with a separate `t` or `h`.
 
-Alias: `box`. Parts: no. Flags: `.f` strong fill, `.o` surface fill, `.d` dashed, `.rN`. Docks: no. Opaque: only with `.f` or `.o` ([8.2](#82-opaque-and-transparent-components)).
+Alias: `box`. Parts: no. Flags: `.f` strong fill, `.o` surface fill, `.d` dashed, `.rN`, `.N` label size. Docks: no. Opaque: only with `.f` or `.o` ([8.2](#82-opaque-and-transparent-components)).
 
 ```wf
 b 10 10 200 80 Centred label .f
+b 8 90 48 126 logo .o .11
 ```
 
 ### `badge`
@@ -1552,7 +1553,7 @@ number-end  = ? lookahead, not consumed: the next character is whitespace, "," o
 sep         = ( ws , [ "," , [ ws ] ] ) | ( "," , [ ws ] ) ;   (* never empty: a number ends at whitespace, comma or end *)
 label       = ? any text; "\" + flag-shaped word is plain text; for list seg side table nav tabs modal parts are separated by an unescaped "|" ? ;
 flag        = size | percent | count | radius | layer | named | colour ;
-size        = "." , digit , { digit } ;         (* t n h *)
+size        = "." , digit , { digit } ;         (* t n h b *)
 percent     = ".p" , digit , { digit } ;        (* slider prog *)
 count       = ".n" , digit , { digit } ;        (* list table chart *)
 radius      = ".r" , digit , { digit } ;        (* b i video btn in seg sel card modal sheet *)
