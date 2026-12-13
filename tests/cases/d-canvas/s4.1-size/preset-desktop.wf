@@ -1,0 +1,6 @@
+desktop
+side 0 0 220 900 Home | *Reports | Admin
+h 260 30 Dashboard
+table 260 90 1400 400 Name | Role | Team .n6
+chart 260 440 800 860 .n8
+b 1300 800 1600 1000 Clipped corner

@@ -671,7 +671,7 @@ A component is opaque if it paints a fill that hides what is under it. Outline-o
 
 - Parts of transparent components can be filled (the `table` header row, `chart` bars, the active `seg` segment). The rest of the component stays transparent.
 - **Exception, hatching:** in `sketch`, `drawn` and `notebook`, `.f` on `b`, `i` and `video` draws hatch lines instead of a solid fill when the radius is smaller than a third of the height. Hatch lines do not hide what is under them. `.o` on `i` and `video` is hatched the same way (with the surface colour). `.o` on `b`, `.f` on `o` and `.f` on `chip` are solid in every style. A large radius (`.r` of at least a third of the height) makes `.f` solid again.
-- In `blocks`, `b i video in search sel seg chip table ico` and the rows of `list` get fills, so they hide what is under them. `o`, `l`, `a`, `slider`, `p` and `chart` do not.
+- In `blocks`, `b i video in search sel seg chip table ico`, the box of `chk` and the circle of `radio`, and the rows of `list` get fills, so they hide what is under them. `o`, `l`, `a`, `slider`, `p` and `chart` do not.
 - To place a transparent component over a busy area, put an opaque `b ... .o` under it. A fill drawn after text covers the text (`o ... .f` after a `t` hides it).
 
 ---

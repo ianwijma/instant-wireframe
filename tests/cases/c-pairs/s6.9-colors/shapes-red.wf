@@ -1,0 +1,17 @@
+s 360 420
+t 10 8 Text .red
+h 140 4 Head .red
+n 270 10 Note .red
+b 10 40 110 90 Box .red
+b 120 40 220 90 Fill .f .red
+o 230 40 290 90 Oval .f .red
+l 10 100 110 100 .red
+a 120 100 220 130 .red
+i 10 140 110 200 Photo .red
+video 120 140 220 200 .red
+ico 230 140 270 180 .red
+card 10 210 110 320 Trip .red
+chart 120 210 250 320 .n5 .red
+p 260 210 350 320 .red
+list 10 330 170 410 A | *B | C .red
+table 180 330 350 410 A | B .n2 .red

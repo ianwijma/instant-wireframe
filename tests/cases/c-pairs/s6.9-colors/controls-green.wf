@@ -1,0 +1,15 @@
+s 360 420
+btn 10 10 170 46 Save .green
+btn 190 10 350 46 Cancel .s .green
+in 10 56 350 92 Email .green
+search 10 100 350 136 Find .green
+chk 10 146 170 172 Agree .on .green
+radio 190 146 350 172 Pick .on .green
+tog 10 182 350 208 Wifi .on .green
+slider 10 218 350 238 .p40 .green
+prog 10 248 350 260 .p60 .green
+seg 10 270 350 304 Day | *Week | Month .green
+sel 10 314 350 350 Country .green
+chip 10 360 110 388 Tag .f .green
+badge 130 362 170 384 7 .green
+av 190 356 230 396 AB .green

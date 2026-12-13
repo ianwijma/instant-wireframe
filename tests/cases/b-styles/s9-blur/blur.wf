@@ -1,0 +1,5 @@
+s 240 120
+b 10 10 230 110 Page content
+t 20 50 Blurred text
+blur 4
+btn 60 40 180 80 Sharp

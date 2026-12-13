@@ -1,2 +1,4 @@
-phone
-btn 20 20 200 56 Save
+s 260 150
+btn 10 10 250 50 Save
+btn 10 60 250 100 Cancel .s
+btn 10 110 130 140 Pill .r20

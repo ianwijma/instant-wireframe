@@ -1,0 +1,6 @@
+phone
+search 20 10 300 50 Find .red .z2
+search 20 60 300 100 Find .green .z2
+search 20 110 300 150 Find .blue .z2
+search 20 160 300 200 Find .orange .z2
+search 20 210 300 250 Find .gray .z2

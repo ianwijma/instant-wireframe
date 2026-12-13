@@ -1,0 +1,15 @@
+s 360 420
+btn 10 10 170 46 Save .red
+btn 190 10 350 46 Cancel .s .red
+in 10 56 350 92 Email .red
+search 10 100 350 136 Find .red
+chk 10 146 170 172 Agree .on .red
+radio 190 146 350 172 Pick .on .red
+tog 10 182 350 208 Wifi .on .red
+slider 10 218 350 238 .p40 .red
+prog 10 248 350 260 .p60 .red
+seg 10 270 350 304 Day | *Week | Month .red
+sel 10 314 350 350 Country .red
+chip 10 360 110 388 Tag .f .red
+badge 130 362 170 384 7 .red
+av 190 356 230 396 AB .red

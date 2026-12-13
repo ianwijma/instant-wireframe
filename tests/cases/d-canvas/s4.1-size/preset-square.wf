@@ -1,0 +1,6 @@
+square
+b 20 20 580 580 Frame
+o 150 150 450 450 Circle .f
+l 20 20 580 580 .d
+t 40 40 Corner text
+b 500 500 700 700 Clipped

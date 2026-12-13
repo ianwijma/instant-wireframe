@@ -1,0 +1,9 @@
+s 560 520
+status 0 0 360 44 .orange
+nav 0 44 360 96 Title | Back | Done .orange
+modal 24 110 336 290 Delete? | Sure? | Cancel | *OK .orange
+kbd 20 300 340 380 .orange
+toast 40 390 320 430 Saved .orange
+tabs 0 448 360 520 Home | *Search | Me .orange
+side 380 0 560 260 Home | *Reports | Admin .orange
+sheet 380 280 560 440 Share .orange

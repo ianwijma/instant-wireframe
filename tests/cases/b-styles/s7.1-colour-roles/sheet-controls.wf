@@ -1,0 +1,15 @@
+s 360 410
+btn 10 10 170 46 Save
+btn 190 10 350 46 Cancel .s
+in 10 56 350 92 Email
+search 10 100 350 136 Find
+chk 10 146 170 172 Agree .on
+radio 190 146 350 172 Pick .on
+chk 10 178 170 204 Off
+radio 190 178 350 204 Off
+tog 10 214 350 240 Wifi .on
+tog 10 246 350 272 Bluetooth
+slider 10 282 350 302 .p40
+prog 10 312 350 324 .p60
+seg 10 334 350 368 Day | *Week | Month
+sel 10 376 350 400 Country

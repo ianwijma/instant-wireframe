@@ -1,0 +1,6 @@
+phone
+kbd 0 10 390 90 .red .z2
+kbd 0 100 390 180 .green .z2
+kbd 0 190 390 270 .blue .z2
+kbd 0 280 390 360 .orange .z2
+kbd 0 370 390 450 .gray .z2

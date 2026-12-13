@@ -1,0 +1,17 @@
+s 360 420
+t 10 8 Text .orange
+h 140 4 Head .orange
+n 270 10 Note .orange
+b 10 40 110 90 Box .orange
+b 120 40 220 90 Fill .f .orange
+o 230 40 290 90 Oval .f .orange
+l 10 100 110 100 .orange
+a 120 100 220 130 .orange
+i 10 140 110 200 Photo .orange
+video 120 140 220 200 .orange
+ico 230 140 270 180 .orange
+card 10 210 110 320 Trip .orange
+chart 120 210 250 320 .n5 .orange
+p 260 210 350 320 .orange
+list 10 330 170 410 A | *B | C .orange
+table 180 330 350 410 A | B .n2 .orange

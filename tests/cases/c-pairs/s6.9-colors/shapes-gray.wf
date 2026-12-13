@@ -1,0 +1,17 @@
+s 360 420
+t 10 8 Text .gray
+h 140 4 Head .gray
+n 270 10 Note .gray
+b 10 40 110 90 Box .gray
+b 120 40 220 90 Fill .f .gray
+o 230 40 290 90 Oval .f .gray
+l 10 100 110 100 .gray
+a 120 100 220 130 .gray
+i 10 140 110 200 Photo .gray
+video 120 140 220 200 .gray
+ico 230 140 270 180 .gray
+card 10 210 110 320 Trip .gray
+chart 120 210 250 320 .n5 .gray
+p 260 210 350 320 .gray
+list 10 330 170 410 A | *B | C .gray
+table 180 330 350 410 A | B .n2 .gray

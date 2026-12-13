@@ -141,16 +141,19 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
         add(&mut files, "b-styles", r.section, &format!("sheet-{}", r.name), r.src.as_bytes());
         let mut e = Entry::new(r.section, &format!("sheet-{}", r.name));
         e.all_styles = true;
-        e.svg = false;
         e.png = true;
-        e.scale = Some("0.5");
+        e.scale = Some(r.scale);
         b.push(e);
     }
 
     for r in C_PAIRS {
         let levels: Vec<usize> = r.factors.iter().map(|f| f.len()).collect();
         for (n, row) in pairwise(&levels).iter().enumerate() {
-            let mut src = format!("phone\n{} {}", r.head, r.label);
+            let mut src = format!("phone\n{}", r.head);
+            if !r.label.is_empty() {
+                src += " ";
+                src += r.label;
+            }
             for (f, &v) in row.iter().enumerate() {
                 if !r.factors[f][v].is_empty() {
                     src += " ";
@@ -166,14 +169,26 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
             c.push(e);
         }
     }
+    for r in C_COLOR_ONLY {
+        let mut src = String::from("phone\n");
+        for (i, col) in COLORS.iter().enumerate() {
+            let y = 10 + i * r.step;
+            let line = r.tpl.replace("{c}", col).replace("{y2}", &(y + r.step - 10).to_string()).replace("{y}", &y.to_string());
+            src += &line;
+            src += "\n";
+        }
+        let name = format!("{}-colors", r.name);
+        add(&mut files, "c-pairs", r.section, &name, src.as_bytes());
+        c.push(Entry::new(r.section, &name));
+    }
     for r in C_COLORS {
         for col in COLORS {
             let name = format!("{}-{}", r.name, col);
             add(&mut files, "c-pairs", r.section, &name, r.src.replace("{c}", col).as_bytes());
             let mut e = Entry::new(r.section, &name);
             e.all_styles = true;
-            e.png = r.png;
-            e.scale = if r.png { Some("0.5") } else { None };
+            e.png = r.png_colors.contains(&col);
+            e.scale = if e.png { Some(r.scale) } else { None };
             c.push(e);
         }
     }
@@ -181,9 +196,9 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
     for r in D_CANVAS {
         add(&mut files, "d-canvas", r.section, r.name, r.src.as_bytes());
         let mut e = Entry::new(r.section, r.name);
-        e.all_styles = true;
-        e.png = r.png;
-        e.scale = if r.png { Some("0.5") } else { None };
+        e.all_styles = r.all;
+        e.png = r.scale.is_some();
+        e.scale = r.scale;
         d.push(e);
     }
 

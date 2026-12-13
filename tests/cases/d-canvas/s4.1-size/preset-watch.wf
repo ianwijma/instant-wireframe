@@ -1,0 +1,6 @@
+watch
+h 16 20 Steps
+t 16 56 8,412 .m
+prog 16 100 182 112 .p60
+btn 16 190 182 226 Start
+b 150 200 300 300 Clipped

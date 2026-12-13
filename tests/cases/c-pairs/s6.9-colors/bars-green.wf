@@ -1,0 +1,9 @@
+s 560 520
+status 0 0 360 44 .green
+nav 0 44 360 96 Title | Back | Done .green
+modal 24 110 336 290 Delete? | Sure? | Cancel | *OK .green
+kbd 20 300 340 380 .green
+toast 40 390 320 430 Saved .green
+tabs 0 448 360 520 Home | *Search | Me .green
+side 380 0 560 260 Home | *Reports | Admin .green
+sheet 380 280 560 440 Share .green

@@ -804,7 +804,9 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
             }
             "search" => {
                 c.r(x1, y1, x2, y2, O { r: Some(h / 2.0), fill: Some(if st.blocks { st.surface } else { "none" }), ..O::default() });
-                c.e(x1 + h / 2.0 + 2.0, cy - 1.0, 5.0, 5.0, O { stroke: Some(line_ink), ..O::default() });
+                // blocks has stroke width 0, but the handle line keeps 1.5: give the lens the same
+                let lens_sw = if st.blocks { Some(1.5) } else { None };
+                c.e(x1 + h / 2.0 + 2.0, cy - 1.0, 5.0, 5.0, O { stroke: Some(line_ink), sw: lens_sw, ..O::default() });
                 c.l(x1 + h / 2.0 + 6.0, cy + 3.0, x1 + h / 2.0 + 10.0, cy + 7.0, O::default());
                 c.t(x1 + h / 2.0 + 18.0, cy, if label.is_empty() { "Search" } else { label }, O { color: Some(st.mute), ..O::default() });
             }
@@ -817,7 +819,13 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                         cy - s / 2.0,
                         x1 + s,
                         cy + s / 2.0,
-                        O { r: Some(3.0), fill: Some(if st.blocks && on { st.accent } else { "none" }), stroke: Some(line_ink), ..O::default() },
+                        // blocks has no outlines: an off box is a surface block, so it stays visible
+                        O {
+                            r: Some(3.0),
+                            fill: Some(if !st.blocks { "none" } else if on { st.accent } else { st.surface }),
+                            stroke: Some(line_ink),
+                            ..O::default()
+                        },
                     );
                     if on {
                         // in blocks the box is filled with the accent, so the mark is light
@@ -826,7 +834,13 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                         c.l(x1 + s * 0.42, cy + s * 0.22, x1 + s * 0.8, cy - s * 0.25, o);
                     }
                 } else {
-                    c.e(x1 + s / 2.0, cy, s / 2.0, s / 2.0, O { stroke: Some(line_ink), ..O::default() });
+                    c.e(
+                        x1 + s / 2.0,
+                        cy,
+                        s / 2.0,
+                        s / 2.0,
+                        O { fill: Some(if st.blocks { st.surface } else { "none" }), stroke: Some(line_ink), ..O::default() },
+                    );
                     if on {
                         c.e(x1 + s / 2.0, cy, s / 4.0, s / 4.0, O { fill: Some(st.accent), stroke: Some("none"), ..O::default() });
                     }

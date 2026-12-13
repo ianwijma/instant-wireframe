@@ -1,0 +1,15 @@
+s 360 420
+btn 10 10 170 46 Save .orange
+btn 190 10 350 46 Cancel .s .orange
+in 10 56 350 92 Email .orange
+search 10 100 350 136 Find .orange
+chk 10 146 170 172 Agree .on .orange
+radio 190 146 350 172 Pick .on .orange
+tog 10 182 350 208 Wifi .on .orange
+slider 10 218 350 238 .p40 .orange
+prog 10 248 350 260 .p60 .orange
+seg 10 270 350 304 Day | *Week | Month .orange
+sel 10 314 350 350 Country .orange
+chip 10 360 110 388 Tag .f .orange
+badge 130 362 170 384 7 .orange
+av 190 356 230 396 AB .orange

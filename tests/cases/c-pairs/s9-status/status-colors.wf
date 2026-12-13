@@ -1,0 +1,6 @@
+phone
+status 0 10 390 54 10:30 .red .z2
+status 0 64 390 108 10:30 .green .z2
+status 0 118 390 162 10:30 .blue .z2
+status 0 172 390 216 10:30 .orange .z2
+status 0 226 390 270 10:30 .gray .z2

@@ -1,0 +1,12 @@
+s 340 330
+t 20 14 Saved .green .b
+t 20 40 Needs attention .orange .b
+t 20 66 Failed .red .b
+t 20 92 Info .blue .b
+t 20 118 Disabled .gray .b
+prog 20 150 320 162 .p70 .green
+prog 20 174 320 186 .p30 .red
+chip 20 204 90 232 Done .f .green
+chip 100 204 170 232 Late .f .red
+badge 190 208 230 228 3 .orange
+toast 20 246 320 290 Changes saved .blue
