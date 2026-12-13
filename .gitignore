@@ -1,4 +1,5 @@
 target/
 pkg/
 out/
+dist/
 web/fonts/

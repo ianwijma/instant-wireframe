@@ -8,6 +8,31 @@ Created in [T3 Code](https://t3.codes).
 
 ![All styles](docs/img/styles-inbox.png)
 
+## Install
+
+Linux (x86_64, aarch64) and macOS (Intel, Apple silicon):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ianwijma/instant-wireframe/main/install.sh | bash
+```
+
+It downloads the latest release, checks it against `SHA256SUMS` and puts `wf` in `~/.local/bin`.
+
+| Flag | Variable | Effect |
+|---|---|---|
+| `--pre` | `WF_PRE=1` | also consider pre-releases |
+| `--version X.Y.Z` | `WF_VERSION` | install exactly this version |
+| `--dir PATH` | `WF_INSTALL_DIR` | install into `PATH` (default `~/.local/bin`) |
+| `--no-modify-path` | `WF_NO_MODIFY_PATH=1` | leave your shell startup file alone |
+
+By hand: take the files from the [latest release](https://github.com/ianwijma/instant-wireframe/releases/latest).
+
+| File | What |
+|---|---|
+| `wf-<version>-<target>.tar.gz` | the `wf` binary. Targets: `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin` |
+| `wf-browser-<version>.tar.gz` | browser bundle: both WASM builds, `wf-loader.js`, three fonts with licences. Unpack and serve it, `init({ base: '.' })` |
+| `SHA256SUMS` | check with `sha256sum -c SHA256SUMS --ignore-missing` |
+
 ## Build and install
 
 ```sh
@@ -221,6 +246,29 @@ Platforms:
 - SVG: approved on Linux x86_64. Other platforms should match, since numbers are rounded, but `sin`/`atan2` from the system maths library may differ in rare last digits. Not guaranteed.
 - PNG may differ slightly by rasteriser or CPU. The tolerance absorbs it.
 - Expected files are about 15 MB (PNG about 7 MB). No Git LFS.
+
+## Releasing
+
+Actions, Release, Run workflow, on `main`. No changelog file, notes are generated on the release.
+
+| Input | Values |
+|---|---|
+| `version_bump` | `patch`, `minor`, `major` |
+| `release_type` | `prerelease` (`X.Y.Z-rc.N`), `release` |
+| `dry_run` | default on: runs every job and keeps the archives, pushes no commit or tag, creates no release |
+
+Always do a dry run first, also before the first release. The version starts at `0.0.1`, so the first release can be a patch, minor or major.
+It tests, commits the new version, tags `vX.Y.Z`, builds every target and the browser bundle, and creates the GitHub release with `SHA256SUMS`.
+
+One-time setup (owner):
+
+| Where | What |
+|---|---|
+| Settings > Environments | create `release`, deployment branches: `main` only. No required reviewers (starting the run is the approval); add some for an approval step |
+| Variable `RELEASE_ACTORS` | optional, logins allowed to run it. Default: the repository owner |
+| Branch protection | if `main` blocks direct pushes, let GitHub Actions bypass it (the version job pushes the release commit) |
+
+Local checks: `node --test scripts/release/*.test.mjs`, `bash scripts/release/test-install.sh`, `node scripts/next-version.mjs minor release`.
 
 ## Refresh the docs
 

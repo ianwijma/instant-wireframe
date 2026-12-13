@@ -9,6 +9,9 @@ opt-level = 3
 [profile.test.package.wf-core]
 opt-level = 2
 
+[workspace.package]
+version = "0.0.1"
+
 [profile.release]
 strip = true
 
