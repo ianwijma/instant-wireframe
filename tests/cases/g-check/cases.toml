@@ -26,6 +26,11 @@ svg = false
 text = true
 args = ["--check"]
 
+["s12.2-check-kinds/overlap-other-layer"]
+svg = false
+text = true
+args = ["--check"]
+
 ["s12.2-check-kinds/outside-partly"]
 svg = false
 text = true

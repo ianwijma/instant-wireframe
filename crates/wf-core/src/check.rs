@@ -275,6 +275,10 @@ pub fn check(doc: &Doc, style: &str, measure: Option<Measure>) -> Report {
             if contains(&a.rect, &b.rect) || contains(&b.rect, &a.rect) {
                 continue;
             }
+            // different layers: the higher one is drawn over the lower on purpose
+            if a.z != b.z {
+                continue;
+            }
             // reported at the statement that comes later in the source
             let (first, second) = if (a.line, a.index) < (b.line, b.index) { (a, b) } else { (b, a) };
             push(&mut findings, Kind::Overlap, second, format!("{} overlaps {}", desc(second), desc(first)), Some(first.line));

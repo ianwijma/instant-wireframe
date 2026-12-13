@@ -647,6 +647,7 @@ t 20 120 Labels are upper-case here
 - `z N` takes one number (decimals and negatives allowed: `z -1`, `z 1.5`). `z` without a valid number warns `needs a layer number; using 0` and resets to 0 (`z 5px` also).
 - `.zN` takes digits only, so layers from flags are integers `>= 0`.
 - **Rule:** A layer is clamped to -1,000,000 .. 1,000,000 with a warning (`layer: you entered 2000000, using 1000000`).
+- `--check` does not report an `overlap` between two items on different layers: the higher one is drawn over the lower on purpose ([Check mode](#check-mode)).
 - [`dim`](#dim) and [`blur`](#blur) are items. They have a layer like any other item and affect only items painted before them.
 - **Rule:** The docking cursors ([5.3](#53-docking)) follow this sorted order: layer first, then source order. A docked bar written first on a higher layer is docked after a bar written later on a lower layer.
 
@@ -1609,7 +1610,7 @@ Findings, in source order:
 |---|---|
 | `outside` | an item is partly or fully outside the canvas (`l` and `a` by their bounding box, `t n h` by the text box) |
 | `hidden` | a docked bar painted later overlaps an earlier item (positive area) and does not lie inside it. The message gives the covered share: `btn "Save" is 30% hidden under nav`. The pair gets no `overlap` finding. A card that holds the bar is not hidden |
-| `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, and everything painted after a `dim` or `blur`); two docked bars |
+| `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; two items on different layers (`z`, `.zN`): the higher one is drawn over the lower on purpose; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, and everything painted after a `dim` or `blur`); two docked bars |
 | `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal`; a point command that runs past the right edge. More than 1 px counts |
 
 Every warning is listed with its line. Human output, one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, `line 4 warning: MESSAGE`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).

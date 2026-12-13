@@ -49,6 +49,16 @@ fn containment_and_touching_edges_are_not_overlaps() {
 }
 
 #[test]
+fn items_on_different_layers_do_not_overlap() {
+    let r = run("b 10 10 100 100 A\nb 50 50 150 150 B .z1");
+    none(&r);
+    none(&run("z 2\nb 10 10 100 100 A\nz 0\nb 50 50 150 150 B"));
+    // same layer, also set by `.zN` on both: still an overlap
+    let r = run("b 10 10 100 100 A .z1\nb 50 50 150 150 B .z1");
+    assert_eq!(kinds(&r, Kind::Overlap), vec![(2, Some(1))]);
+}
+
+#[test]
 fn lines_arrows_and_text_never_overlap() {
     none(&run("b 10 10 100 100 A; l 0 50 200 50; a 50 0 50 200; t 20 20 hello"));
 }
