@@ -26,3 +26,4 @@ Append only. Confirmed by the user.
 | 22 | Docked bars keep following the explicit layer order. | docs/wf-language.md |
 | 23 | A check mode (`wf --check --json`) reports warnings, overlaps, items outside the frame and text that will not fit. It comes as its own PR. | README.md |
 | 5 | The browser build's size is the main concern. What it includes (PNG, which styles, which fonts) is decided after the size matrix is measured. | this file |
+| 15 | The default style is `clean`. A config file at `~/.config/instant-wireframe/config.yaml` (YAML, honours `$XDG_CONFIG_HOME`; `%APPDATA%\instant-wireframe\config.yaml` on Windows) can set another default with `style: <name>`. CLI only; `--no-config` ignores it. | README.md, crates/wf-cli/src/config.rs |

@@ -37,6 +37,7 @@ wf -f screen.wf -s all -o styles.png
 | `--check` | report problems instead of writing an image (an image only with `-o`) |
 | `--json` | with `--check`: the report as JSON |
 | `--items` | with `--check`: also list every item with its rectangle |
+| `--no-config` | ignore the [config file](#configuration) |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
@@ -64,6 +65,34 @@ Findings: `overlap` (two boxes cross, neither holds the other), `outside` (partl
 Exit codes: `0` nothing found, `3` only warnings, `4` findings, `1` usage or file error. Plain rendering exits 0 even with warnings.
 
 JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
+
+`--check` uses the same style as the image: the first valid name of a `-s` list, the file's own for `all`, and the config default otherwise.
+
+## Configuration
+
+An optional YAML file sets the default style. The built-in default is `clean`.
+
+| Platform | Path |
+|---|---|
+| Linux, macOS | `~/.config/instant-wireframe/config.yaml` (or `$XDG_CONFIG_HOME/instant-wireframe/config.yaml`) |
+| Windows | `%APPDATA%\instant-wireframe\config.yaml` |
+
+```yaml
+style: sketch
+```
+
+`style` is the only key. One style name, no `all`, no lists. Other lines (nesting, lists, unknown keys) and bad values give a warning on stderr and are ignored; a missing file is silent.
+
+Precedence, highest first:
+
+| # | Source |
+|---|---|
+| 1 | `-s` flag |
+| 2 | `style` statement in the wireframe |
+| 3 | config file |
+| 4 | `clean` |
+
+`--no-config` skips the file (for scripts and reproducible output). The browser build never reads it.
 
 ## Input format
 

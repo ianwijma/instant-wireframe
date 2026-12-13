@@ -46,7 +46,8 @@ function native() {
     ["modal.wf -> png (clean, blur)", ["-f", ex("modal.wf"), "-s", "clean", "-o", path.join(out, "c.png")]],
     ["inbox.wf -> png (clean, -x 0.5)", ["-f", ex("inbox.wf"), "-s", "clean", "-x", "0.5", "-o", path.join(out, "d.png")]],
   ];
-  for (const [name, args] of cases) {
+  for (const [name, caseArgs] of cases) {
+    const args = [...caseArgs, "--no-config"]; // a user config must not change the timings
     for (let i = 0; i < 3; i++) spawnSync(wf, args, { stdio: "ignore" });
     const t = [];
     for (let i = 0; i < NATIVE_RUNS; i++) {

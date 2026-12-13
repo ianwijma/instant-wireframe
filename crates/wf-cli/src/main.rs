@@ -1,5 +1,7 @@
 //! `wf` command line. Input: argument text, -f file, or stdin.
 
+mod config;
+
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::exit;
@@ -23,11 +25,19 @@ fn help() -> String {
   --check      report problems instead of writing an image (no image unless -o is given)
   --json       with --check: the report as JSON
   --items      with --check: also list every item with its rectangle
+  --no-config  ignore the config file (for scripts, reproducible output)
   -h, --help   this text
 
 --check exits 0 when clean, 3 with only warnings, 4 with findings (overlap, outside,
-text-overflow, hidden), 1 on a usage or file error.",
-        wf_core::style_names().join(", ")
+text-overflow, hidden), 1 on a usage or file error. It checks the style the image
+uses (the first name of a list; for `all` the file's own).
+
+Config: {} (YAML, one key: \"style: <name>\")
+sets the default style. Order: -s, style statement in the source, config, clean.",
+        wf_core::style_names().join(", "),
+        config::path_from(&|k| std::env::var(k).ok(), cfg!(windows))
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "~/.config/instant-wireframe/config.yaml".to_string())
     )
 }
 
@@ -58,6 +68,7 @@ fn main() {
     let mut seed: Option<f64> = None;
     let mut file: Option<String> = None;
     let mut time = false;
+    let mut no_config = false;
     let mut text: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
@@ -81,6 +92,7 @@ fn main() {
             }
             "--seed" => seed = Some(number(&value(&args, &mut i, "--seed"), "--seed")),
             "--time" => time = true,
+            "--no-config" => no_config = true,
             k => {
                 text = Some(match text {
                     None => k.to_string(),
@@ -104,6 +116,12 @@ fn main() {
             s
         }
     };
+    let config_style = if no_config || style.is_some() { None } else { config::load_style(&wf_core::style_names()) };
+    let style = config::effective_style(
+        style.as_deref(),
+        config_style.is_some() && wf_core::parse(&src).style.is_some(),
+        config_style.as_deref(),
+    );
     let mut opt_warnings: Vec<wf_core::Warning> = Vec::new();
     let at = wf_core::limits::At::NONE;
     // a seed that is not a finite number is dropped (the default seed is used)
@@ -163,12 +181,28 @@ fn main() {
 }
 
 /// Prints the check report and exits with its code (0 clean, 3 warnings, 4 findings).
-fn run_check(src: &str, style: Option<&str>, opt_warnings: Vec<wf_core::Warning>, json: bool, items: bool, to_stderr: bool) -> ! {
+fn run_check(src: &str, style: Option<&str>, mut opt_warnings: Vec<wf_core::Warning>, json: bool, items: bool, to_stderr: bool) -> ! {
     let doc = wf_core::parse(src);
-    // one style is checked: the first of a list, the document's own for `all`
+    // one style is checked: the first valid name of a list (the image's first
+    // tile), the document's own for `all`. Unknown names in a list are warnings.
     let style = match style {
         Some("all") | None => "",
-        Some(s) => s.split(',').map(str::trim).find(|s| !s.is_empty()).unwrap_or(""),
+        Some(s) if s.contains(',') => {
+            let valid = wf_core::style_names();
+            let mut first = "";
+            for name in s.split(',').map(str::trim) {
+                if valid.contains(&name) {
+                    if first.is_empty() {
+                        first = name;
+                    }
+                } else {
+                    let msg = format!("unknown style \"{}\"; valid: {}", name, valid.join(", "));
+                    wf_core::limits::warn(&mut opt_warnings, &wf_core::limits::At::NONE, msg);
+                }
+            }
+            first
+        }
+        Some(s) => s,
     };
     let fonts = wf_core::FontSet::new();
     let measure = |t: &str, fam: &str, size: f64, bold: bool| fonts.text_width(t, fam, size, bold);

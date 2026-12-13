@@ -101,7 +101,7 @@ function emit(name, chart) {
   const wfPath = join(outDir, `${name}.wf`);
   const svgPath = join(outDir, `${name}.svg`);
   writeFileSync(wfPath, chart.src);
-  execFileSync(wf, ['-f', wfPath, '-s', 'clean', '-o', svgPath], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(wf, ['-f', wfPath, '-s', 'clean', '--no-config', '-o', svgPath], { stdio: ['ignore', 'ignore', 'inherit'] });
   written.push(svgPath);
   console.log(`charts: wrote ${svgPath}`);
 }
@@ -231,6 +231,6 @@ speedCharts();
 const inbox = join(root, 'examples/inbox.wf');
 if (existsSync(inbox)) {
   const png = join(imgDir, 'styles-inbox.png');
-  execFileSync(wf, ['-f', inbox, '-s', 'all', '-o', png], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(wf, ['-f', inbox, '-s', 'all', '--no-config', '-o', png], { stdio: ['ignore', 'ignore', 'inherit'] });
   console.log(`charts: wrote ${png}`);
 } else console.log(`charts: skip styles image (missing ${inbox})`);
