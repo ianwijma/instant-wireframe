@@ -35,3 +35,9 @@ Append only. Confirmed by the user.
 | 29 | A large test suite runs the real CLI against `.wf` files and compares SVG output and PNG images (visual regression), covering the whole spec across styles. The number of tests is reported to the owner before it is built. | (pending) |
 | 30 | Replaces decision 4: the input format is the one in docs/wf-language.md, no longer the prototype's. | docs/wf-language.md |
 | 31 | Test suite size: the recommended plan, about 1,700 tests (686 input files, about 1,270 SVG and 300 image comparisons, 145 text checks). SVG exact match is the main check; images use bundled fonts, a fixed seed and a small tolerance. | tests/ |
+| 32 | Overlap check: an item on a higher layer (`.zN` / `z`) drawn over an item on a lower layer is intended and is never an `overlap` finding. No new flag. | (pending) |
+| 33 | Characters the style's font cannot draw give a `--check` warning per item. No symbol font is bundled. | (pending) |
+| 34 | Reuse between files is include only: a `use FILE` statement pulls in another `.wf` file. No named blocks, parameters or variables for now. | (pending) |
+| 35 | `ico` takes a name from a set of 24: gear, home, user, plus, search, bell, menu, close, check, more, chevron, arrow, folder, file, trash, edit, star, heart, mail, calendar, lock, download, link, info. An unknown name keeps the old shape and gives a warning. | (pending) |
+| 36 | No collapsed (icons only) sidebar. It is too specific to one design. Features are added only when they are general, not to fit a single wireframe job. | this file |
+| 37 | Usage-feedback work ships as two PRs. Round 1: glyph warning, overlap by layer, text size on `b` labels, a `list` flag to hide the chevron, `bold` hint in the skill. Round 2: `use`, named icons, `menu` and `tip` widgets. First release after round 1 is merged, then the skill goes into Skillshare. | (pending) |
