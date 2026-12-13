@@ -28,6 +28,24 @@ jobs:
       # measures only the suite. The test itself passes --no-config and an empty HOME.
       - name: Build CLI and golden test
         run: cargo test --locked -p wf-cli --test golden --no-run
+      # The suite finds its binary at compile time through env!("CARGO_BIN_EXE_wf")
+      # (crates/wf-cli/tests/golden.rs), which cargo sets to target/debug/wf, built
+      # from this checkout in the step above. No wf from PATH, no install script, no
+      # downloaded release. The cache holds only dependency artifacts (the workspace
+      # crates are rebuilt per commit). This step records which binary is under test.
+      - name: Record binary under test
+        run: |
+          bin=target/debug/wf
+          test -x "$bin"
+          {
+            echo "## Binary under test"
+            echo
+            echo "- Path: \`$bin\` (built by cargo from this checkout, same as CARGO_BIN_EXE_wf)"
+            echo "- Version: \`$("$bin" --version)\`"
+            echo "- Checked-out commit: \`$(git rev-parse HEAD)\`"
+            echo "- Event SHA: \`$GITHUB_SHA\` (for a PR this is the merge commit)"
+            echo "- sha256: \`$(sha256sum "$bin" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Run golden suite
         id: suite
         run: |
