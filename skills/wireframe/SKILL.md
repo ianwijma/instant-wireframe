@@ -44,13 +44,15 @@ Config: an optional `~/.config/instant-wireframe/config.yaml` can set a default 
 
 Options: `-f FILE` (else text arguments, else stdin), `-s STYLE|a,b,c|all`, `-o OUT` (`.svg` = SVG, anything else PNG; default `wf.png`), `-x SCALE`, `--seed N`, `--no-config`, `--check [--json] [--items]`.
 
+`-s bold` is the only strictly black-and-white style (`.red .green .blue .orange` still add colour). `--check` also warns (exit 3) about characters the font cannot draw: no symbol or emoji font is bundled, so use plain text or shapes.
+
 ## Language in 12 lines
 
 - **Size** first: `phone` (390x844, default), `tablet`, `desktop`, `laptop`, `watch`, `square`, `360x800`, `s 360 800`. The image adds 20 px padding.
 - **Boxes**: `cmd x1 y1 x2 y2 label`. Two opposite corners, never width and height. All four numbers or none.
 - **Text points**: `t x y text`, `h` heading, `n` note. `y` is the top of the line.
 - **Flags** are trailing `.words`: `.o` outline fill, `.f` filled, `.d` dashed, `.s` secondary button, `.b` bold, `.m` muted, `.c` centre, `.r` right, `.on` checked, `.r8` radius, `.z3` layer.
-- **Amounts have a letter**: `.14` is a text size only. `.p60` is a percent (`slider`, `prog`). `.n5` is a count (`list`, `table`, `chart`). A plain number on those warns.
+- **Amounts have a letter**: `.14` is a text size only (`t n h b`). `.p60` is a percent (`slider`, `prog`). `.n5` is a count (`list`, `table`, `chart`). A plain number on those warns.
 - **Colour flags**: `.red .green .blue .orange .gray` on any box command and on `t n h`. Same shade rules in every style. Use them for error and status states, never as the only signal.
 - **Parts**: `A | B | C` splits a label on `list seg side table nav tabs modal`. A part starting with `*` is active.
 - **Docked** without numbers: `status` (44), `nav` (52), `tabs` (72 at bottom), `kbd`, `sheet`, `modal`, `toast`.

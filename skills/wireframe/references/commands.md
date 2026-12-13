@@ -7,13 +7,13 @@ All widgets in one picture (source `../examples/gallery.wf`):
 
 ![Every widget](../assets/gallery.png)
 
-Every command that makes an item also takes the layer flag `.zN`. Every box command and `t n h` also take the colour flags `.red .green .blue .orange .gray`. `.N` is a text size only, `.pN` a percent, `.nN` a count. A flag the command does not use warns `has no effect`.
+Every command that makes an item also takes the layer flag `.zN`. Every box command and `t n h` also take the colour flags `.red .green .blue .orange .gray`. `.N` is a text size only (`t n h b`), `.pN` a percent, `.nN` a count. A flag the command does not use warns `has no effect`.
 
 ## Box commands (`x1 y1 x2 y2`)
 
 | Command | Draws | Own flags | Parts `\|` |
 |---|---|---|---|
-| `b` (`box`) | rectangle | `.f .o .d .rN` | no |
+| `b` (`box`) | rectangle | `.f .o .d .rN .N` (label size) | no |
 | `i` (`img`) | image placeholder, label in a strip | `.f .o .d .rN` | no |
 | `video` | video placeholder with play triangle | `.f .o .d .rN` | no |
 | `o` | ellipse | `.f` | no |
@@ -34,7 +34,7 @@ Every command that makes an item also takes the layer flag `.zN`. Every box comm
 | `seg` | segmented control | `.rN` | yes, `*` active |
 | `chip` | pill tag | `.f` | no |
 | `badge` | small count or status | none | no |
-| `list` | rows | `.nN` rows when no label | yes, `*` bold |
+| `list` | rows | `.nN` rows when no label, `.x` no chevron | yes, `*` bold |
 | `card` | card with image area | `.rN` | no |
 | `table` | header plus body rows | `.nN` body rows | yes, header cells |
 | `chart` | bar chart placeholder, random bars | `.nN` bars | no |
