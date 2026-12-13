@@ -38,7 +38,7 @@ By hand: take the files from the [latest release](https://github.com/ianwijma/in
 ```sh
 cargo build --release -p wf-cli      # target/release/wf
 cargo install --path crates/wf-cli   # or install it
-cargo test -p wf-core
+cargo test --workspace
 scripts/build-web.sh                 # browser build into web/pkg and web/fonts
 ```
 
@@ -54,19 +54,77 @@ wf -f screen.wf -s all -o styles.png
 | Flag | Meaning |
 |---|---|
 | `-f <file>` | read the description from a file (else argument, else stdin) |
-| `-s <style>` | one style, `a,b` for several, or `all` for a sheet |
+| `-s <style>` | one style, `a,b` for several, or `all` for a sheet. An unknown name warns and is skipped |
 | `-o <file>` | `.png` or `.svg`; `-` writes to stdout (default `wf.png`) |
-| `-x <scale>` | pixel scale, `2` sharp, `0.5` small |
+| `-x <scale>` | pixel scale, `2` sharp, `0.5` small (0.05 to 16) |
 | `--seed <n>` | change the hand-drawn wobble |
 | `--time` | print timings to stderr |
+| `--check` | report problems instead of writing an image (an image only with `-o`) |
+| `--json` | with `--check`: the report as JSON |
+| `--items` | with `--check`: also list every item with its rectangle |
+| `--no-config` | ignore the [config file](#configuration) |
+| `-V` | print the version |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
 
+Problems in the input are warnings on stderr, never errors: `warning: line 3: "btn Go": needs x1 y1 x2 y2`. Values over a limit are clamped with a warning (canvas up to 8192 px, 10,000 statements, 1 MiB of source).
+
+## Check before you look
+
+`wf --check` lays the wireframe out and reports what is wrong, so you do not have to look at the image. Run it after every edit and fix what it lists; only then render.
+
+```sh
+wf --check -f screen.wf          # one line per finding or warning, then a summary
+wf --check --json -f screen.wf   # the same as JSON for scripts and agents
+wf --check --items -f screen.wf  # also every item with its rectangle
+```
+
+```text
+line 12 overlap: btn "Save" overlaps b "Card" (line 9)
+line 4 warning: unknown command "foo"
+check: 2 findings (1 overlap, 0 outside, 1 text-overflow, 0 hidden), 1 warnings, 14 items, width: glyphs
+```
+
+Findings: `overlap` (two boxes cross, neither holds the other), `outside` (partly or fully off the canvas), `hidden` (a docked bar painted later covers it), `text-overflow` (a label is wider than its shape). Text is measured with the embedded fonts (`width: glyphs`); the library alone estimates (`width: estimate`).
+
+Exit codes: `0` nothing found, `3` only warnings, `4` findings, `1` usage or file error. Plain rendering exits 0 even with warnings.
+
+JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
+
+`--check` uses the same style as the image: the first valid name of a `-s` list, the file's own for `all`, and the config default otherwise.
+
+## Configuration
+
+An optional YAML file sets the default style. The built-in default is `clean`.
+
+| Platform | Path |
+|---|---|
+| Linux, macOS | `~/.config/instant-wireframe/config.yaml` (or `$XDG_CONFIG_HOME/instant-wireframe/config.yaml`) |
+| Windows | `%APPDATA%\instant-wireframe\config.yaml` |
+
+```yaml
+style: sketch
+```
+
+`style` is the only key. One style name, no `all`, no lists. Other lines (nesting, lists, unknown keys) and bad values give a warning on stderr and are ignored; a missing file is silent.
+
+Precedence, highest first:
+
+| # | Source |
+|---|---|
+| 1 | `-s` flag |
+| 2 | `style` statement in the wireframe |
+| 3 | config file |
+| 4 | `clean` |
+
+`--no-config` skips the file (for scripts and reproducible output). The browser build never reads it.
+
 ## Input format
 
-One command per line or separated by `;`. `#` starts a comment. Boxes take `x1 y1 x2 y2`, points take `x y`.
-Trailing `.flags` tune a shape. Quote labels that need `;` or `#`. Examples are in `explore/examples/`.
+One command per line or separated by `;`. `#` starts a comment at the start of a statement or when followed by a space or the end of the line; `#fff` and `Issue #42` are plain text. Boxes take `x1 y1 x2 y2`, points take `x y`.
+Trailing `.flags` tune a shape. A backslash makes `; # " | *` and `\` plain text (`Issue \#42 \; done`), and `\.jpg` keeps a flag-like word in a label. Examples are in `examples/`.
+The full language specification is in [docs/wf-language.md](docs/wf-language.md).
 
 | Command | What |
 |---|---|
@@ -75,12 +133,15 @@ Trailing `.flags` tune a shape. Quote labels that need `;` or `#`. Examples are 
 | `b` `i` `o` `av` `p` `l` `a` | box, image, ellipse, avatar, text lines, line, arrow |
 | `t` `h` `n` | text, heading, note (point commands) |
 | `btn` `in` `search` `chk` `radio` `tog` `slider` `prog` | controls |
-| `list` `card` `video` `seg` `sel` `chip` `badge` `table` `chart` `ico` `kbd` | content widgets |
-| `nav` `tabs` `status` `side` | bars, docked when no coordinates are given |
-| `modal` `sheet` `toast` | overlays |
+| `list` `card` `video` `seg` `sel` `chip` `badge` `table` `chart` `ico` `side` | content widgets (coordinates required) |
+| `nav` `tabs` `status` `kbd` | bars, docked when no coordinates are given |
+| `modal` `sheet` `toast` | overlays, docked when no coordinates are given |
 | `dim` `blur` `z` | layering effects, `.zN` per item |
 
-Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` filled, `.o` outlined, `.d` dashed, `.s` solid button, `.on`, `.n`, `.rN` radius, `.NUM` size or value.
+Flags: `.b` bold, `.c` centre, `.r` right, `.m` muted, `.f` strong fill, `.o` opaque surface fill, `.d` dashed, `.s` secondary button (accent outline, no fill), `.on` switched on, `.n` accent arrow, `.rN` radius, `.zN` layer.
+Amounts are typed: `.N` text size (`t n h`), `.pN` percent (`slider prog`), `.nN` count (`list table chart`), e.g. `prog 10 10 300 20 .p70`.
+Colours: `.red .green .blue .orange .gray` colour one item, each style has its own shades.
+A flag a command does not use, or an unknown `.word` at the end of a label, gives a warning.
 
 ## Browser
 
@@ -115,9 +176,9 @@ The browser PNG build offers three fonts. Nothing is embedded; each is fetched w
 | `patrick-hand` (hand-drawn) | Patrick Hand | sketch, drawn, notebook, whiteboard |
 | `mono` | Share Tech Mono | blueprint, terminal, spec |
 
+The `spec` style draws its text in the plain font (`sans`) and its rulers and size labels in `mono`, so it needs both.
 In the browser, `drawn`, `notebook` and `whiteboard` PNGs use the hand-drawn font (the CLI keeps their own fonts).
-`all` or `a,b` needs the union plus `sans` for captions. Fonts already embedded in a build are not fetched.
-
+`all` or `a,b` needs the union plus `sans` for captions.
 ```js
 preload({ png: true, fonts: ['sans'] });          // warm up while the page loads
 addFont('sans', myArrayBuffer);                   // or provide bytes yourself

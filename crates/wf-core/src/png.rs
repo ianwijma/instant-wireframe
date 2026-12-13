@@ -116,6 +116,43 @@ impl FontSet {
     }
 }
 
+impl FontSet {
+    /// Width in px of `text` set in `family` (a CSS font-family list) at `size` px, as the
+    /// rasteriser would lay it out (real glyph advances, fallback fonts included).
+    /// Uses resvg's text layout on a one-line SVG, so no extra dependency is needed.
+    /// Returns 0 when the text has no width (empty, or the layout fails).
+    pub fn text_width(&self, text: &str, family: &str, size: f64, bold: bool) -> f64 {
+        if text.trim().is_empty() || !size.is_finite() || size <= 0.0 {
+            return 0.0;
+        }
+        let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><text x=\"0\" y=\"0\" font-family=\"{}\" font-size=\"{}\" font-weight=\"{}\">{}</text></svg>",
+            esc(family),
+            size,
+            if bold { 700 } else { 400 },
+            esc(text)
+        );
+        let db = Arc::new(self.db.clone());
+        let resolver = usvg::FontdbResolver::new(move || db);
+        let opt = usvg::Options { font_family: self.default_family.clone(), ..usvg::Options::default() };
+        let resolvers = usvg::Resolvers { font: &resolver, ..usvg::Resolvers::default() };
+        let Ok(tree) = usvg::Tree::from_str(&svg, &opt, &resolvers) else { return 0.0 };
+        fn widest(g: &usvg::Group) -> f64 {
+            let mut best = 0.0f64;
+            for n in g.children() {
+                match n {
+                    usvg::Node::Text(t) => best = best.max(t.bounding_box().width() as f64),
+                    usvg::Node::Group(c) => best = best.max(widest(c)),
+                    _ => {}
+                }
+            }
+            best
+        }
+        widest(tree.root())
+    }
+}
+
 /// Rasterises an SVG string at `scale` and returns PNG bytes.
 pub fn render_png(svg: &str, scale: f64, fonts: &FontSet) -> Result<Vec<u8>, String> {
     let db = Arc::new(fonts.db.clone());

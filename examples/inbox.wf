@@ -16,7 +16,7 @@ l 16 342 374 342
 card 16 358 187 560 Trip photos
 card 203 358 374 560 Invoice
 tog 16 580 374 612 *Notifications
-slider 16 628 374 648 .65
+slider 16 628 374 648 .p65
 btn 16 668 374 716 Compose
 n 250 728 primary action
 tabs *Mail|Calendar|People|Settings

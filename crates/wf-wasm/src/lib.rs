@@ -12,7 +12,7 @@ pub fn render_svg(src: &str, style: Option<String>, seed: Option<f64>) -> Object
     let o = Object::new();
     let warnings = Array::new();
     for w in &r.warnings {
-        warnings.push(&JsValue::from_str(w));
+        warnings.push(&JsValue::from_str(&w.to_string()));
     }
     let _ = Reflect::set(&o, &"svg".into(), &JsValue::from_str(&r.svg));
     let _ = Reflect::set(&o, &"width".into(), &JsValue::from_f64(r.width));

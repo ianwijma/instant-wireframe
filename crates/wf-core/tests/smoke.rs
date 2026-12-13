@@ -1,7 +1,7 @@
 use wf_core::{render, sheet, style_names, Opts, SheetOpts};
 
 fn examples() -> Vec<(String, String)> {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../explore/examples");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples");
     let mut v = vec![];
     for e in std::fs::read_dir(dir).unwrap() {
         let p = e.unwrap().path();
@@ -22,7 +22,7 @@ fn every_example_every_style_no_warnings() {
             assert!(r.svg.starts_with("<svg ") && r.svg.ends_with("</svg>"));
         }
         let sh = sheet(&src, &SheetOpts::default());
-        assert!(sh.warnings.is_empty());
+        assert!(sh.warnings.is_empty(), "{path} sheet: {:?}", sh.warnings);
     }
 }
 

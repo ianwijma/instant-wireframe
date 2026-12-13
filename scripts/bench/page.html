@@ -4,7 +4,8 @@
 <script type="module">
 // Scenarios, chosen by query string. The result lands in window.__result.
 //   ?s=base                           init + render + font registration timings
-//   ?s=strategy&mode=M&style=S        time to first PNG, M = embedded|ondemand|preload|provided
+//   ?s=strategy&mode=M&style=S        time to first PNG, M = ondemand|preload|provided
+// Browser fonts are never embedded: the loader fetches the three fonts on demand.
 import * as L from "/wf-loader.js";
 
 const q = new URLSearchParams(location.search);
@@ -14,9 +15,6 @@ const FONT_FILES = {
   sans: ["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf"],
   mono: ["ShareTechMono-Regular.ttf"],
   "patrick-hand": ["PatrickHand-Regular.ttf"],
-  "indie-flower": ["IndieFlower-Regular.ttf"],
-  kalam: ["Kalam-Regular.ttf"],
-  "permanent-marker": ["PermanentMarker-Regular.ttf"],
 };
 const getBytes = async (f) => new Uint8Array(await (await fetch("/fonts/" + f)).arrayBuffer());
 const isPng = (b) => b.length > 100 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
@@ -57,7 +55,7 @@ async function base() {
   };
   reg("sans"); pass("clean", "pngClean");
   reg("patrick-hand"); pass("sketch", "pngSketch");
-  for (const n of ["mono", "indie-flower", "kalam", "permanent-marker"]) reg(n);
+  reg("mono");
   return r;
 }
 
@@ -65,10 +63,6 @@ async function strategy() {
   const mode = q.get("mode"), style = q.get("style");
   const need = style === "clean" ? ["sans"] : ["patrick-hand"];
   const opts = { base: "/" };
-  if (mode === "embedded") {
-    opts.pkg = { png: "/extra/" + (style === "clean" ? "sans" : "patrick-hand") };
-    opts.pngEmbedded = need;
-  }
   const srcP = fetch("/inbox.wf").then((r) => r.text());
   if (mode === "preload") L.preload({ png: true, fonts: need, ...opts });
   let fontMs = 0;

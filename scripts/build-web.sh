@@ -4,7 +4,6 @@
 #   web/pkg/png/   features all-styles,png        (no embedded fonts)
 #   web/fonts/     crates/wf-core/fonts/*.ttf
 # Usage: scripts/build-web.sh
-# Extra builds (used by bench-speed.sh): scripts/build-web.sh --one <features> <outdir>
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -35,11 +34,6 @@ build_one() { # features outdir
   wasm-opt "${OPT_FLAGS[@]}" "$out/wf_wasm_bg.wasm" -o "$out/wf_wasm_bg.opt.wasm"
   mv "$out/wf_wasm_bg.opt.wasm" "$out/wf_wasm_bg.wasm"
 }
-
-if [ "${1:-}" = "--one" ]; then
-  build_one "$2" "$3"
-  exit 0
-fi
 
 build_one all-styles "$ROOT/web/pkg/svg"
 build_one all-styles,png "$ROOT/web/pkg/png"

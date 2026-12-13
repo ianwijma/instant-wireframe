@@ -1,4 +1,4 @@
-s 853 608
+s 853 452
 h 24 32 Browser download size .20
 t 24 58 Transfer size per file, as of 2026-12-13. Fonts are TTF, fetched on demand. .m .13
 b 24 78 40 92 .r2
@@ -25,29 +25,14 @@ b 273 280 279 296 .r2
 t 287 287 gzip 21.5 kB .12
 b 273 300 278 316 .r2 .f
 t 286 307 brotli 20.0 kB .12
-t 261 349 Font patrick-hand .r .13
+t 261 349 Font patrick-hand (hand-drawn) .r .13
 b 273 332 296 348 .r2
 t 304 339 gzip 88.5 kB .12
 b 273 352 293 368 .r2 .f
 t 301 359 brotli 74.2 kB .12
-t 261 401 Font indie-flower .r .13
-b 273 384 287 400 .r2
-t 295 391 gzip 54.2 kB .12
-b 273 404 286 420 .r2 .f
-t 294 411 brotli 49.1 kB .12
-t 261 453 Font kalam .r .13
-b 273 436 323 452 .r2
-t 331 443 gzip 191 kB .12
-b 273 456 315 472 .r2 .f
-t 323 463 brotli 158 kB .12
-t 261 505 Font permanent-marker .r .13
-b 273 488 284 504 .r2
-t 292 495 gzip 41.7 kB .12
-b 273 508 282 524 .r2 .f
-t 290 515 brotli 33.5 kB .12
-t 261 557 PNG build, all fonts embedded .r .13
-b 273 540 713 556 .r2
-t 721 547 gzip 1.67 MB .12
-b 273 560 612 576 .r2 .f
-t 620 567 brotli 1.29 MB .12
-l 273 114 273 594
+t 261 401 PNG build, all fonts embedded .r .13
+b 273 384 713 400 .r2
+t 721 391 gzip 1.67 MB .12
+b 273 404 612 420 .r2 .f
+t 620 411 brotli 1.29 MB .12
+l 273 114 273 438
