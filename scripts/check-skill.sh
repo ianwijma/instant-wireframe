@@ -65,6 +65,24 @@ for md in skills/wireframe/SKILL.md skills/wireframe/references/*.md; do
   done
 done
 
+# 4. local links must resolve inside the skill folder: the skill is installed on its own
+#    (skillshare, skills CLIs), so links into the rest of the repo break. Use a GitHub URL.
+root=$(cd skills/wireframe && pwd -P)
+for md in skills/wireframe/SKILL.md skills/wireframe/references/*.md; do
+  dir=$(cd "$(dirname "$md")" && pwd -P)
+  for link in $(grep -o '\]([^)#]*' "$md" | sed 's/^](//' | grep -v -E '^(https?:|mailto:|$)'); do
+    target="$dir/$link"
+    if [ ! -e "$target" ]; then
+      echo "FAIL $md: broken link $link"; fail=1; continue
+    fi
+    real=$(cd "$(dirname "$target")" && pwd -P)
+    case "$real/" in
+      "$root"/*) ;;
+      *) echo "FAIL $md: link $link leaves skills/wireframe (use a GitHub URL)"; fail=1 ;;
+    esac
+  done
+done
+
 if [ "$fail" -eq 0 ]; then
   echo "ok: $count inputs rendered with no warnings, $checked examples pass --check with no findings"
 else

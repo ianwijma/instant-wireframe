@@ -6,7 +6,7 @@ description: Draw wireframes, mockups, screen sketches, UI layout ideas and quic
 # Wireframes with `wf`
 
 `wf` turns a short `.wf` text file into a PNG or SVG. One line per element, rectangles given by two corners.
-Full language reference (source of truth): [docs/wf-language.md](../../docs/wf-language.md) in the instant-wireframe repository. This skill is the short version. Depth: [commands](references/commands.md), [styles](references/styles.md), [examples](references/examples.md).
+Full language reference (source of truth): [docs/wf-language.md](https://github.com/ianwijma/instant-wireframe/blob/main/docs/wf-language.md) in the instant-wireframe repository. This skill is the short version. Depth: [commands](references/commands.md), [styles](references/styles.md), [examples](references/examples.md).
 
 ## Rule 1: check before you look, keep images out of the conversation
 

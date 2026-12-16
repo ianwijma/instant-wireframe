@@ -1,6 +1,6 @@
 # Examples
 
-Thirteen complete files in `../examples/`, each with a rendered image in `../assets/`. Every one renders with no warning and passes `wf -f FILE --check --no-config` with no findings (`scripts/check-skill.sh` checks both). Open the closest `.wf` file with your file tools, copy it, change text and numbers. Do not view all the images: pick one.
+Thirteen complete files in `../examples/`, each with a rendered image in `../assets/`. Every one renders with no warning and passes `wf -f FILE --check --no-config` with no findings ([scripts/check-skill.sh](https://github.com/ianwijma/instant-wireframe/blob/main/scripts/check-skill.sh) in the repository checks both). Open the closest `.wf` file with your file tools, copy it, change text and numbers. Do not view all the images: pick one.
 
 ```sh
 wf -f ../examples/login.wf --check --no-config     # exit 0, no findings
@@ -43,4 +43,4 @@ The gallery is in [commands.md](commands.md) and the style demo in [styles.md](s
 
 ## Recipes in the spec
 
-More worked, warning-free recipes are in `docs/wf-language.md` section 10: text fitting (10.1), safe content area (10.2), grid divisors (10.3), dialog and sheet over a page (10.4), several screens in one image (10.5), annotations and error states (10.6), repeated structures such as a calendar (10.7), which component for what (10.8).
+More worked, warning-free recipes are in [docs/wf-language.md](https://github.com/ianwijma/instant-wireframe/blob/main/docs/wf-language.md) section 10: text fitting (10.1), safe content area (10.2), grid divisors (10.3), dialog and sheet over a page (10.4), several screens in one image (10.5), annotations and error states (10.6), repeated structures such as a calendar (10.7), which component for what (10.8).

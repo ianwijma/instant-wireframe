@@ -1,7 +1,7 @@
 # Command quick table
 
 This is a quick table. The full entry of every command (arguments, flags, layering, warnings) is in
-[docs/wf-language.md](../../docs/wf-language.md), section 9 "Commands A-Z". If this table and the spec ever differ, the spec wins.
+[docs/wf-language.md](https://github.com/ianwijma/instant-wireframe/blob/main/docs/wf-language.md), section 9 "Commands A-Z". If this table and the spec ever differ, the spec wins.
 
 All widgets in one picture (source `../examples/gallery.wf`):
 
