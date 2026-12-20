@@ -1,6 +1,7 @@
 //! instant-wireframe core: text in, SVG (and with the `png` feature, PNG) out.
 
 mod check;
+pub mod diagnostic;
 mod icons;
 mod layout;
 pub mod limits;
@@ -12,6 +13,7 @@ mod style;
 mod png;
 
 pub use check::{check, check_with, json_str, Glyphs, Finding, Kind, Report, ReportItem, Summary, MAX_FINDINGS, MAX_PAIRS};
+pub use diagnostic::{diagnostics, format_all, Diagnostic};
 pub use layout::{layout, Entry, Layout, Measure, EST_EM, EST_EM_BLOCKS};
 pub use parser::{parse, parse_with, statements, Doc, Item, NoFiles, Resolve, Warning};
 #[doc(hidden)]

@@ -1706,7 +1706,19 @@ Findings, in source order:
 | `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; two items on different layers (`z`, `.zN`): the higher one is drawn over the lower on purpose; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, `menu`, `tip`, and everything painted after a `dim` or `blur`); two docked bars |
 | `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal menu`; a point command that runs past the right edge. More than 1 px counts |
 
-Every warning is listed with its line. Human output, one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, `line 4 warning: MESSAGE`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).
+Every warning is listed as a rustc-style diagnostic (message, `--> file:line:column`, the source line, carets with a label, and a `help` when the fix is obvious), followed by a blank line:
+
+```text
+warning: unknown command "buton"
+ --> <input>:4:3
+  |
+4 |   buton "Sign in"
+  |   ^^^^^ not a known element
+  |
+  = help: did you mean `button`?
+```
+
+The file is `<input>` for text that is not a file. Columns count characters; the carets are padded by display width (tabs are kept, wide characters count 2). Colour is used only when stdout (stderr with `-o -`) is a terminal and `NO_COLOR` is not set. Findings are one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).
 
 For statements in an included file ([6.10](#610-includes-use)) every line, warning, finding and `--items` entry starts with the file: `parts/header.wf line 3 overlap: btn "Save" overlaps b "Card" (line 9)`. The other statement names its file too when it is in a different one (`(top line 9)` is the top file). In JSON the objects get `"file"` (and `"other_file"` on a finding) only for an included file; for the top file the keys are absent, so output without includes is unchanged.
 
@@ -1714,7 +1726,7 @@ JSON (`--check --json`):
 
 ```text
 {"version":1,"style":"clean","canvas":{"w":390,"h":844},"width_method":"glyphs",
- "warnings":[{"line":4,"stmt":"foo","msg":"unknown command \"foo\""}],
+ "warnings":[{"line":4,"stmt":"foo","msg":"unknown command \"foo\"","severity":"warning","column":1,"end_column":4,"source_line":"foo","label":"not a known element","help":null}],
  "items":[{"line":3,"op":"btn","label":"Save","rect":[16,700,374,748],"z":0,"docked":false,"overlay":false}],
  "findings":[{"kind":"overlap","line":12,"stmt":"btn ...","msg":"btn \"Save\" overlaps b \"Card\"","other_line":9}],
  "summary":{"findings":1,"overlap":1,"outside":0,"text-overflow":0,"hidden":0,"warnings":1,"items":14}}

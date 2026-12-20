@@ -187,7 +187,7 @@ fn warnings_carry_their_line() {
     assert_eq!(r.warnings.len(), 1);
     assert_eq!(r.warnings[0].line, 2);
     assert_eq!(r.warnings[0].stmt, "foo bar");
-    assert!(r.human().contains("line 2 warning: "));
+    assert!(r.human().contains("warning: unknown command \"foo\"\n --> <input>:2:1\n"), "{}", r.human());
     assert_eq!(r.summary.warnings, 1);
 }
 

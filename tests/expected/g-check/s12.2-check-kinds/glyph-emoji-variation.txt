@@ -1,5 +1,12 @@
 exit: 3
 --- stderr
 --- stdout
-line 3 warning: no glyph for "❤" (U+2764) in font "Liberation Sans"; it is not drawn
+warning: no glyph for "❤" (U+2764) in font "Liberation Sans"; it is not drawn
+ --> s12.2-check-kinds/glyph-emoji-variation.wf:3:10
+  |
+3 | t 20 100 ❤️
+  |          ^ not in the font
+  |
+  = help: use a character that "Liberation Sans" has, or another font
+
 check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 1 warnings, 1 items, width: glyphs

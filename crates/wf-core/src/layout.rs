@@ -2,7 +2,7 @@
 //! normalisation and docking). `render` takes all its rectangles from here, so
 //! the picture and `check` always agree.
 
-use crate::limits::{self, fmt_num, warn, At};
+use crate::limits::{self, fmt_num, warn_d, At};
 use crate::parser::{Doc, Item, Warning, POINT};
 use crate::render::unescape;
 use crate::style::{has_style, lookup, Style};
@@ -169,7 +169,8 @@ pub(crate) fn layout_with(doc: &Doc, name: &'static str, st: &Style, measure: Op
         e.overlay = after_dim || matches!(it.op.as_str(), "modal" | "sheet" | "toast" | "menu" | "tip");
         if POINT.contains(&it.op.as_str()) {
             if it.nums.len() < 2 {
-                warn(&mut warns, &at, "needs x y");
+                let word = it.stmt.split_whitespace().next().unwrap_or("");
+                warn_d(&mut warns, &at, "needs x y", word, "needs x and y", Some(format!("the form is `{} x y text`", word)));
                 e.skipped = true;
             } else {
                 let x = coord(it.nums[0], sx, it, &mut warns);
@@ -234,7 +235,8 @@ pub(crate) fn layout_with(doc: &Doc, name: &'static str, st: &Style, measure: Op
             }
         };
         let Some([mut x1, mut y1, mut x2, mut y2]) = boxed else {
-            warn(&mut warns, &at, "needs x1 y1 x2 y2");
+            let word = it.stmt.split_whitespace().next().unwrap_or("");
+            warn_d(&mut warns, &at, "needs x1 y1 x2 y2", word, "needs 4 numbers", Some(format!("the form is `{} x1 y1 x2 y2`", word)));
             e.skipped = true;
             e.warns = warns;
             entries.push(e);

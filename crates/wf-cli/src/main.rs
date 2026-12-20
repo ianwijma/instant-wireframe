@@ -164,7 +164,14 @@ fn main() {
     // a seed that is not a finite number is dropped (the default seed is used)
     let seed = match seed {
         Some(s) if !s.is_finite() => {
-            wf_core::limits::warn(&mut opt_warnings, &at, format!("--seed: you entered {}, using default", wf_core::limits::shorten(&seed_text)));
+            wf_core::limits::warn_d(
+                &mut opt_warnings,
+                &at,
+                format!("--seed: you entered {}, using default", wf_core::limits::shorten(&seed_text)),
+                "",
+                "",
+                Some("use a finite number".to_string()),
+            );
             None
         }
         s => s,
@@ -244,7 +251,8 @@ fn run_check(
                     }
                 } else {
                     let msg = format!("unknown style \"{}\"; valid: {}", name, valid.join(", "));
-                    wf_core::limits::warn(&mut opt_warnings, &wf_core::limits::At::NONE, msg);
+                    let help = wf_core::diagnostic::did_you_mean(name, valid.iter().copied());
+                    wf_core::limits::warn_d(&mut opt_warnings, &wf_core::limits::At::NONE, msg, "", "", help);
                 }
             }
             first
@@ -256,13 +264,17 @@ fn run_check(
     let glyphs = |t: &str, fam: &str, bold: bool| (fonts.resolved_family(fam, bold), fonts.missing_glyphs(t, fam, bold));
     let mut report = wf_core::check_with(&doc, style, Some(&measure), Some(&glyphs));
     report.add_warnings(opt_warnings);
+    report.name = name.map(String::from);
     // the summary line stays last
+    // colour only on a terminal, and never with NO_COLOR (the stream the report goes to)
+    let color = if to_stderr { std::io::IsTerminal::is_terminal(&std::io::stderr()) } else { std::io::IsTerminal::is_terminal(&std::io::stdout()) }
+        && std::env::var_os("NO_COLOR").is_none();
     let text = if json {
         report.json() + "\n"
     } else if items {
-        report.items_text() + &report.human()
+        report.items_text() + &report.text_color(color)
     } else {
-        report.human()
+        report.text_color(color)
     };
     if to_stderr {
         eprint!("{}", text);

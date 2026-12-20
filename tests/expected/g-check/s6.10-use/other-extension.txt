@@ -1,5 +1,12 @@
 exit: 3
 --- stderr
 --- stdout
-line 3 warning: use only takes .wf files; "notes.txt" skipped
+warning: use only takes .wf files; "notes.txt" skipped
+ --> s6.10-use/other-extension.wf:3:5
+  |
+3 | use notes.txt
+  |     ^^^^^^^^^ not a .wf file
+  |
+  = help: name the file with the extension `.wf`
+
 check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 1 warnings, 1 items, width: glyphs

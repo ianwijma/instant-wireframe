@@ -1,7 +1,12 @@
 exit: 4
 --- stderr
 --- stdout
-line 10 warning: unknown command "foo"
+warning: unknown command "foo"
+  --> s12.2-check-reports/findings-and-warnings.wf:10:1
+   |
+10 | foo 1
+   | ^^^ not a known element
+
 line 4 overlap: b "Card" overlaps status (line 2)
 line 4 overlap: b "Card" overlaps nav "Settings | Back" (line 3)
 line 5 overlap: btn "Save" overlaps nav "Settings | Back" (line 3)

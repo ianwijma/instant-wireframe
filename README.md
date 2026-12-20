@@ -83,8 +83,15 @@ wf --check --items -f screen.wf  # also every item with its rectangle
 ```
 
 ```text
+warning: unknown command "buton"
+ --> login.wf:4:3
+  |
+4 |   buton "Sign in"
+  |   ^^^^^ not a known element
+  |
+  = help: did you mean `button`?
+
 line 12 overlap: btn "Save" overlaps b "Card" (line 9)
-line 4 warning: unknown command "foo"
 check: 2 findings (1 overlap, 0 outside, 1 text-overflow, 0 hidden), 1 warnings, 14 items, width: glyphs
 ```
 
@@ -92,7 +99,7 @@ Findings: `overlap` (two boxes cross, neither holds the other), `outside` (partl
 
 Exit codes: `0` nothing found, `3` only warnings, `4` findings, `1` usage or file error. Plain rendering exits 0 even with warnings.
 
-JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
+Warnings print rustc-style (coloured only on a terminal, never with `NO_COLOR`). JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg,severity,column,end_column,source_line,label,help}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
 
 `--check` uses the same style as the image: the first valid name of a `-s` list, the file's own for `all`, and the config default otherwise.
 

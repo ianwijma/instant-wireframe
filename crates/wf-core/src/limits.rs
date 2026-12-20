@@ -53,6 +53,18 @@ pub fn warn(warns: &mut Vec<Warning>, at: &At, msg: impl Into<String>) {
     warns.push(w);
 }
 
+/// Like [`warn`], with what to underline (`""` = the whole statement), the text under the
+/// carets and a help.
+pub fn warn_d(warns: &mut Vec<Warning>, at: &At, msg: impl Into<String>, span: &str, label: &str, help: Option<String>) {
+    let mut w = Warning::new(at.line, at.stmt, msg).in_file(at.file.map(String::from)).label(label);
+    w.seq = at.seq;
+    if !span.is_empty() {
+        w.span = Some(span.to_string());
+    }
+    w.help = help;
+    warns.push(w);
+}
+
 /// The text a user entered, cut to 24 characters (`...` marks the cut).
 pub fn shorten(s: &str) -> String {
     if s.chars().count() <= 24 {
@@ -74,8 +86,12 @@ pub fn fmt_num(v: f64) -> String {
     }
 }
 
-fn changed(what: &str, entered: &str, used: f64, at: &At, warns: &mut Vec<Warning>) {
-    warn(warns, at, format!("{}: you entered {}, using {}", what, shorten(entered), fmt_num(used)));
+fn changed(what: &str, entered: &str, used: f64, help: Option<String>, at: &At, warns: &mut Vec<Warning>) {
+    warn_d(warns, at, format!("{}: you entered {}, using {}", what, shorten(entered), fmt_num(used)), entered, &format!("clamped to {}", fmt_num(used)), help);
+}
+
+fn range_help(lo: f64, hi: f64) -> Option<String> {
+    Some(format!("the allowed range is {}..{}", fmt_num(lo), fmt_num(hi)))
 }
 
 /// Clamps `v` into `lo..=hi`. NaN counts as 0 (then clamped). Warns when the value changed.
@@ -83,7 +99,7 @@ pub fn clamp(v: f64, lo: f64, hi: f64, what: &str, entered: &str, at: &At, warns
     let base = if v.is_nan() { 0.0 } else { v };
     let out = base.clamp(lo, hi);
     if v.is_nan() || out != v {
-        changed(what, entered, out, at, warns);
+        changed(what, entered, out, range_help(lo, hi), at, warns);
     }
     out
 }
@@ -93,15 +109,16 @@ pub fn clamp_grid(v: f64, what: &str, entered: &str, at: &At, warns: &mut Vec<Wa
     if v == 0.0 {
         return 0.0;
     }
+    let help = Some(format!("the allowed size is {}..{} (0 turns the grid off)", fmt_num(GRID_MIN), fmt_num(GRID_MAX)));
     if v.is_nan() {
-        changed(what, entered, 0.0, at, warns);
+        changed(what, entered, 0.0, help, at, warns);
         return 0.0;
     }
     let sign = if v < 0.0 { -1.0 } else { 1.0 };
     let mag = v.abs().clamp(GRID_MIN, GRID_MAX);
     let out = sign * mag;
     if out != v {
-        changed(what, entered, out, at, warns);
+        changed(what, entered, out, help, at, warns);
     }
     out
 }
@@ -113,10 +130,13 @@ pub fn canvas(w: f64, h: f64, ew: &str, eh: &str, at: &At, warns: &mut Vec<Warni
     let mut h = clamp(h, 1.0, MAX_SIDE, "canvas height", eh, at, warns);
     if w * h > MAX_AREA {
         let h2 = (MAX_AREA / w).floor();
-        warn(
+        warn_d(
             warns,
             at,
             format!("canvas area: you entered {}x{}, using {}x{}", shorten(&fmt_num(w_in)), shorten(&fmt_num(h_in)), fmt_num(w), fmt_num(h2)),
+            "",
+            "canvas is too large",
+            Some(format!("the area (W x H) is at most {}", fmt_num(MAX_AREA))),
         );
         h = h2;
     }
@@ -126,7 +146,7 @@ pub fn canvas(w: f64, h: f64, ew: &str, eh: &str, at: &At, warns: &mut Vec<Warni
 /// CLI `-x`: non-finite gives the default 1, otherwise `0.05..=16`.
 pub fn clamp_scale(v: f64, entered: &str, at: &At, warns: &mut Vec<Warning>) -> f64 {
     if !v.is_finite() {
-        changed("-x scale", entered, 1.0, at, warns);
+        changed("-x scale", entered, 1.0, Some("use a number like 1 or 2".to_string()), at, warns);
         return 1.0;
     }
     clamp(v, SCALE_MIN, SCALE_MAX, "-x scale", entered, at, warns)
@@ -139,10 +159,13 @@ pub fn fit_pixels(w: f64, h: f64, scale: f64, at: &At, warns: &mut Vec<Warning>)
         return scale;
     }
     let s = (MAX_PIXELS / (w * h)).sqrt() * 0.9999;
-    warn(
+    warn_d(
         warns,
         at,
         format!("output pixels: {}x{} px is over {}, using scale {}", fmt_num((w * scale).round()), fmt_num((h * scale).round()), fmt_num(MAX_PIXELS), fmt_num((s * 10000.0).floor() / 10000.0)),
+        "",
+        "image is too large",
+        Some("use a smaller -x scale or a smaller canvas".to_string()),
     );
     (s * 10000.0).floor() / 10000.0
 }

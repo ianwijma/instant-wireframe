@@ -83,7 +83,7 @@ fn human_and_items_output() {
     let o = wf(&d, &["--check", "--items", "foo\nbtn 16 700 374 748 Save"]);
     let s = out(&o);
     assert!(s.contains("line 2 btn [16,700,374,748] z0 docked=no\n"), "{}", s);
-    assert!(s.contains("line 1 warning: "), "{}", s);
+    assert!(s.contains(" --> <input>:1:1\n"), "{}", s);
     assert!(s.trim_end().lines().last().unwrap().starts_with("check: "));
     // items only on request
     assert!(!out(&wf(&d, &["--check", "btn 16 700 374 748 Save"])).contains("[16,700,374,748]"));
@@ -106,6 +106,28 @@ fn json_output_has_the_documented_keys() {
         "\"other_line\":2",
         "\"summary\":{\"findings\":1,\"overlap\":1",
     ] {
+        assert!(s.contains(key), "missing {} in {}", key, s);
+    }
+}
+
+#[test]
+fn check_text_is_rustc_style_without_colour_on_a_pipe() {
+    let d = dir("diag");
+    let o = wf(&d, &["--check", "t 1 1 ok\n  buton \"Sign in\""]);
+    assert_eq!(code(&o), 3);
+    let s = out(&o);
+    assert!(s.contains("warning: unknown command \"buton\"\n --> <input>:2:3\n  |\n2 |   buton \"Sign in\"\n  |   ^^^^^ not a known element\n  |\n  = help: did you mean `button`?\n"), "{}", s);
+    assert!(!s.contains('\x1b'), "{:?}", s);
+    // NO_COLOR changes nothing on a pipe either, and the summary line stays last
+    assert!(s.trim_end().lines().last().unwrap().starts_with("check: "));
+}
+
+#[test]
+fn check_json_warnings_carry_the_diagnostic_fields() {
+    let d = dir("diagjson");
+    let o = wf(&d, &["--check", "--json", "  buton \"Sign in\""]);
+    let s = out(&o);
+    for key in ["\"column\":3", "\"end_column\":8", "\"label\":\"not a known element\"", "\"help\":\"did you mean `button`?\"", "\"severity\":\"warning\"", "\"source_line\":\"  buton"] {
         assert!(s.contains(key), "missing {} in {}", key, s);
     }
 }

@@ -1,7 +1,28 @@
 exit: 3
 --- stderr
 --- stdout
-line 3 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn
-line 3 warning: no glyph for "😀" (U+1F600) in font "Liberation Sans"; it is not drawn
-line 4 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn
+warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn
+ --> s12.2-check-kinds/glyph-missing.wf:3:23
+  |
+3 | btn 20 100 200 140 Go ☃☃ 😀
+  |                       ^ not in the font
+  |
+  = help: use a character that "Liberation Sans" has, or another font
+
+warning: no glyph for "😀" (U+1F600) in font "Liberation Sans"; it is not drawn
+ --> s12.2-check-kinds/glyph-missing.wf:3:26
+  |
+3 | btn 20 100 200 140 Go ☃☃ 😀
+  |                          ^^ not in the font
+  |
+  = help: use a character that "Liberation Sans" has, or another font
+
+warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn
+ --> s12.2-check-kinds/glyph-missing.wf:4:15
+  |
+4 | t 20 200 snow ☃ and → ok
+  |               ^ not in the font
+  |
+  = help: use a character that "Liberation Sans" has, or another font
+
 check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 3 warnings, 2 items, width: glyphs

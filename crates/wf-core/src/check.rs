@@ -2,6 +2,7 @@
 //! or JSON, so nobody has to look at the image to find out.
 
 use crate::layout::{layout_with, resolve, text_width, Entry, Measure};
+use crate::diagnostic::{diagnostics, Diagnostic};
 use crate::parser::{Doc, Warning};
 use crate::render::{parts_of, render_doc, unescape, Opts};
 
@@ -92,6 +93,10 @@ pub struct Report {
     pub items: Vec<ReportItem>,
     pub findings: Vec<Finding>,
     pub summary: Summary,
+    /// The source texts of the document (see `Doc::sources`), for diagnostics.
+    pub sources: Vec<(Option<String>, String)>,
+    /// The name of the top file shown in diagnostics (`None` = `<input>`).
+    pub name: Option<String>,
 }
 
 fn cut(s: &str, max: usize) -> String {
@@ -265,7 +270,11 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
                 for c in missing {
                     if !seen.contains(&c) {
                         seen.push(c);
-                        let mut w = Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family)).in_file(e.file.clone());
+                        let mut w = Warning::new(e.line, &e.stmt, format!("no glyph for \"{}\" (U+{:04X}) in font \"{}\"; it is not drawn", c, c as u32, family))
+                            .in_file(e.file.clone())
+                            .span(c.to_string())
+                            .label("not in the font")
+                            .help(format!("use a character that \"{}\" has, or another font", family));
                         w.seq = doc.items[e.index].seq;
                         warnings.push(w);
                     }
@@ -417,6 +426,8 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
         items,
         findings,
         summary: Summary::default(),
+        sources: doc.sources.clone(),
+        name: None,
     };
     report.recount();
     report
@@ -489,15 +500,27 @@ impl Report {
         }
     }
 
-    /// One line per warning and finding, then the summary line.
+    /// The warnings as diagnostics, with their place in the source.
+    pub fn diagnostics(&self) -> Vec<Diagnostic> {
+        let mut d = diagnostics(&self.warnings, &self.sources);
+        for x in d.iter_mut().filter(|x| x.file.is_none() && x.line > 0) {
+            x.file = self.name.clone();
+        }
+        d
+    }
+
+    /// Plain text, see [`Report::text_color`].
     pub fn human(&self) -> String {
+        self.text_color(false)
+    }
+
+    /// Each warning as a rustc-style diagnostic and a blank line, one line per finding,
+    /// then the summary line. ANSI colours in the diagnostics only when `color`.
+    pub fn text_color(&self, color: bool) -> String {
         let mut o = String::new();
-        for w in &self.warnings {
-            if w.line == 0 {
-                o += &format!("warning: {}\n", w.msg);
-            } else {
-                o += &format!("{}line {} warning: {}\n", file_prefix(&w.file), w.line, w.msg);
-            }
+        for d in self.diagnostics() {
+            o += &d.format(color);
+            o.push('\n');
         }
         for f in &self.findings {
             // the other statement names its file when it is not in the same file
@@ -552,7 +575,22 @@ impl Report {
         let ws: Vec<String> = self
             .warnings
             .iter()
-            .map(|w| format!("{{{}\"line\":{},\"stmt\":{},\"msg\":{}}}", json_file("file", &w.file), w.line, json_str(&w.stmt), json_str(&w.msg)))
+            .zip(self.diagnostics())
+            .map(|(w, d)| {
+                format!(
+                    "{{{}\"line\":{},\"stmt\":{},\"msg\":{},\"severity\":{},\"column\":{},\"end_column\":{},\"source_line\":{},\"label\":{},\"help\":{}}}",
+                    json_file("file", &w.file),
+                    w.line,
+                    json_str(&w.stmt),
+                    json_str(&w.msg),
+                    json_str(d.severity),
+                    d.column,
+                    d.end_column,
+                    json_str(&d.source_line),
+                    json_str(&d.label),
+                    d.help.as_deref().map(json_str).unwrap_or_else(|| "null".to_string())
+                )
+            })
             .collect();
         o += &ws.join(",");
         o += "],\"items\":[";
