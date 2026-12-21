@@ -1,7 +1,21 @@
 exit: 0
 --- stderr
-warning: line 2: "o 10 10 90 50 Oval .d": flag ".d" has no effect on o
-warning: line 3: "av 100 10 140 50 AB .d": flag ".d" has no effect on av
-warning: line 4: "btn 10 55 190 78 Go .d": flag ".d" has no effect on btn
+warning: flag ".d" has no effect on o
+ --> s6.6-named-flags/dashed-on-o-av-btn-no-effect.wf:2:20
+  |
+2 | o 10 10 90 50 Oval .d
+  |                    ^^ no effect here
+
+warning: flag ".d" has no effect on av
+ --> s6.6-named-flags/dashed-on-o-av-btn-no-effect.wf:3:21
+  |
+3 | av 100 10 140 50 AB .d
+  |                     ^^ no effect here
+
+warning: flag ".d" has no effect on btn
+ --> s6.6-named-flags/dashed-on-o-av-btn-no-effect.wf:4:21
+  |
+4 | btn 10 55 190 78 Go .d
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

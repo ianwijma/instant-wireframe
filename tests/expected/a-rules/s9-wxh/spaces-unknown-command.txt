@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 1: "200 x 100": unknown command "200"
+warning: unknown command "200"
+ --> s9-wxh/spaces-unknown-command.wf:1:1
+  |
+1 | 200 x 100
+  | ^^^ not a known element
 --- stdout
 <TMP>/out.svg

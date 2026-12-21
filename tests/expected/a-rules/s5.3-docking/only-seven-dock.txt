@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 2: "btn Go": needs x1 y1 x2 y2
-warning: line 3: "card Card": needs x1 y1 x2 y2
+warning: needs x1 y1 x2 y2
+ --> s5.3-docking/only-seven-dock.wf:2:1
+  |
+2 | btn Go
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
+
+warning: needs x1 y1 x2 y2
+ --> s5.3-docking/only-seven-dock.wf:3:1
+  |
+3 | card Card
+  | ^^^^ needs 4 numbers
+  |
+  = help: the form is `card x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

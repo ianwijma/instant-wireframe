@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "b 10 Hello": needs x1 y1 x2 y2
+warning: needs x1 y1 x2 y2
+ --> s5.1-coordinates/box-one-number-skipped.wf:2:1
+  |
+2 | b 10 Hello
+  | ^ needs 4 numbers
+  |
+  = help: the form is `b x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

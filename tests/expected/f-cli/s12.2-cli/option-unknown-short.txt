@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 1: "-q": unknown command "-q"
+warning: unknown command "-q"
+ --> <input>:1:1
+  |
+1 | -q
+  | ^^ not a known element
 --- stdout
 <TMP>/out.svg

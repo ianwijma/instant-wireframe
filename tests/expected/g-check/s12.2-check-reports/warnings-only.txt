@@ -1,6 +1,18 @@
 exit: 3
 --- stderr
 --- stdout
-line 2 warning: unknown command "foo"
-line 4 warning: needs x y
+warning: unknown command "foo"
+ --> s12.2-check-reports/warnings-only.wf:2:1
+  |
+2 | foo 1
+  | ^^^ not a known element
+
+warning: needs x y
+ --> s12.2-check-reports/warnings-only.wf:4:1
+  |
+4 | t 10
+  | ^ needs x and y
+  |
+  = help: the form is `t x y text`
+
 check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 2 warnings, 1 items, width: glyphs

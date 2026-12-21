@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 20 10 Tiny .0": text size: you entered 0, using 1
+warning: text size: you entered 0, using 1
+ --> s9-t/size-zero-clamped.wf:2:14
+  |
+2 | t 20 10 Tiny .0
+  |              ^^ clamped to 1
+  |
+  = help: the allowed range is 1..512
 --- stdout
 <TMP>/out.svg

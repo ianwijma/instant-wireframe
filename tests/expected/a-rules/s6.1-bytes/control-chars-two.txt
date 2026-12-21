@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 abc": removed 2 control character(s)
+warning: removed 2 control character(s)
+ --> s6.1-bytes/control-chars-two.wf:2:1
+  |
+2 | t 5 5 abc
+  | ^^^^^^^^^ control characters removed
 --- stdout
 <TMP>/out.svg

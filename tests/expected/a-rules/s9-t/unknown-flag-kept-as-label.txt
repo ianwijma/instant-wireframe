@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 20 10 Photo .jpg": unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+warning: unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+ --> s9-t/unknown-flag-kept-as-label.wf:2:15
+  |
+2 | t 20 10 Photo .jpg
+  |               ^^^^ unknown flag
+  |
+  = help: write \.jpg to keep it as label text
 --- stdout
 <TMP>/out.svg

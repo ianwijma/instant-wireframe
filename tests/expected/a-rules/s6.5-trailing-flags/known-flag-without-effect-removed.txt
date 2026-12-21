@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 44 Go .d": flag ".d" has no effect on btn
+warning: flag ".d" has no effect on btn
+ --> s6.5-trailing-flags/known-flag-without-effect-removed.wf:2:21
+  |
+2 | btn 10 10 190 44 Go .d
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

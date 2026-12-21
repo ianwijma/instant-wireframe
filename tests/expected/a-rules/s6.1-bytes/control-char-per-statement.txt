@@ -1,6 +1,15 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 a": removed 1 control character(s)
-warning: line 2: "t 5 30 b": removed 2 control character(s)
+warning: removed 1 control character(s)
+ --> s6.1-bytes/control-char-per-statement.wf:2:1
+  |
+2 | t 5 5 a; t 5 30 b; t 5 45 c
+  | ^^^^^^^ control characters removed
+
+warning: removed 2 control character(s)
+ --> s6.1-bytes/control-char-per-statement.wf:2:10
+  |
+2 | t 5 5 a; t 5 30 b; t 5 45 c
+  |          ^^^^^^^^ control characters removed
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 1: "s 120": needs W H
+warning: needs W H
+ --> s9-s/one-number-warns.wf:1:1
+  |
+1 | s 120
+  | ^^^^^ needs two numbers
+  |
+  = help: the form is `s W H`, for example `s 390 844`
 --- stdout
 <TMP>/out.svg

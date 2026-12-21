@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "av 10 10 50 50 AB .f": flag ".f" has no effect on av
+warning: flag ".f" has no effect on av
+ --> s6.6-named-flags/fill-on-av-no-effect.wf:2:19
+  |
+2 | av 10 10 50 50 AB .f
+  |                   ^^ no effect here
 --- stdout
 <TMP>/out.svg

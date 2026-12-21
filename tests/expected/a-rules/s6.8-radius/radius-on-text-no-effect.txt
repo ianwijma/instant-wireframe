@@ -1,6 +1,15 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Hi .r8": flag ".r8" has no effect on t
-warning: line 3: "chk 10 25 190 55 Agree .r8": flag ".r8" has no effect on chk
+warning: flag ".r8" has no effect on t
+ --> s6.8-radius/radius-on-text-no-effect.wf:2:10
+  |
+2 | t 5 5 Hi .r8
+  |          ^^^ no effect here
+
+warning: flag ".r8" has no effect on chk
+ --> s6.8-radius/radius-on-text-no-effect.wf:3:24
+  |
+3 | chk 10 25 190 55 Agree .r8
+  |                        ^^^ no effect here
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "dim -10": dim: you entered -10, using 0
+warning: dim: you entered -10, using 0
+ --> s9-dim/negative-clamped.wf:3:5
+  |
+3 | dim -10
+  |     ^^^ clamped to 0
+  |
+  = help: the allowed range is 0..100
 --- stdout
 <TMP>/out.svg

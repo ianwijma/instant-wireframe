@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 1: "8193x1": canvas width: you entered 8193, using 8192
+warning: canvas width: you entered 8193, using 8192
+ --> s4.1-size/side-over.wf:1:1
+  |
+1 | 8193x1
+  | ^^^^ clamped to 8192
+  |
+  = help: the allowed range is 1..8192
 --- stdout
 <TMP>/out.svg

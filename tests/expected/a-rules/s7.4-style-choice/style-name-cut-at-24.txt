@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "style abcdefghijklmnopqrstuvwxyz0123456789": unknown style "abcdefghijklmnopqrstu..."; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+warning: unknown style "abcdefghijklmnopqrstu..."; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+ --> s7.4-style-choice/style-name-cut-at-24.wf:2:7
+  |
+2 | style abcdefghijklmnopqrstuvwxyz0123456789
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not a known style
 --- stdout
 <TMP>/out.svg

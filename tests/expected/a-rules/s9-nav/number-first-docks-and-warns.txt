@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "nav 2024 Report": has 1 number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text
+warning: has 1 number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text
+ --> s9-nav/number-first-docks-and-warns.wf:2:1
+  |
+2 | nav 2024 Report
+  | ^^^ needs 4 numbers or none
+  |
+  = help: write all four, `nav x1 y1 x2 y2`, or none to dock it
 --- stdout
 <TMP>/out.svg

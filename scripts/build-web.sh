@@ -30,7 +30,7 @@ build_one() { # features outdir
   echo ">> $out  [$feats]" >&2
   logged "$log/cargo.log" cargo build --target wasm32-unknown-unknown --profile wasm -p wf-wasm --no-default-features --features "$feats"
   rm -rf "$out"
-  logged "$log/bindgen.log" wasm-bindgen --target web --no-typescript --out-dir "$out" "$TARGET_WASM"
+  logged "$log/bindgen.log" wasm-bindgen --target web --out-dir "$out" "$TARGET_WASM"
   wasm-opt "${OPT_FLAGS[@]}" "$out/wf_wasm_bg.wasm" -o "$out/wf_wasm_bg.opt.wasm"
   mv "$out/wf_wasm_bg.opt.wasm" "$out/wf_wasm_bg.wasm"
 }

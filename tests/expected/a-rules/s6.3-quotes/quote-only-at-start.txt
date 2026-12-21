@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 "Hello": unterminated quote, closed at end of line
+warning: unterminated quote, closed at end of line
+ --> s6.3-quotes/quote-only-at-start.wf:2:1
+  |
+2 | t 5 5 "Hello
+  | ^^^^^^^^^^^^ quote never closed
+  |
+  = help: add a closing " at the end of the text
 --- stdout
 <TMP>/out.svg

@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 1234567890123456789012345678901234567890123456789012345678901234567890123...": needs x1 y1 x2 y2
-warning: line 4: "btn 123456789012345678901234567890123456789012345678901234567890123456789012 end": needs x1 y1 x2 y2
+warning: needs x1 y1 x2 y2
+ --> s11.1-warnings/statement-cut-at-80.wf:2:1
+  |
+2 | btn 1234567890123456789012345678901234567890123456789012345678901234567890123 end
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
+
+warning: needs x1 y1 x2 y2
+ --> s11.1-warnings/statement-cut-at-80.wf:4:1
+  |
+4 | btn 123456789012345678901234567890123456789012345678901234567890123456789012 end
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

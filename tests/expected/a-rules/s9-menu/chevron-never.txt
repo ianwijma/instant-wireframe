@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "menu 10 10 150 100 One | Two .x": flag ".x" has no effect on menu
+warning: flag ".x" has no effect on menu
+ --> s9-menu/chevron-never.wf:2:30
+  |
+2 | menu 10 10 150 100 One | Two .x
+  |                              ^^ no effect here
 --- stdout
 <TMP>/out.svg

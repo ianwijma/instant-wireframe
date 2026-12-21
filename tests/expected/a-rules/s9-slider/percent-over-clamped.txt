@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "slider 10 10 190 30 .p150": percent: you entered 150, using 100
+warning: percent: you entered 150, using 100
+ --> s9-slider/percent-over-clamped.wf:2:21
+  |
+2 | slider 10 10 190 30 .p150
+  |                     ^^^^^ clamped to 100
+  |
+  = help: the allowed range is 0..100
 --- stdout
 <TMP>/out.svg

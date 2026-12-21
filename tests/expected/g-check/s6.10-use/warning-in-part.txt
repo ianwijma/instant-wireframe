@@ -1,5 +1,10 @@
 exit: 3
 --- stderr
 --- stdout
-s6.10-use/warn.part.wf line 2 warning: unknown command "bogus"
+warning: unknown command "bogus"
+ --> s6.10-use/warn.part.wf:2:1
+  |
+2 | bogus 1 2
+  | ^^^^^ not a known element
+
 check: 0 findings (0 overlap, 0 outside, 0 text-overflow, 0 hidden), 1 warnings, 1 items, width: glyphs

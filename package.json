@@ -1,0 +1,27 @@
+{
+  "name": "@ianwijma/instant-wireframe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./svg": {
+      "types": "./web/pkg/svg/wf_wasm.d.ts",
+      "default": "./web/pkg/svg/wf_wasm.js"
+    },
+    "./png": {
+      "types": "./web/pkg/png/wf_wasm.d.ts",
+      "default": "./web/pkg/png/wf_wasm.js"
+    },
+    "./loader": "./web/wf-loader.js",
+    "./fonts/*": "./web/fonts/*"
+  },
+  "files": [
+    "web/pkg/svg/",
+    "web/pkg/png/",
+    "web/wf-loader.js",
+    "web/fonts/"
+  ],
+  "scripts": {
+    "build": "scripts/build-web.sh"
+  }
+}

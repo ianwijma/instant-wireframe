@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "h 5 5 Head .b": flag ".b" has no effect on h
+warning: flag ".b" has no effect on h
+ --> s6.6-named-flags/bold-on-h-no-effect.wf:2:12
+  |
+2 | h 5 5 Head .b
+  |            ^^ no effect here
 --- stdout
 <TMP>/out.svg

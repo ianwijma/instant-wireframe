@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "blur 60": blur radius: you entered 60, using 50
+warning: blur radius: you entered 60, using 50
+ --> s9-blur/over-max-clamped.wf:3:6
+  |
+3 | blur 60
+  |      ^^ clamped to 50
+  |
+  = help: the allowed range is 0..50
 --- stdout
 <TMP>/out.svg

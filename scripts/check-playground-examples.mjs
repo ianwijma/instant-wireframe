@@ -1,4 +1,4 @@
-// Runs every playground example through `wf --check --no-config` in all 11 styles.
+// Runs every playground example through `wf validate --no-config` in all 11 styles.
 // Every example must start with a "# ..." comment, give exit 0 and no warning in every style.
 // Usage: node scripts/check-playground-examples.mjs [path-to-wf]   (default target/release/wf)
 import { spawnSync } from "node:child_process";
@@ -18,7 +18,7 @@ for (const ex of EXAMPLES) {
   ids.add(ex.id);
   if (!ex.src.startsWith("# ")) fail("first line is not a comment");
   for (const style of STYLES) {
-    const r = spawnSync(wf, ["--check", "--json", "--no-config", "-s", style], { input: ex.src, encoding: "utf8" });
+    const r = spawnSync(wf, ["validate", "--json", "--no-config", "-s", style], { input: ex.src, encoding: "utf8" });
     let rep;
     try { rep = JSON.parse(r.stdout); } catch { fail(`${style}: no JSON (exit ${r.status}) ${r.stderr}`); continue; }
     if (r.status !== 0) {

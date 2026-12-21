@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 0 0 X .513": text size: you entered 513, using 512
+warning: text size: you entered 513, using 512
+ --> s11.4-limits/text-size-over.wf:2:9
+  |
+2 | t 0 0 X .513
+  |         ^^^^ clamped to 512
+  |
+  = help: the allowed range is 1..512
 --- stdout
 <TMP>/out.svg

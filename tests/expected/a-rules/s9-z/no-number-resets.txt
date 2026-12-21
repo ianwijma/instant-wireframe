@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 4: "z": needs a layer number; using 0
+warning: needs a layer number; using 0
+ --> s9-z/no-number-resets.wf:4:1
+  |
+4 | z
+  | ^ needs a number
+  |
+  = help: the form is `z N`, for example `z 1`
 --- stdout
 <TMP>/out.svg

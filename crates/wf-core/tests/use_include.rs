@@ -205,14 +205,14 @@ fn findings_name_file_and_line() {
     let r = check(&d, "", None);
     let f = r.findings.iter().find(|f| f.msg.contains("overlaps")).expect("an overlap");
     assert_eq!((f.file.as_deref(), f.line, f.other_file.as_deref(), f.other_line), (Some("p.wf"), 3, Some("p.wf"), Some(2)));
-    assert!(r.human().contains("p.wf line 3 overlap:"), "{}", r.human());
+    assert!(r.human().contains("overlap: btn \"B\" overlaps btn \"A\"\n --> p.wf:3:1\n"), "{}", r.human());
     assert!(r.json().contains("\"file\":\"p.wf\",\"line\":3"));
     // an overlap between the top file and a part names both
     let d = parse_with("btn 10 10 100 50 top\nuse p.wf", None, &m);
     let r = check(&d, "", None);
     let f = r.findings.iter().find(|f| f.other_file.is_none() && f.file.is_some()).expect("a cross-file overlap");
     assert_eq!(f.other_line, Some(1));
-    assert!(r.human().contains("(top line 1)"), "{}", r.human());
+    assert!(r.human().contains("overlaps `btn` at line 1 in the top file"), "{}", r.human());
     // output of a document without includes has no file keys
     let r = check(&parse("btn 10 10 100 50 a; btn 20 20 110 60 b"), "", None);
     assert!(!r.json().contains("file"));

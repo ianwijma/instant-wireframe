@@ -1,6 +1,20 @@
 exit: 4
 --- stderr
 --- stdout
-line 2 outside: btn "Gone" is fully outside the canvas (390x844)
-line 3 outside: b "Below" is fully outside the canvas (390x844)
+outside: btn "Gone" is fully outside the canvas (390x844)
+ --> s12.2-check-kinds/outside-fully.wf:2:1
+  |
+2 | btn 400 100 500 140 Gone
+  | ^^^^^^^^^^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
+outside: b "Below" is fully outside the canvas (390x844)
+ --> s12.2-check-kinds/outside-fully.wf:3:1
+  |
+3 | b 10 900 100 950 Below
+  | ^^^^^^^^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
 check: 2 findings (0 overlap, 2 outside, 0 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs

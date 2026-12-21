@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "tip 20 10 180 50 Hint .r8": flag ".r8" has no effect on tip
+warning: flag ".r8" has no effect on tip
+ --> s9-tip/radius-flag-warns.wf:2:23
+  |
+2 | tip 20 10 180 50 Hint .r8
+  |                       ^^^ no effect here
 --- stdout
 <TMP>/out.svg

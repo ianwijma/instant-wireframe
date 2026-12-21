@@ -1,7 +1,23 @@
 exit: 0
 --- stderr
-warning: line 2: "frobnicate": unknown command "frobnicate"
-warning: line 6: "frob2": unknown command "frob2"
-warning: line 3: "btn Go": needs x1 y1 x2 y2
+warning: unknown command "frobnicate"
+ --> s6.1-bytes/line-numbers-mixed-line-ends.wf:2:1
+  |
+2 | frobnicate
+  | ^^^^^^^^^^ not a known element
+
+warning: unknown command "frob2"
+ --> s6.1-bytes/line-numbers-mixed-line-ends.wf:6:1
+  |
+6 | frob2
+  | ^^^^^ not a known element
+
+warning: needs x1 y1 x2 y2
+ --> s6.1-bytes/line-numbers-mixed-line-ends.wf:3:1
+  |
+3 | btn Go
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

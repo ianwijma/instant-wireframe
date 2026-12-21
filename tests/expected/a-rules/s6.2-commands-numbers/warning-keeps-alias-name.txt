@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "text 5": needs x y
+warning: needs x y
+ --> s6.2-commands-numbers/warning-keeps-alias-name.wf:2:1
+  |
+2 | text 5
+  | ^^^^ needs x and y
+  |
+  = help: the form is `text x y text`
 --- stdout
 <TMP>/out.svg

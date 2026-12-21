@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Hi .z": unknown flag ".z" on t, kept as label text (write \.z to make it plain text)
+warning: unknown flag ".z" on t, kept as label text (write \.z to make it plain text)
+ --> s6.5-trailing-flags/flag-z-without-digits-unknown.wf:2:10
+  |
+2 | t 5 5 Hi .z
+  |          ^^ unknown flag
+  |
+  = help: did you mean `.b`?
 --- stdout
 <TMP>/out.svg

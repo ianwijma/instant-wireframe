@@ -1,14 +1,82 @@
 exit: 4
 --- stderr
 --- stdout
-line 10 warning: unknown command "foo"
-line 4 overlap: b "Card" overlaps status (line 2)
-line 4 overlap: b "Card" overlaps nav "Settings | Back" (line 3)
-line 5 overlap: btn "Save" overlaps nav "Settings | Back" (line 3)
-line 5 overlap: btn "Save" overlaps b "Card" (line 4)
-line 6 outside: t "Runs far past the rig..." is partly outside the canvas (390x844)
-line 6 text-overflow: t "Runs far past the rig..." runs past the right edge (ends at 565, the canvas is 390 wide)
-line 7 text-overflow: btn "A very long button la..." text is 192px wide, 34px fit
-line 8 outside: b "Partly out" is partly outside the canvas (390x844)
-line 8 hidden: b "Partly out" is 12% hidden under tabs (line 9)
+warning: unknown command "foo"
+  --> s12.2-check-reports/findings-and-warnings.wf:10:1
+   |
+10 | foo 1
+   | ^^^ not a known element
+
+overlap: b "Card" overlaps status
+ --> s12.2-check-reports/findings-and-warnings.wf:4:1
+  |
+4 | b 10 10 200 80 Card
+  | ^^^^^^^^^^^^^^^^^^^ overlaps `status` at line 2
+  |
+  = help: move or resize one of them
+
+overlap: b "Card" overlaps nav "Settings | Back"
+ --> s12.2-check-reports/findings-and-warnings.wf:4:1
+  |
+4 | b 10 10 200 80 Card
+  | ^^^^^^^^^^^^^^^^^^^ overlaps `nav` at line 3
+  |
+  = help: move or resize one of them
+
+overlap: btn "Save" overlaps nav "Settings | Back"
+ --> s12.2-check-reports/findings-and-warnings.wf:5:1
+  |
+5 | btn 100 60 300 100 Save
+  | ^^^^^^^^^^^^^^^^^^^^^^^ overlaps `nav` at line 3
+  |
+  = help: move or resize one of them
+
+overlap: btn "Save" overlaps b "Card"
+ --> s12.2-check-reports/findings-and-warnings.wf:5:1
+  |
+5 | btn 100 60 300 100 Save
+  | ^^^^^^^^^^^^^^^^^^^^^^^ overlaps `b` at line 4
+  |
+  = help: move or resize one of them
+
+outside: t "Runs far past the rig..." is partly outside the canvas (390x844)
+ --> s12.2-check-reports/findings-and-warnings.wf:6:1
+  |
+6 | t 380 300 Runs far past the right edge
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
+text-overflow: t "Runs far past the rig..." runs past the right edge (ends at 565, the canvas is 390 wide)
+ --> s12.2-check-reports/findings-and-warnings.wf:6:1
+  |
+6 | t 380 300 Runs far past the right edge
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: btn "A very long button la..." text is 192px wide, 34px fit
+ --> s12.2-check-reports/findings-and-warnings.wf:7:1
+  |
+7 | btn 10 400 60 440 A very long button label here
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+outside: b "Partly out" is partly outside the canvas (390x844)
+ --> s12.2-check-reports/findings-and-warnings.wf:8:1
+  |
+8 | b 350 800 500 900 Partly out
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
+hidden: b "Partly out" is 12% hidden under tabs
+ --> s12.2-check-reports/findings-and-warnings.wf:8:1
+  |
+8 | b 350 800 500 900 Partly out
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ hidden behind `tabs` at line 9
+  |
+  = help: move it clear of the bar, or make the bar smaller
+
 check: 9 findings (4 overlap, 2 outside, 2 text-overflow, 1 hidden), 1 warnings, 8 items, width: glyphs

@@ -1,12 +1,18 @@
 //! Renderer. Every item draws with its own wobble stream (see `item_seed`),
 //! so adding or removing an item never changes the strokes of the others.
 
+use crate::diagnostic::did_you_mean;
 use crate::icons;
-use crate::limits::{self, fmt_num, shorten, warn, At, MAX_LOOP};
+use crate::limits::{self, fmt_num, shorten, warn_d, At, MAX_LOOP};
 use crate::layout::layout_with;
 use crate::parser::{parse, parse_with, Doc, Item, Resolve, Warning, COLORS};
 use crate::style::{has_style, lookup, style_names, Style, MONO, SANS};
 use std::collections::HashMap;
+
+/// The help for an unknown style name: the closest one, if there is one.
+fn style_help(name: &str) -> Option<String> {
+    did_you_mean(name, style_names())
+}
 
 /// Most tiles in one style sheet (a `-s a,b,c,...` list is cut here).
 const MAX_SHEET_TILES: usize = 100;
@@ -615,7 +621,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let requested = match opts.style.as_deref() {
         Some(s) if has_style(s) => Some(s),
         Some(s) => {
-            warn(&mut warnings, &At::NONE, format!("unknown style \"{}\"; valid: {}", shorten(s), style_names().join(", ")));
+            warn_d(&mut warnings, &At::NONE, format!("unknown style \"{}\"; valid: {}", shorten(s), style_names().join(", ")), "", "", style_help(s));
             None
         }
         None => None,
@@ -639,7 +645,7 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     let seed = match opts.seed {
         Some(s) if s.is_finite() => s,
         Some(s) => {
-            warn(&mut warnings, &At::NONE, format!("seed: you entered {}, using 7", fmt_num(s)));
+            warn_d(&mut warnings, &At::NONE, format!("seed: you entered {}, using 7", fmt_num(s)), "", "", Some("use a finite number".to_string()));
             7.0
         }
         None => 7.0,
@@ -677,7 +683,14 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
         let at = At { line: it.line, stmt: &it.stmt, file: it.file.as_deref(), seq: it.seq };
         let (parts, dropped) = parts_of(&it.label);
         if dropped {
-            warn(&mut warnings, &at, format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS));
+            warn_d(
+                &mut warnings,
+                &at,
+                format!("parts: more than {} parts, the rest are dropped", limits::MAX_PARTS),
+                "",
+                "too many parts",
+                Some(format!("use at most {} parts", limits::MAX_PARTS)),
+            );
         }
         // placing warnings (coordinate clamps, missing numbers) come from the layout
         warnings.extend(e.warns.iter().cloned());
@@ -1182,7 +1195,8 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
                 let name = label.trim().to_lowercase();
                 let prims = if name.is_empty() { None } else { icons::glyph(&name) };
                 if !name.is_empty() && prims.is_none() {
-                    warn(&mut warnings, &at, format!("unknown icon \"{}\"; known: {}", shorten(label.trim()), icons::NAMES.join(", ")));
+                    let help = did_you_mean(&name, icons::NAMES.iter().copied());
+                    warn_d(&mut warnings, &at, format!("unknown icon \"{}\"; known: {}", shorten(label.trim()), icons::NAMES.join(", ")), label.trim(), "not a known icon", help);
                 }
                 if let Some(prims) = prims {
                     c.icon(&prims, x1, y1, w, h, st.ink);
@@ -1315,10 +1329,13 @@ pub(crate) fn render_inner(doc: &Doc, opts: &Opts, svg_cap: usize) -> Rendered {
     }
 
     if capped {
-        warn(
+        warn_d(
             &mut warnings,
             &At::NONE,
             format!("output: SVG is over {} bytes, the items after that are skipped", svg_cap),
+            "",
+            "",
+            Some("use fewer items or a simpler style".to_string()),
         );
     }
 
@@ -1447,7 +1464,7 @@ pub fn sheet_doc(doc: &Doc, opts: &SheetOpts) -> Rendered {
             .filter(|s| {
                 let ok = has_style(s);
                 if !ok {
-                    warn(&mut list_warnings, &At::NONE, format!("unknown style \"{}\"; valid: {}", shorten(s), style_names().join(", ")));
+                    warn_d(&mut list_warnings, &At::NONE, format!("unknown style \"{}\"; valid: {}", shorten(s), style_names().join(", ")), "", "", style_help(s));
                 }
                 ok
             })
@@ -1456,7 +1473,7 @@ pub fn sheet_doc(doc: &Doc, opts: &SheetOpts) -> Rendered {
         None => style_names().into_iter().map(String::from).collect(),
     };
     if names.len() > MAX_SHEET_TILES {
-        warn(&mut list_warnings, &At::NONE, format!("styles: you entered {}, using {}", names.len(), MAX_SHEET_TILES));
+        warn_d(&mut list_warnings, &At::NONE, format!("styles: you entered {}, using {}", names.len(), MAX_SHEET_TILES), "", "", Some(format!("the allowed size is {} styles", MAX_SHEET_TILES)));
         names.truncate(MAX_SHEET_TILES);
     }
     if names.is_empty() {
@@ -1538,7 +1555,8 @@ pub fn render_auto_with(
     render_auto_doc(&parse_with(src, name, res), style_arg, seed, scale)
 }
 
-fn render_auto_doc(doc: &Doc, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
+/// Like [`render_auto_with`] for a document that is already parsed.
+pub fn render_auto_doc(doc: &Doc, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
     match style_arg {
         Some("all") => sheet_doc(doc, &SheetOpts { seed, scale, ..SheetOpts::default() }),
         Some(s) if s.contains(',') => sheet_doc(

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "g 10": needs GX GY
+warning: needs GX GY
+ --> s4.3-grid/grid-needs-two.wf:2:1
+  |
+2 | g 10
+  | ^^^^ needs two numbers
+  |
+  = help: the form is `g GX GY`, for example `g 8 8`
 --- stdout
 <TMP>/out.svg

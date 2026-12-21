@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "a 10 10 190": needs x1 y1 x2 y2
+warning: needs x1 y1 x2 y2
+ --> s9-a/missing-coords.wf:2:1
+  |
+2 | a 10 10 190
+  | ^ needs 4 numbers
+  |
+  = help: the form is `a x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "prog 10 10 190 30 .p150": percent: you entered 150, using 100
+warning: percent: you entered 150, using 100
+ --> s6.7-typed-amounts/percent-over-range-clamped.wf:2:19
+  |
+2 | prog 10 10 190 30 .p150
+  |                   ^^^^^ clamped to 100
+  |
+  = help: the allowed range is 0..100
 --- stdout
 <TMP>/out.svg

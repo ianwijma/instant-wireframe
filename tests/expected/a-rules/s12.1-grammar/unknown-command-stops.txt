@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "frobnicate 1 2 3 4 .red": unknown command "frobnicate"
+warning: unknown command "frobnicate"
+ --> s12.1-grammar/unknown-command-stops.wf:2:1
+  |
+2 | frobnicate 1 2 3 4 .red
+  | ^^^^^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 100 Hello": needs x1 y1 x2 y2
+warning: needs x1 y1 x2 y2
+ --> s5.1-coordinates/box-three-numbers-skipped.wf:2:1
+  |
+2 | btn 10 10 100 Hello
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

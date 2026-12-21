@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "foo 1 2": unknown command "foo"
+warning: unknown command "foo"
+ --> s11.3-exit-codes/exit-0-with-warnings.wf:2:1
+  |
+2 | foo 1 2
+  | ^^^ not a known element
 --- stdout
 <TMP>/out.svg

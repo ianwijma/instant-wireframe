@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "use notes": use only takes .wf files; "notes" skipped
+warning: use only takes .wf files; "notes" skipped
+ --> s6.10-use/no-extension.wf:3:5
+  |
+3 | use notes
+  |     ^^^^^ not a .wf file
+  |
+  = help: name the file with the extension `.wf`
 --- stdout
 <TMP>/out.svg

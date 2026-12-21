@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "n 5 5 Always accent .m": flag ".m" has no effect on n
+warning: flag ".m" has no effect on n
+ --> s6.6-named-flags/muted-on-n-no-effect.wf:2:21
+  |
+2 | n 5 5 Always accent .m
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

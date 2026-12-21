@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 3: "use nope.part.wf": use: cannot read "nope.part.wf": no such file or directory
+warning: use: cannot read "nope.part.wf": no such file or directory
+ --> s6.10-use/missing-file.wf:3:5
+  |
+3 | use nope.part.wf
+  |     ^^^^^^^^^^^^ cannot read this file
 --- stdout
 <TMP>/out.svg

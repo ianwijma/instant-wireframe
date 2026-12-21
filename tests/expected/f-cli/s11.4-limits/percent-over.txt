@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "prog 5 5 45 15 .p101": percent: you entered 101, using 100
+warning: percent: you entered 101, using 100
+ --> s11.4-limits/percent-over.wf:2:16
+  |
+2 | prog 5 5 45 15 .p101
+  |                ^^^^^ clamped to 100
+  |
+  = help: the allowed range is 0..100
 --- stdout
 <TMP>/out.svg

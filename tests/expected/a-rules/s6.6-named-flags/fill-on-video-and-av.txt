@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 3: "av 140 20 180 60 AB .f": flag ".f" has no effect on av
+warning: flag ".f" has no effect on av
+ --> s6.6-named-flags/fill-on-video-and-av.wf:3:21
+  |
+3 | av 140 20 180 60 AB .f
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

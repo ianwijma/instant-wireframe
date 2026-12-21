@@ -1,6 +1,7 @@
 //! Lexer (`statements`) and parser (`parse`).
 
-use crate::limits::{self, shorten, warn, At};
+use crate::diagnostic::did_you_mean;
+use crate::limits::{self, shorten, warn_d, At};
 use crate::style::{has_style, style_names};
 use std::fmt;
 
@@ -58,6 +59,12 @@ pub struct Warning {
     pub msg: String,
     /// Place of the statement in the expanded document (0 = unknown), see `Doc::order`.
     pub seq: usize,
+    /// The offending text to underline (`None` = the whole statement).
+    pub span: Option<String>,
+    /// Short text under the carets ("" = a generic one).
+    pub label: String,
+    /// A fix, when it is obvious.
+    pub help: Option<String>,
 }
 
 impl Warning {
@@ -69,7 +76,25 @@ impl Warning {
         } else {
             stmt.to_string()
         };
-        Warning { file: None, line, stmt, msg: msg.into(), seq: 0 }
+        Warning { file: None, line, stmt, msg: msg.into(), seq: 0, span: None, label: String::new(), help: None }
+    }
+
+    /// The text to underline.
+    pub fn span(mut self, s: impl Into<String>) -> Self {
+        self.span = Some(s.into());
+        self
+    }
+
+    /// The text under the carets.
+    pub fn label(mut self, s: impl Into<String>) -> Self {
+        self.label = s.into();
+        self
+    }
+
+    /// A suggested fix.
+    pub fn help(mut self, s: impl Into<String>) -> Self {
+        self.help = Some(s.into());
+        self
     }
 
     /// The same warning, placed in an included file.
@@ -167,6 +192,8 @@ pub struct Doc {
     /// `(file, line)` of every statement (`use` lines too) in the order of the expanded
     /// document. Gives warnings and findings their place when files are included.
     pub order: Vec<(Option<String>, usize)>,
+    /// The text of the top file (`None`) and of each included file (its id), for diagnostics.
+    pub sources: Vec<(Option<String>, String)>,
 }
 
 impl Doc {
@@ -200,10 +227,10 @@ fn finish(
     let st = cur.trim().to_string();
     let at = start.take().unwrap_or(line);
     if unterminated {
-        warns.push(Warning::new(at, &st, "unterminated quote, closed at end of line"));
+        warns.push(Warning::new(at, &st, "unterminated quote, closed at end of line").label("quote never closed").help("add a closing \" at the end of the text"));
     }
     if *ctrl > 0 {
-        warns.push(Warning::new(at, &st, format!("removed {} control character(s)", ctrl)));
+        warns.push(Warning::new(at, &st, format!("removed {} control character(s)", ctrl)).label("control characters removed"));
         *ctrl = 0;
     }
     cur.clear();
@@ -419,14 +446,20 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
         let plain = all_digits(f);
         let named = NAMED.contains(&f) || COLORS.contains(&f);
         if typed.is_none() && !plain && !named {
-            warn(
+            let known: Vec<String> = NAMED.iter().chain(COLORS).map(|n| format!(".{}", n)).collect();
+            let help = did_you_mean(w, known.iter().map(String::as_str)).unwrap_or_else(|| format!("write \\{} to keep it as label text", w));
+            warn_d(
                 warns,
                 at,
                 format!("unknown flag \"{}\" on {}, kept as label text (write \\{} to make it plain text)", w, op, w),
+                w,
+                "unknown flag",
+                Some(help),
             );
             break;
         }
-        let no_effect = |warns: &mut Vec<Warning>| warn(warns, at, format!("flag \"{}\" has no effect on {}", w, op));
+        let no_effect = |warns: &mut Vec<Warning>| warn_d(warns, at, format!("flag \"{}\" has no effect on {}", w, op), w, "no effect here", None);
+        let from = warns.len();
         if let Some((kind, digits)) = typed {
             let v = digits_value(digits);
             match kind {
@@ -446,9 +479,9 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
             if takes_size(&op) {
                 it.size = Some(limits::clamp(digits_value(f), limits::TEXT_MIN, limits::TEXT_MAX, "text size", f, at, warns));
             } else if matches!(op.as_str(), "slider" | "prog") {
-                warn(warns, at, format!("\"{}\" is a text size; use .p{}", w, f));
+                warn_d(warns, at, format!("\"{}\" is a text size; use .p{}", w, f), w, "this is a text size", Some(format!("use .p{} for a percent", f)));
             } else if matches!(op.as_str(), "list" | "table" | "chart" | "menu") {
-                warn(warns, at, format!("\"{}\" is a text size; use .n{}", w, f));
+                warn_d(warns, at, format!("\"{}\" is a text size; use .n{}", w, f), w, "this is a text size", Some(format!("use .n{} for a count", f)));
             } else {
                 no_effect(warns);
             }
@@ -458,6 +491,9 @@ fn scan_flags(words: &mut Vec<&str>, it: &mut Item, at: &At, warns: &mut Vec<War
             it.color = Some(f.to_string());
         } else {
             it.flags.push(f.to_string());
+        }
+        for x in &mut warns[from..] {
+            x.span = Some(w.to_string());
         }
         words.pop();
     }
@@ -503,7 +539,7 @@ fn cap_source<'a>(src: &'a str, max_src: usize, at: &At, warns: &mut Vec<Warning
     while !src.is_char_boundary(cut) {
         cut -= 1;
     }
-    warn(warns, at, format!("source size: you entered {} bytes, using {}", src.len(), cut));
+    warn_d(warns, at, format!("source size: you entered {} bytes, using {}", src.len(), cut), "", "source cut here", Some(format!("the source is at most {} bytes", max_src)));
     &src[..cut]
 }
 
@@ -538,6 +574,8 @@ struct Splicer<'a> {
     max_stmts: usize,
     /// `(id, key)` of the named files being read, outermost first.
     chain: Vec<(String, String)>,
+    /// The text of each included file read so far (by id), for diagnostics.
+    sources: Vec<(Option<String>, String)>,
     /// `(file, line)` of every statement in expanded order.
     order: Vec<(Option<String>, usize)>,
     /// Inclusions made so far, capped at `limits::MAX_USE_FILES`.
@@ -568,28 +606,28 @@ impl Splicer<'_> {
     /// Reads one file and splices it in place; every problem is a warning in `w`.
     fn include(&mut self, path: &str, at: &At, from: Option<&str>, depth: usize, w: &mut Vec<Warning>) {
         if path.is_empty() {
-            warn(w, at, "use needs a file path");
+            warn_d(w, at, "use needs a file path", "use", "no file named", Some("the form is `use \"path/to/file.wf\"`".to_string()));
             return;
         }
         // only `.wf` files are included; checked on the text, before any file is touched
         let is_wf = std::path::Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("wf"));
         if !is_wf {
-            warn(w, at, format!("use only takes .wf files; \"{}\" skipped", path));
+            warn_d(w, at, format!("use only takes .wf files; \"{}\" skipped", path), path, "not a .wf file", Some("name the file with the extension `.wf`".to_string()));
             return;
         }
         if !self.res.available() {
-            warn(w, at, "use needs files; not available here");
+            warn_d(w, at, "use needs files; not available here", path, "files are not available here", None);
             return;
         }
         if depth >= limits::MAX_USE_DEPTH {
-            warn(w, at, format!("use: too deep (more than {} nested files)", limits::MAX_USE_DEPTH));
+            warn_d(w, at, format!("use: too deep (more than {} nested files)", limits::MAX_USE_DEPTH), path, "nested too deep", None);
             return;
         }
         if self.files >= limits::MAX_USE_FILES {
             // one warning, the later ones are skipped silently
             if self.files == limits::MAX_USE_FILES {
                 self.files += 1;
-                warn(w, at, format!("use: more than {} included files, the rest are skipped", limits::MAX_USE_FILES));
+                warn_d(w, at, format!("use: more than {} included files, the rest are skipped", limits::MAX_USE_FILES), path, "too many files", None);
             }
             return;
         }
@@ -597,7 +635,7 @@ impl Splicer<'_> {
         let (id, src) = match self.res.read(path, from) {
             Ok(r) => r,
             Err(reason) => {
-                warn(w, at, format!("use: cannot read \"{}\": {}", path, reason));
+                warn_d(w, at, format!("use: cannot read \"{}\": {}", path, reason), path, "cannot read this file", None);
                 return;
             }
         };
@@ -605,12 +643,15 @@ impl Splicer<'_> {
         if let Some(i) = self.chain.iter().position(|(_, k)| *k == key) {
             let mut names: Vec<&str> = self.chain[i..].iter().map(|(n, _)| n.as_str()).collect();
             names.push(&id);
-            warn(w, at, format!("use cycle: {}", names.join(" -> ")));
+            warn_d(w, at, format!("use cycle: {}", names.join(" -> ")), path, "this file includes itself", None);
             return;
         }
         let mut lex_warns: Vec<Warning> = Vec::new();
         let in_file = At { line: 0, stmt: "", file: Some(&id), seq: 0 };
         let src = cap_source(&src, self.max_src, &in_file, &mut lex_warns);
+        if !self.sources.iter().any(|(f, _)| f.as_deref() == Some(id.as_str())) {
+            self.sources.push((Some(id.clone()), src.to_string()));
+        }
         let stmts = lex(src, &mut lex_warns);
         self.out.push(Flat::Enter);
         self.out.extend(lex_warns.into_iter().map(|x| Flat::Warn(x.in_file(Some(id.clone())))));
@@ -622,17 +663,18 @@ impl Splicer<'_> {
 }
 
 fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize, max_stmts: usize) -> Doc {
-    let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![], order: vec![] };
+    let mut doc = Doc { w: 390.0, h: 844.0, gx: 0.0, gy: 0.0, style: None, items: vec![], warnings: vec![], order: vec![], sources: vec![] };
     let mut warns: Vec<Warning> = Vec::new();
     let src = cap_source(src, max_src, &At::NONE, &mut warns);
     let stmts = lex(src, &mut warns);
-    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new(), order: Vec::new(), files: 0 };
+    let mut sp = Splicer { res, out: Vec::new(), count: 0, max_src, max_stmts, chain: Vec::new(), sources: vec![(None, src.to_string())], order: Vec::new(), files: 0 };
     if let Some(n) = name {
         sp.chain.push((n.to_string(), res.canonical(n)));
     }
     sp.splice(stmts, None, 0);
     let total = sp.count;
     doc.order = std::mem::take(&mut sp.order);
+    doc.sources = std::mem::take(&mut sp.sources);
     let mut z = 0.0;
     let mut saved_z: Vec<f64> = Vec::new();
     let mut blurs = 0usize;
@@ -654,7 +696,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
             Flat::Stmt { file, line, st, seq } => (file, line, st, seq),
         };
         if idx >= max_stmts {
-            warn(&mut warns, &At::NONE, format!("statements: you entered {}, using {}", total, max_stmts));
+            warn_d(&mut warns, &At::NONE, format!("statements: you entered {}, using {}", total, max_stmts), "", "", Some(format!("the allowed size is {} statements", max_stmts)));
             break;
         }
         idx += 1;
@@ -717,7 +759,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
                 doc.w = w;
                 doc.h = h;
             } else {
-                warn(&mut warns, &at, "needs W H");
+                warn_d(&mut warns, &at, "needs W H", "", "needs two numbers", Some("the form is `s W H`, for example `s 390 844`".to_string()));
             }
             continue;
         }
@@ -726,7 +768,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
                 doc.gx = limits::clamp_grid(nums[0], "grid GX", toks[0], &at, &mut warns);
                 doc.gy = limits::clamp_grid(nums[1], "grid GY", toks[1], &at, &mut warns);
             } else {
-                warn(&mut warns, &at, "needs GX GY");
+                warn_d(&mut warns, &at, "needs GX GY", "", "needs two numbers", Some("the form is `g GX GY`, for example `g 8 8`".to_string()));
             }
             continue;
         }
@@ -734,7 +776,7 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
             z = match nums.first() {
                 Some(&v) => limits::clamp(v, -limits::MAX_LAYER, limits::MAX_LAYER, "layer", toks[0], &at, &mut warns),
                 None => {
-                    warn(&mut warns, &at, "needs a layer number; using 0");
+                    warn_d(&mut warns, &at, "needs a layer number; using 0", "", "needs a number", Some("the form is `z N`, for example `z 1`".to_string()));
                     0.0
                 }
             };
@@ -745,10 +787,13 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
             if has_style(name) {
                 doc.style = Some(name.to_string());
             } else {
-                warn(
+                warn_d(
                     &mut warns,
                     &at,
                     format!("unknown style \"{}\"; valid: {}", shorten(name), style_names().join(", ")),
+                    name,
+                    "not a known style",
+                    did_you_mean(name, style_names()),
                 );
             }
             continue;
@@ -756,24 +801,36 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
         if want == 4 && nums.len() != 4 {
             // all four or docked
             if DOCKABLE.contains(&op.as_str()) && !nums.is_empty() {
-                warn(
+                warn_d(
                     &mut warns,
                     &at,
                     format!(
                         "has {} number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text",
                         nums.len()
                     ),
+                    op_raw,
+                    "needs 4 numbers or none",
+                    Some(format!("write all four, `{} x1 y1 x2 y2`, or none to dock it", op_raw)),
                 );
             }
             nums.clear();
             toks.clear();
             r = rest;
         } else if want == 2 && nums.len() != 2 && is_point {
-            warn(&mut warns, &at, "needs x y");
+            warn_d(&mut warns, &at, "needs x y", op_raw, "needs x and y", Some(format!("the form is `{} x y text`", op_raw)));
             continue;
         }
         if want == 0 {
-            warn(&mut warns, &at, format!("unknown command \"{}\"", shorten(&op)));
+            let mut known: Vec<&str> = BOX.iter().chain(POINT).copied().chain(CONTROL.iter().map(|(n, _)| *n)).chain(ALIAS.iter().map(|(a, _)| *a)).collect();
+            known.extend(PRESETS.iter().map(|(n, _, _)| *n));
+            warn_d(
+                &mut warns,
+                &at,
+                format!("unknown command \"{}\"", shorten(&op)),
+                op_raw,
+                "not a known element",
+                did_you_mean(&op, known),
+            );
             continue;
         }
         if op == "dim" {
@@ -783,7 +840,14 @@ fn parse_inner(src: &str, name: Option<&str>, res: &dyn Resolve, max_src: usize,
         } else if op == "blur" {
             blurs += 1;
             if blurs > limits::MAX_BLURS {
-                warn(&mut warns, &at, format!("blur: only the first {} blur statements are used, this one is ignored", limits::MAX_BLURS));
+                warn_d(
+                    &mut warns,
+                    &at,
+                    format!("blur: only the first {} blur statements are used, this one is ignored", limits::MAX_BLURS),
+                    op_raw,
+                    "ignored",
+                    Some(format!("use at most {} blur statements", limits::MAX_BLURS)),
+                );
                 continue;
             }
             if let Some(v) = nums.first_mut() {

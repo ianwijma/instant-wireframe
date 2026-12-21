@@ -1,6 +1,17 @@
 exit: 0
 --- stderr
-warning: line 5: "frobnicate one": unknown command "frobnicate"
-warning: line 6: "btn Go": needs x1 y1 x2 y2
+warning: unknown command "frobnicate"
+ --> s6.1-lexical/warning-line-number.wf:5:11
+  |
+5 | t 5 5 ok; frobnicate one
+  |           ^^^^^^^^^^ not a known element
+
+warning: needs x1 y1 x2 y2
+ --> s6.1-lexical/warning-line-number.wf:6:1
+  |
+6 | btn Go
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

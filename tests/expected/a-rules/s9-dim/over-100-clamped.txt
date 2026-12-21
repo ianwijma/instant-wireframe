@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "dim 150": dim: you entered 150, using 100
+warning: dim: you entered 150, using 100
+ --> s9-dim/over-100-clamped.wf:3:5
+  |
+3 | dim 150
+  |     ^^^ clamped to 100
+  |
+  = help: the allowed range is 0..100
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "FrobNicate 1 2 3": unknown command "frobnicate"
+warning: unknown command "frobnicate"
+ --> s6.2-commands-numbers/unknown-command-lowercased.wf:2:1
+  |
+2 | FrobNicate 1 2 3
+  | ^^^^^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

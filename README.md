@@ -61,30 +61,44 @@ wf -f screen.wf -s all -o styles.png
 | `-x <scale>` | pixel scale, `2` sharp, `0.5` small (0.05 to 16) |
 | `--seed <n>` | change the hand-drawn wobble |
 | `--time` | print timings to stderr |
-| `--check` | report problems instead of writing an image (an image only with `-o`) |
-| `--json` | with `--check`: the report as JSON |
-| `--items` | with `--check`: also list every item with its rectangle |
+| `validate` | first argument: `wf validate [file.wf]` reports problems and writes no image (no `-o`) |
+| `--json` | with `validate`: the report as JSON |
+| `--items` | with `validate`: also list every item with its rectangle |
 | `--no-config` | ignore the [config file](#configuration) |
 | `-V` | print the version |
 | `-h` | help |
 
 Styles: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold.
 
-Problems in the input are warnings on stderr, never errors: `warning: line 3: "btn Go": needs x1 y1 x2 y2`. Values over a limit are clamped with a warning (canvas up to 8192 px, 10,000 statements, 1 MiB of source).
+Problems in the input are warnings on stderr, never errors, printed as rustc-style blocks (see below). Values over a limit are clamped with a warning (canvas up to 8192 px, 10,000 statements, 1 MiB of source).
 
 ## Check before you look
 
-`wf --check` lays the wireframe out and reports what is wrong, so you do not have to look at the image. Run it after every edit and fix what it lists; only then render.
+`wf validate` lays the wireframe out and reports what is wrong, so you do not have to look at the image. Run it after every edit and fix what it lists; only then render.
 
 ```sh
-wf --check -f screen.wf          # one line per finding or warning, then a summary
-wf --check --json -f screen.wf   # the same as JSON for scripts and agents
-wf --check --items -f screen.wf  # also every item with its rectangle
+wf validate screen.wf          # one block per finding or warning, then a summary
+wf validate --json screen.wf   # the same as JSON for scripts and agents
+wf validate --items screen.wf  # also every item with its rectangle
 ```
 
 ```text
-line 12 overlap: btn "Save" overlaps b "Card" (line 9)
-line 4 warning: unknown command "foo"
+warning: unknown command "buton"
+ --> login.wf:4:3
+  |
+4 |   buton "Sign in"
+  |   ^^^^^ not a known element
+  |
+  = help: did you mean `button`?
+
+overlap: btn "Save" overlaps b "Card"
+  --> login.wf:12:1
+   |
+12 | btn 16 700 374 748 Save
+   | ^^^^^^^^^^^^^^^^^^^^^^^ overlaps `b` at line 9
+   |
+   = help: move or resize one of them
+
 check: 2 findings (1 overlap, 0 outside, 1 text-overflow, 0 hidden), 1 warnings, 14 items, width: glyphs
 ```
 
@@ -92,9 +106,9 @@ Findings: `overlap` (two boxes cross, neither holds the other), `outside` (partl
 
 Exit codes: `0` nothing found, `3` only warnings, `4` findings, `1` usage or file error. Plain rendering exits 0 even with warnings.
 
-JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
+Warnings and findings print rustc-style, the header starting with the kind (`warning`, `overlap`, `outside`, `text-overflow`, `hidden`); coloured only on a terminal, never with `NO_COLOR`. A normal render prints its warnings the same way on stderr. JSON: `{version, style, canvas:{w,h}, width_method, warnings:[{line,stmt,msg,kind,severity,column,end_column,source_line,label,help}], items:[{line,op,label,rect:[x1,y1,x2,y2],z,docked,overlay}], findings:[{kind,line,stmt,msg,other_line,column,end_column,source_line,label,help,severity}], summary:{findings,overlap,outside,text-overflow,hidden,warnings,items}}`. Details in [docs/wf-language.md](docs/wf-language.md#check-mode).
 
-`--check` uses the same style as the image: the first valid name of a `-s` list, the file's own for `all`, and the config default otherwise.
+`wf validate` uses the same style as the image: the first valid name of a `-s` list, the file's own for `all`, and the config default otherwise.
 
 ## Configuration
 
@@ -157,7 +171,7 @@ ln -s "$PWD/skills/wireframe" ~/.claude/skills/wireframe     # Claude Code, all 
 cp -r skills/wireframe .claude/skills/                       # or per project
 ```
 
-The agent needs `wf` on its PATH (see Build and install). `scripts/check-skill.sh` renders every example and every `wf` block in the skill, fails on warnings, and runs `wf --check` on every example file to fail on findings.
+The agent needs `wf` on its PATH (see Build and install). `scripts/check-skill.sh` renders every example and every `wf` block in the skill, fails on warnings, and runs `wf validate` on every example file to fail on findings.
 
 ## Browser
 

@@ -1,5 +1,6 @@
 exit: 0
 --- stderr
 warning: -x scale: you entered 1e3, using 16
+  = help: the allowed range is 0.05..16
 --- stdout
 <TMP>/out.png

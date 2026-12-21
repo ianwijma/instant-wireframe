@@ -1,4 +1,0 @@
-exit: 4
---- stderr
-check: 1 findings (1 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs
---- stdout

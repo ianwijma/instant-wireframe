@@ -1,0 +1,4 @@
+exit: 1
+--- stderr
+wf: wf validate writes no image; -o is not allowed
+--- stdout

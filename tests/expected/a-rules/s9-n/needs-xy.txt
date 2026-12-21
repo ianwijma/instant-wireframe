@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "n 10 Missing y": needs x y
+warning: needs x y
+ --> s9-n/needs-xy.wf:2:1
+  |
+2 | n 10 Missing y
+  | ^ needs x and y
+  |
+  = help: the form is `n x y text`
 --- stdout
 <TMP>/out.svg

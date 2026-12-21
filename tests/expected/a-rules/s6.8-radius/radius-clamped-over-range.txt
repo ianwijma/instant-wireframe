@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "b 10 10 190 50 .r2000000": radius: you entered 2000000, using 1000000
+warning: radius: you entered 2000000, using 1000000
+ --> s6.8-radius/radius-clamped-over-range.wf:2:16
+  |
+2 | b 10 10 190 50 .r2000000
+  |                ^^^^^^^^^ clamped to 1000000
+  |
+  = help: the allowed range is 0..1000000
 --- stdout
 <TMP>/out.svg

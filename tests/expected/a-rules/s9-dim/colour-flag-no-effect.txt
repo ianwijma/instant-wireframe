@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 3: "dim 40 .red": flag ".red" has no effect on dim
+warning: flag ".red" has no effect on dim
+ --> s9-dim/colour-flag-no-effect.wf:3:8
+  |
+3 | dim 40 .red
+  |        ^^^^ no effect here
 --- stdout
 <TMP>/out.svg

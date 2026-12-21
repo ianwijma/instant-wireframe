@@ -1,5 +1,6 @@
 exit: 0
 --- stderr
 warning: -x scale: you entered inf, using 1
+  = help: use a number like 1 or 2
 --- stdout
 <TMP>/out.png

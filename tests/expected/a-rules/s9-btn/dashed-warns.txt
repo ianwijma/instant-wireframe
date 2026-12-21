@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 50 Dashed .d": flag ".d" has no effect on btn
+warning: flag ".d" has no effect on btn
+ --> s9-btn/dashed-warns.wf:2:25
+  |
+2 | btn 10 10 190 50 Dashed .d
+  |                         ^^ no effect here
 --- stdout
 <TMP>/out.svg

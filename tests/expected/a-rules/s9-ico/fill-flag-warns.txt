@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "ico 10 10 50 50 .f": flag ".f" has no effect on ico
+warning: flag ".f" has no effect on ico
+ --> s9-ico/fill-flag-warns.wf:2:17
+  |
+2 | ico 10 10 50 50 .f
+  |                 ^^ no effect here
 --- stdout
 <TMP>/out.svg

@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 2: "use": use needs a file path
-warning: line 3: "use """: use needs a file path
+warning: use needs a file path
+ --> s6.10-use/empty-path.wf:2:1
+  |
+2 | use
+  | ^^^ no file named
+  |
+  = help: the form is `use "path/to/file.wf"`
+
+warning: use needs a file path
+ --> s6.10-use/empty-path.wf:3:1
+  |
+3 | use ""
+  | ^^^ no file named
+  |
+  = help: the form is `use "path/to/file.wf"`
 --- stdout
 <TMP>/out.svg

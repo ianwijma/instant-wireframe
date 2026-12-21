@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: s11.4-limits/use-fan-1.part.wf line 2: "use use-fan-2.part.wf": use: more than 256 included files, the rest are skipped
+warning: use: more than 256 included files, the rest are skipped
+ --> s11.4-limits/use-fan-1.part.wf:2:5
+  |
+2 | use use-fan-2.part.wf
+  |     ^^^^^^^^^^^^^^^^^ too many files
 --- stdout
 <TMP>/out.svg

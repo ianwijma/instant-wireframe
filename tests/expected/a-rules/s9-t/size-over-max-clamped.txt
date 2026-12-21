@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 20 10 Huge .600": text size: you entered 600, using 512
+warning: text size: you entered 600, using 512
+ --> s9-t/size-over-max-clamped.wf:2:14
+  |
+2 | t 20 10 Huge .600
+  |              ^^^^ clamped to 512
+  |
+  = help: the allowed range is 1..512
 --- stdout
 <TMP>/out.svg

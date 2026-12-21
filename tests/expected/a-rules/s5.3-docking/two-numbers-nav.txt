@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "nav 1 2 Title": has 2 number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text
+warning: has 2 number(s); 4 are needed for a rectangle, so it is docked and the numbers are label text
+ --> s5.3-docking/two-numbers-nav.wf:2:1
+  |
+2 | nav 1 2 Title
+  | ^^^ needs 4 numbers or none
+  |
+  = help: write all four, `nav x1 y1 x2 y2`, or none to dock it
 --- stdout
 <TMP>/out.svg

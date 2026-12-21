@@ -1,9 +1,9 @@
 # Examples
 
-Thirteen complete files in `../examples/`, each with a rendered image in `../assets/`. Every one renders with no warning and passes `wf -f FILE --check --no-config` with no findings (`scripts/check-skill.sh` checks both). Open the closest `.wf` file with your file tools, copy it, change text and numbers. Do not view all the images: pick one.
+Thirteen complete files in `../examples/`, each with a rendered image in `../assets/`. Every one renders with no warning and passes `wf validate FILE --no-config` with no findings (`scripts/check-skill.sh` checks both). Open the closest `.wf` file with your file tools, copy it, change text and numbers. Do not view all the images: pick one.
 
 ```sh
-wf -f ../examples/login.wf --check --no-config     # exit 0, no findings
+wf validate ../examples/login.wf --no-config       # exit 0, no findings
 wf -f ../examples/login.wf -o login.png -x 0.75    # small PNG
 ```
 

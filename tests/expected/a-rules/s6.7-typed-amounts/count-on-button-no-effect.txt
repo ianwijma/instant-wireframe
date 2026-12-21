@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 50 Go .n3": flag ".n3" has no effect on btn
+warning: flag ".n3" has no effect on btn
+ --> s6.7-typed-amounts/count-on-button-no-effect.wf:2:21
+  |
+2 | btn 10 10 190 50 Go .n3
+  |                     ^^^ no effect here
 --- stdout
 <TMP>/out.svg

@@ -7,23 +7,25 @@ wf - text in, wireframe image out
   wf -f screen.wf -s sketch -o screen.png
   cat screen.wf | wf -s blueprint -o -  > screen.png
   wf -f screen.wf -s all -o styles.png        every style in one image
+  wf validate screen.wf                       report problems, write no image
 
   -f <file>    read the description from a file (default: argument, then stdin)
   -s <style>   clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold, all
   -o <file>    .png or .svg; "-" writes to stdout (default: wf.png)
   -x <scale>   pixel scale, e.g. 2 for sharp, 0.5 for a small fast image
   --seed <n>   change the hand-drawn wobble
-  --check      report problems instead of writing an image (no image unless -o is given)
-  --json       with --check: the report as JSON
-  --items      with --check: also list every item with its rectangle
+  --json       with validate: the report as JSON
+  --items      with validate: also list every item with its rectangle
   --no-config  ignore the config file (for scripts, reproducible output)
   --time       print timings to stderr
   -V, --version  print the version
   -h, --help   this text
 
---check exits 0 when clean, 3 with only warnings, 4 with findings (overlap, outside,
-text-overflow, hidden), 1 on a usage or file error. It checks the style the image
-uses (the first valid name of a list; for `all` the file's own).
+wf validate [file.wf] [options] writes no image (no -o). It takes the file as its one
+argument (or -f; no file reads stdin) and exits 0 when clean, 3 with only warnings,
+4 with findings (overlap, outside, text-overflow, hidden), 1 on a usage or file error.
+It checks the style the image uses (the first valid name of a list; for `all` the
+file's own). A normal render prints the warnings on stderr in the same form.
 
 Config: <HOME>/instant-wireframe/config.yaml (YAML, one key: "style: <name>")
 sets the default style. Order: -s, style statement in the source, config, clean.

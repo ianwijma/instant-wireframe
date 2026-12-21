@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "l 10 30 190 30 .n": flag ".n" has no effect on l
+warning: flag ".n" has no effect on l
+ --> s9-l/accent-flag-warns.wf:2:16
+  |
+2 | l 10 30 190 30 .n
+  |                ^^ no effect here
 --- stdout
 <TMP>/out.svg

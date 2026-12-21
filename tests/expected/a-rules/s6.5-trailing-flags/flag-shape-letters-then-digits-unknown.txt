@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Hi .abc12": unknown flag ".abc12" on t, kept as label text (write \.abc12 to make it plain text)
+warning: unknown flag ".abc12" on t, kept as label text (write \.abc12 to make it plain text)
+ --> s6.5-trailing-flags/flag-shape-letters-then-digits-unknown.wf:2:10
+  |
+2 | t 5 5 Hi .abc12
+  |          ^^^^^^ unknown flag
+  |
+  = help: write \.abc12 to keep it as label text
 --- stdout
 <TMP>/out.svg

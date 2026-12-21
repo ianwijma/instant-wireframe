@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "card 10 10 190 50 Box .12": flag ".12" has no effect on card
+warning: flag ".12" has no effect on card
+ --> s6.7-typed-amounts/plain-number-on-box-no-effect.wf:2:23
+  |
+2 | card 10 10 190 50 Box .12
+  |                       ^^^ no effect here
 --- stdout
 <TMP>/out.svg

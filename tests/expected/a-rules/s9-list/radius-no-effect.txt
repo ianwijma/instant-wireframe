@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "list 10 10 190 120 One | Two .r8": flag ".r8" has no effect on list
+warning: flag ".r8" has no effect on list
+ --> s9-list/radius-no-effect.wf:2:30
+  |
+2 | list 10 10 190 120 One | Two .r8
+  |                              ^^^ no effect here
 --- stdout
 <TMP>/out.svg
