@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "chip 10 10 80 38 Tag .o": flag ".o" has no effect on chip
+warning: flag ".o" has no effect on chip
+ --> s9-chip/surface-flag-warns.wf:2:22
+  |
+2 | chip 10 10 80 38 Tag .o
+  |                      ^^ no effect here
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "btn 10 10 190 40 Pay .ff0000": unknown flag ".ff0000" on btn, kept as label text (write \.ff0000 to make it plain text)
+warning: unknown flag ".ff0000" on btn, kept as label text (write \.ff0000 to make it plain text)
+ --> s12.5-cannot/no-hex-colours.wf:3:22
+  |
+3 | btn 10 10 190 40 Pay .ff0000
+  |                      ^^^^^^^ unknown flag
+  |
+  = help: write \.ff0000 to keep it as label text
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 10 10-5 Hi": needs x y
+warning: needs x y
+ --> s5.1-coordinates/number-hyphen-not-number.wf:2:1
+  |
+2 | t 10 10-5 Hi
+  | ^ needs x and y
+  |
+  = help: the form is `t x y text`
 --- stdout
 <TMP>/out.svg

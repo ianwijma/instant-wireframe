@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 3: "blur 4 .red": flag ".red" has no effect on blur
+warning: flag ".red" has no effect on blur
+ --> s9-blur/colour-flag-no-effect.wf:3:8
+  |
+3 | blur 4 .red
+  |        ^^^^ no effect here
 --- stdout
 <TMP>/out.svg

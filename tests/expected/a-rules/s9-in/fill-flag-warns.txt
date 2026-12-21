@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "in 10 10 190 50 Email .f": flag ".f" has no effect on in
+warning: flag ".f" has no effect on in
+ --> s9-in/fill-flag-warns.wf:2:23
+  |
+2 | in 10 10 190 50 Email .f
+  |                       ^^ no effect here
 --- stdout
 <TMP>/out.svg

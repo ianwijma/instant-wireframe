@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Visit example .com": unknown flag ".com" on t, kept as label text (write \.com to make it plain text)
+warning: unknown flag ".com" on t, kept as label text (write \.com to make it plain text)
+ --> s6.5-trailing-flags/unknown-flag-stays-in-label.wf:2:21
+  |
+2 | t 5 5 Visit example .com
+  |                     ^^^^ unknown flag
+  |
+  = help: did you mean `.c`?
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 44 Go .red .d .s": flag ".d" has no effect on btn
+warning: flag ".d" has no effect on btn
+ --> s6.5-trailing-flags/scan-continues-after-unused-flag.wf:2:26
+  |
+2 | btn 10 10 190 44 Go .red .d .s
+  |                          ^^ no effect here
 --- stdout
 <TMP>/out.svg

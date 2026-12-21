@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "menu 10 10 150 100 One | Two .b": flag ".b" has no effect on menu
+warning: flag ".b" has no effect on menu
+ --> s9-menu/bold-flag-warns.wf:2:30
+  |
+2 | menu 10 10 150 100 One | Two .b
+  |                              ^^ no effect here
 --- stdout
 <TMP>/out.svg

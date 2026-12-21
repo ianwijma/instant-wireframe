@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "prog 10 10 190 20 .n3": flag ".n3" has no effect on prog
+warning: flag ".n3" has no effect on prog
+ --> s9-prog/count-flag-warns.wf:2:19
+  |
+2 | prog 10 10 190 20 .n3
+  |                   ^^^ no effect here
 --- stdout
 <TMP>/out.svg

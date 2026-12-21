@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Hi .5 .900": text size: you entered 900, using 512
+warning: text size: you entered 900, using 512
+ --> s6.5-trailing-flags/duplicate-flag-still-clamped.wf:2:13
+  |
+2 | t 5 5 Hi .5 .900
+  |             ^^^^ clamped to 512
+  |
+  = help: the allowed range is 1..512
 --- stdout
 <TMP>/out.svg

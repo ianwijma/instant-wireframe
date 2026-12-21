@@ -1,5 +1,12 @@
 exit: 4
 --- stderr
 --- stdout
-line 2 text-overflow: b "A label that is long" text is 114px wide, 74px fit
+text-overflow: b "A label that is long" text is 114px wide, 74px fit
+ --> s12.2-check-kinds/text-overflow-b-size.wf:2:1
+  |
+2 | b 10 10 100 40 A label that is long
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
 check: 1 findings (0 overlap, 0 outside, 1 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs

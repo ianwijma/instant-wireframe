@@ -1,6 +1,17 @@
 exit: 0
 --- stderr
-warning: line 2: "tëxt 5 5 Not a command": unknown command "tëxt"
-warning: line 3: "ＢＴＮ 5 30 100 40 Fullwidth": unknown command "ＢＴＮ"
+warning: unknown command "tëxt"
+ --> s6.2-commands-numbers/non-ascii-command-unknown.wf:2:1
+  |
+2 | tëxt 5 5 Not a command
+  | ^^^^ not a known element
+  |
+  = help: did you mean `text`?
+
+warning: unknown command "ＢＴＮ"
+ --> s6.2-commands-numbers/non-ascii-command-unknown.wf:3:1
+  |
+3 | ＢＴＮ 5 30 100 40 Fullwidth
+  | ^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

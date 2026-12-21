@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Hi": removed 1 control character(s)
+warning: removed 1 control character(s)
+ --> s6.1-bytes/control-char-in-command.wf:2:1
+  |
+2 | t 5 5 Hi
+  | ^^^^^^^^ control characters removed
 --- stdout
 <TMP>/out.svg

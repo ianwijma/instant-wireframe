@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "blur 51": blur radius: you entered 51, using 50
+warning: blur radius: you entered 51, using 50
+ --> s11.4-limits/blur-over.wf:3:6
+  |
+3 | blur 51
+  |      ^^ clamped to 50
+  |
+  = help: the allowed range is 0..50
 --- stdout
 <TMP>/out.svg

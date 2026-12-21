@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 1: "120x80px": unknown command "120x80px"
+warning: unknown command "120x80px"
+ --> s4.1-size/wxh-not-digits-only.wf:1:1
+  |
+1 | 120x80px
+  | ^^^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "h 20 10 Always bold .b": flag ".b" has no effect on h
+warning: flag ".b" has no effect on h
+ --> s9-h/bold-flag-warns.wf:2:21
+  |
+2 | h 20 10 Always bold .b
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

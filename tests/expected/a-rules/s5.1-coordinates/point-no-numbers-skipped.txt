@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "h Heading only": needs x y
+warning: needs x y
+ --> s5.1-coordinates/point-no-numbers-skipped.wf:2:1
+  |
+2 | h Heading only
+  | ^ needs x and y
+  |
+  = help: the form is `h x y text`
 --- stdout
 <TMP>/out.svg

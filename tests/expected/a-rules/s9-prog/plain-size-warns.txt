@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "prog 10 10 190 20 .65": ".65" is a text size; use .p65
+warning: ".65" is a text size; use .p65
+ --> s9-prog/plain-size-warns.wf:2:19
+  |
+2 | prog 10 10 190 20 .65
+  |                   ^^^ this is a text size
+  |
+  = help: use .p65 for a percent
 --- stdout
 <TMP>/out.svg

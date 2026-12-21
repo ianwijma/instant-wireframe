@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t -1000001 5 Far": coordinate: you entered -1000001, using -1000000
+warning: coordinate: you entered -1000001, using -1000000
+ --> s5.1-coordinates/coordinate-clamp-negative.wf:2:3
+  |
+2 | t -1000001 5 Far
+  |   ^^^^^^^^ clamped to -1000000
+  |
+  = help: the allowed range is -1000000..1000000
 --- stdout
 <TMP>/out.svg

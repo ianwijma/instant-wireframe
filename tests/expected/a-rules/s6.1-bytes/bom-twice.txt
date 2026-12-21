@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 1: "﻿s 200 60": unknown command "﻿s"
+warning: unknown command "﻿s"
+ --> s6.1-bytes/bom-twice.wf:1:1
+  |
+1 | ﻿s 200 60
+  | ^^ not a known element
+  |
+  = help: did you mean `s`?
 --- stdout
 <TMP>/out.svg

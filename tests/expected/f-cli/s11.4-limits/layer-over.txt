@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "z 1000001": layer: you entered 1000001, using 1000000
+warning: layer: you entered 1000001, using 1000000
+ --> s11.4-limits/layer-over.wf:2:3
+  |
+2 | z 1000001
+  |   ^^^^^^^ clamped to 1000000
+  |
+  = help: the allowed range is -1000000..1000000
 --- stdout
 <TMP>/out.svg

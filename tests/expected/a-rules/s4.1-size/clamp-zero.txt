@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 1: "0x0": canvas width: you entered 0, using 1
-warning: line 1: "0x0": canvas height: you entered 0, using 1
+warning: canvas width: you entered 0, using 1
+ --> s4.1-size/clamp-zero.wf:1:1
+  |
+1 | 0x0
+  | ^ clamped to 1
+  |
+  = help: the allowed range is 1..8192
+
+warning: canvas height: you entered 0, using 1
+ --> s4.1-size/clamp-zero.wf:1:1
+  |
+1 | 0x0
+  | ^ clamped to 1
+  |
+  = help: the allowed range is 1..8192
 --- stdout
 <TMP>/out.svg

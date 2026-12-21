@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "badge 10 10 40 28 3 .f": flag ".f" has no effect on badge
+warning: flag ".f" has no effect on badge
+ --> s9-badge/fill-flag-warns.wf:2:21
+  |
+2 | badge 10 10 40 28 3 .f
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

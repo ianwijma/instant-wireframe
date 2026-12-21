@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "b 10 10 190 50 Box .s": flag ".s" has no effect on b
+warning: flag ".s" has no effect on b
+ --> s6.6-named-flags/secondary-on-box-no-effect.wf:2:20
+  |
+2 | b 10 10 190 50 Box .s
+  |                    ^^ no effect here
 --- stdout
 <TMP>/out.svg

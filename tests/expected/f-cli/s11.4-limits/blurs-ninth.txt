@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 11: "blur 1": blur: only the first 8 blur statements are used, this one is ignored
+warning: blur: only the first 8 blur statements are used, this one is ignored
+  --> s11.4-limits/blurs-ninth.wf:11:1
+   |
+11 | blur 1
+   | ^^^^ ignored
+   |
+   = help: use at most 8 blur statements
 --- stdout
 <TMP>/out.svg

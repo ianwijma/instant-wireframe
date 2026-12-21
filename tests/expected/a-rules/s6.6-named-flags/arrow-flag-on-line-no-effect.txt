@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "l 10 10 190 50 .n": flag ".n" has no effect on l
+warning: flag ".n" has no effect on l
+ --> s6.6-named-flags/arrow-flag-on-line-no-effect.wf:2:16
+  |
+2 | l 10 10 190 50 .n
+  |                ^^ no effect here
 --- stdout
 <TMP>/out.svg

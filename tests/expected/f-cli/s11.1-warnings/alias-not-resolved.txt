@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 1: "text 5": needs x y
-warning: line 2: "Box 1 2": needs x1 y1 x2 y2
+warning: needs x y
+ --> s11.1-warnings/alias-not-resolved.wf:1:1
+  |
+1 | text 5
+  | ^^^^ needs x and y
+  |
+  = help: the form is `text x y text`
+
+warning: needs x1 y1 x2 y2
+ --> s11.1-warnings/alias-not-resolved.wf:2:1
+  |
+2 | Box 1 2
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `Box x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

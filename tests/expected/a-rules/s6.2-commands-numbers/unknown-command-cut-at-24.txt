@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "abcdefghijklmnopqrstuvwxyz0123456789 1 2": unknown command "abcdefghijklmnopqrstu..."
+warning: unknown command "abcdefghijklmnopqrstu..."
+ --> s6.2-commands-numbers/unknown-command-cut-at-24.wf:2:1
+  |
+2 | abcdefghijklmnopqrstuvwxyz0123456789 1 2
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

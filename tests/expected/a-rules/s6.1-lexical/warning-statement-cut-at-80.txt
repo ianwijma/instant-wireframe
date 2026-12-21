@@ -1,6 +1,17 @@
 exit: 0
 --- stderr
-warning: line 2: "frobnicate aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...": unknown command "frobnicate"
-warning: line 3: "t 5 5 12345678901234567890123456789012345678901234567890123456789012345678901...": unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+warning: unknown command "frobnicate"
+ --> s6.1-lexical/warning-statement-cut-at-80.wf:2:1
+  |
+2 | frobnicate aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  | ^^^^^^^^^^ not a known element
+
+warning: unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+ --> s6.1-lexical/warning-statement-cut-at-80.wf:3:85
+  |
+3 | t 5 5 12345678901234567890123456789012345678901234567890123456789012345678901234567 .jpg
+  |                                                                                     ^^^^ unknown flag
+  |
+  = help: write \.jpg to keep it as label text
 --- stdout
 <TMP>/out.svg

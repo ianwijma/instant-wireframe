@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "status .f": flag ".f" has no effect on status
+warning: flag ".f" has no effect on status
+ --> s9-status/fill-flag-warns.wf:2:8
+  |
+2 | status .f
+  |        ^^ no effect here
 --- stdout
 <TMP>/out.svg

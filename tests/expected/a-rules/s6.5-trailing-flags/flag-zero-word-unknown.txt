@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Hi .zero": unknown flag ".zero" on t, kept as label text (write \.zero to make it plain text)
+warning: unknown flag ".zero" on t, kept as label text (write \.zero to make it plain text)
+ --> s6.5-trailing-flags/flag-zero-word-unknown.wf:2:10
+  |
+2 | t 5 5 Hi .zero
+  |          ^^^^^ unknown flag
+  |
+  = help: write \.zero to keep it as label text
 --- stdout
 <TMP>/out.svg

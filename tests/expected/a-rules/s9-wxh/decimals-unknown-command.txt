@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 1: "200.5x100": unknown command "200.5x100"
+warning: unknown command "200.5x100"
+ --> s9-wxh/decimals-unknown-command.wf:1:1
+  |
+1 | 200.5x100
+  | ^^^^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

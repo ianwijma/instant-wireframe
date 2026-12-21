@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "use s6.10-use/nope.part.wf": use: cannot read "s6.10-use/nope.part.wf": no such file or directory
+warning: use: cannot read "s6.10-use/nope.part.wf": no such file or directory
+ --> <input>:2:5
+  |
+2 | use s6.10-use/nope.part.wf
+  |     ^^^^^^^^^^^^^^^^^^^^^^ cannot read this file
 --- stdout
 <TMP>/out.svg

@@ -1,4 +1,4 @@
 exit: 3
 --- stderr
 --- stdout
-{"version":1,"style":"dark","canvas":{"w":390,"h":844},"width_method":"glyphs","warnings":[{"line":0,"stmt":"","msg":"unknown style \"bogus\"; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold","severity":"warning","column":0,"end_column":0,"source_line":"","label":"here","help":null}],"items":[{"line":2,"op":"btn","label":"Go","rect":[16,120,374,164],"z":0,"docked":false,"overlay":false}],"findings":[],"summary":{"findings":0,"overlap":0,"outside":0,"text-overflow":0,"hidden":0,"warnings":1,"items":1}}
+{"version":1,"style":"dark","canvas":{"w":390,"h":844},"width_method":"glyphs","warnings":[{"line":0,"stmt":"","msg":"unknown style \"bogus\"; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold","kind":"warning","severity":"warning","column":0,"end_column":0,"source_line":"","label":"here","help":null}],"items":[{"line":2,"op":"btn","label":"Go","rect":[16,120,374,164],"z":0,"docked":false,"overlay":false}],"findings":[],"summary":{"findings":0,"overlap":0,"outside":0,"text-overflow":0,"hidden":0,"warnings":1,"items":1}}

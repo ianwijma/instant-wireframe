@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "style Dark": unknown style "Dark"; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+warning: unknown style "Dark"; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
+ --> s9-style/case-sensitive.wf:2:7
+  |
+2 | style Dark
+  |       ^^^^ not a known style
+  |
+  = help: did you mean `dark`?
 --- stdout
 <TMP>/out.svg

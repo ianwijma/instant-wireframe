@@ -1,11 +1,60 @@
 exit: 4
 --- stderr
 --- stdout
-line 3 text-overflow: seg part "Weekly report" text is 80px wide, 47px fit
-line 4 text-overflow: list part "A very long row label..." text is 161px wide, 48px fit
-line 5 text-overflow: side part "Reports and analytics" text is 125px wide, 38px fit
-line 6 text-overflow: table part "Name" text is 33px wide, 20px fit
-line 6 text-overflow: table part "Extended description ..." text is 168px wide, 20px fit
-line 7 text-overflow: nav part "A long title here" text is 120px wide, 6px fit
-line 8 text-overflow: modal part "Confirm purchase now" text is 140px wide, 84px fit
+text-overflow: seg part "Weekly report" text is 80px wide, 47px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:3:1
+  |
+3 | seg 10 10 200 40 Daily | Weekly report | Monthly
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: list part "A very long row label..." text is 161px wide, 48px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:4:1
+  |
+4 | list 10 60 100 200 Short | A very long row label here
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: side part "Reports and analytics" text is 125px wide, 38px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:5:1
+  |
+5 | side 0 220 90 320 Home | Reports and analytics
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: table part "Name" text is 33px wide, 20px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:6:1
+  |
+6 | table 0 340 120 440 Name | Extended description column | X
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: table part "Extended description ..." text is 168px wide, 20px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:6:1
+  |
+6 | table 0 340 120 440 Name | Extended description column | X
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: nav part "A long title here" text is 120px wide, 6px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:7:1
+  |
+7 | nav 0 460 150 512 A long title here | Back | Done
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
+text-overflow: modal part "Confirm purchase now" text is 140px wide, 84px fit
+ --> s12.2-check-kinds/text-overflow-parts.wf:8:1
+  |
+8 | modal 20 540 220 700 Title | Body | Cancel | Confirm purchase now
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text does not fit
+  |
+  = help: make it wider or the text shorter
+
 check: 7 findings (0 overlap, 0 outside, 7 text-overflow, 0 hidden), 0 warnings, 6 items, width: glyphs

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "chart 10 10 190 50 .5": ".5" is a text size; use .n5
+warning: ".5" is a text size; use .n5
+ --> s6.7-typed-amounts/plain-number-on-chart-warns.wf:2:20
+  |
+2 | chart 10 10 190 50 .5
+  |                    ^^ this is a text size
+  |
+  = help: use .n5 for a count
 --- stdout
 <TMP>/out.svg

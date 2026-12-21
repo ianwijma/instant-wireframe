@@ -4,11 +4,11 @@
 svg = false
 exit = 4
 text = true
-args = ["--check"]
+args = ["validate"]
 text_filter = "check:"
 
 ["s12.2-check-caps/pairs-over"]
 svg = false
 exit = 3
 text = true
-args = ["--check"]
+args = ["validate"]

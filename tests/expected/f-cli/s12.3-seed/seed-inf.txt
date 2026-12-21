@@ -1,5 +1,6 @@
 exit: 0
 --- stderr
 warning: --seed: you entered inf, using default
+  = help: use a finite number
 --- stdout
 <TMP>/out.svg

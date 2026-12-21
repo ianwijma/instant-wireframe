@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 1: "s 99999999999999999999999999999999 100": canvas width: you entered 999999999999999999999..., using 8192
+warning: canvas width: you entered 999999999999999999999..., using 8192
+ --> s11.1-warnings/value-cut-at-24.wf:1:3
+  |
+1 | s 99999999999999999999999999999999 100
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ clamped to 8192
+  |
+  = help: the allowed range is 1..8192
 --- stdout
 <TMP>/out.svg

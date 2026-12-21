@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 50 Go .x": flag ".x" has no effect on btn
+warning: flag ".x" has no effect on btn
+ --> s6.6-named-flags/no-chevron-on-button-no-effect.wf:2:21
+  |
+2 | btn 10 10 190 50 Go .x
+  |                     ^^ no effect here
 --- stdout
 <TMP>/out.svg

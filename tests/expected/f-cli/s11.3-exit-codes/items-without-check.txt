@@ -1,4 +1,4 @@
 exit: 1
 --- stderr
-wf: --json and --items need --check
+wf: --json and --items need `wf validate`
 --- stdout

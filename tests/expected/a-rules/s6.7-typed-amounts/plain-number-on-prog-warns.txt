@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "prog 10 10 190 30 .70": ".70" is a text size; use .p70
+warning: ".70" is a text size; use .p70
+ --> s6.7-typed-amounts/plain-number-on-prog-warns.wf:2:19
+  |
+2 | prog 10 10 190 30 .70
+  |                   ^^^ this is a text size
+  |
+  = help: use .p70 for a percent
 --- stdout
 <TMP>/out.svg

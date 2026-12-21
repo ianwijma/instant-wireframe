@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 50 Go .on": flag ".on" has no effect on btn
+warning: flag ".on" has no effect on btn
+ --> s6.6-named-flags/on-flag-on-button-no-effect.wf:2:21
+  |
+2 | btn 10 10 190 50 Go .on
+  |                     ^^^ no effect here
 --- stdout
 <TMP>/out.svg

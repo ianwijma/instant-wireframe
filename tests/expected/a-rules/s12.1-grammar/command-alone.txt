@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 4: "t": needs x y
-warning: line 3: "btn": needs x1 y1 x2 y2
+warning: needs x y
+ --> s12.1-grammar/command-alone.wf:4:1
+  |
+4 | t
+  | ^ needs x and y
+  |
+  = help: the form is `t x y text`
+
+warning: needs x1 y1 x2 y2
+ --> s12.1-grammar/command-alone.wf:3:1
+  |
+3 | btn
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

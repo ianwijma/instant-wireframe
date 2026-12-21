@@ -1,8 +1,36 @@
 exit: 4
 --- stderr
 --- stdout
-line 3 outside: l is partly outside the canvas (390x844)
-line 4 outside: a is partly outside the canvas (390x844)
-line 6 outside: t "Last line" is partly outside the canvas (390x844)
-line 7 outside: h "Up" is partly outside the canvas (390x844)
+outside: l is partly outside the canvas (390x844)
+ --> s12.2-check-kinds/outside-lines-and-text.wf:3:1
+  |
+3 | l -20 10 100 10
+  | ^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
+outside: a is partly outside the canvas (390x844)
+ --> s12.2-check-kinds/outside-lines-and-text.wf:4:1
+  |
+4 | a 380 50 480 90
+  | ^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
+outside: t "Last line" is partly outside the canvas (390x844)
+ --> s12.2-check-kinds/outside-lines-and-text.wf:6:1
+  |
+6 | t 20 840 Last line
+  | ^^^^^^^^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
+outside: h "Up" is partly outside the canvas (390x844)
+ --> s12.2-check-kinds/outside-lines-and-text.wf:7:1
+  |
+7 | h 10 -20 Up
+  | ^^^^^^^^^^^ outside the canvas
+  |
+  = help: keep it inside the 390x844 canvas
+
 check: 4 findings (0 overlap, 4 outside, 0 text-overflow, 0 hidden), 0 warnings, 5 items, width: glyphs

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "g 10 20000": grid GY: you entered 20000, using 10000
+warning: grid GY: you entered 20000, using 10000
+ --> s4.3-grid/grid-clamp-large.wf:2:6
+  |
+2 | g 10 20000
+  |      ^^^^^ clamped to 10000
+  |
+  = help: the allowed size is 0.01..10000 (0 turns the grid off)
 --- stdout
 <TMP>/out.svg

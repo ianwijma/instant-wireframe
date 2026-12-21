@@ -1,5 +1,6 @@
 exit: 0
 --- stderr
 warning: statements: you entered 10001, using 10000
+  = help: the allowed size is 10000 statements
 --- stdout
 <TMP>/out.svg

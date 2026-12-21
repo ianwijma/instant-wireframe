@@ -1,6 +1,15 @@
 exit: 0
 --- stderr
-warning: line 2: "dim .red": flag ".red" has no effect on dim
-warning: line 3: "blur .blue": flag ".blue" has no effect on blur
+warning: flag ".red" has no effect on dim
+ --> s6.9-colour-flags/dim-and-blur-no-effect.wf:2:5
+  |
+2 | dim .red
+  |     ^^^^ no effect here
+
+warning: flag ".blue" has no effect on blur
+ --> s6.9-colour-flags/dim-and-blur-no-effect.wf:3:6
+  |
+3 | blur .blue
+  |      ^^^^^ no effect here
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "t 5 5 Photo .b .jpg .m": unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+warning: unknown flag ".jpg" on t, kept as label text (write \.jpg to make it plain text)
+ --> s6.5-trailing-flags/unknown-flag-stops-scan.wf:2:16
+  |
+2 | t 5 5 Photo .b .jpg .m
+  |                ^^^^ unknown flag
+  |
+  = help: write \.jpg to keep it as label text
 --- stdout
 <TMP>/out.svg

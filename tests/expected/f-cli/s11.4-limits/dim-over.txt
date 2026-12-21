@@ -1,6 +1,19 @@
 exit: 0
 --- stderr
-warning: line 3: "dim -5": dim: you entered -5, using 0
-warning: line 4: "dim 101": dim: you entered 101, using 100
+warning: dim: you entered -5, using 0
+ --> s11.4-limits/dim-over.wf:3:5
+  |
+3 | dim -5
+  |     ^^ clamped to 0
+  |
+  = help: the allowed range is 0..100
+
+warning: dim: you entered 101, using 100
+ --> s11.4-limits/dim-over.wf:4:5
+  |
+4 | dim 101
+  |     ^^^ clamped to 100
+  |
+  = help: the allowed range is 0..100
 --- stdout
 <TMP>/out.svg

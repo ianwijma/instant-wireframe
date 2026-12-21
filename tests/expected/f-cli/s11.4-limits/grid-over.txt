@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "g 10001 1": grid GX: you entered 10001, using 10000
+warning: grid GX: you entered 10001, using 10000
+ --> s11.4-limits/grid-over.wf:2:3
+  |
+2 | g 10001 1
+  |   ^^^^^ clamped to 10000
+  |
+  = help: the allowed size is 0.01..10000 (0 turns the grid off)
 --- stdout
 <TMP>/out.svg

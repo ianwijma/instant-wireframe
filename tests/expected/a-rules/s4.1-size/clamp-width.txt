@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 1: "9000x10": canvas width: you entered 9000, using 8192
+warning: canvas width: you entered 9000, using 8192
+ --> s4.1-size/clamp-width.wf:1:1
+  |
+1 | 9000x10
+  | ^^^^ clamped to 8192
+  |
+  = help: the allowed range is 1..8192
 --- stdout
 <TMP>/out.svg

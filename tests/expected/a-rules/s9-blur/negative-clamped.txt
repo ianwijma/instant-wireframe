@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 3: "blur -5": blur radius: you entered -5, using 0
+warning: blur radius: you entered -5, using 0
+ --> s9-blur/negative-clamped.wf:3:6
+  |
+3 | blur -5
+  |      ^^ clamped to 0
+  |
+  = help: the allowed range is 0..50
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "o 10 10 90 50 Oval .o": flag ".o" has no effect on o
+warning: flag ".o" has no effect on o
+ --> s6.6-named-flags/surface-fill-on-o-no-effect.wf:2:20
+  |
+2 | o 10 10 90 50 Oval .o
+  |                    ^^ no effect here
 --- stdout
 <TMP>/out.svg

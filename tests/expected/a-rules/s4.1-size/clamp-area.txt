@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 1: "8192x8192": canvas area: you entered 8192x8192, using 8192x2048
+warning: canvas area: you entered 8192x8192, using 8192x2048
+ --> s4.1-size/clamp-area.wf:1:1
+  |
+1 | 8192x8192
+  | ^^^^^^^^^ canvas is too large
+  |
+  = help: the area (W x H) is at most 16777216
 --- stdout
 <TMP>/out.svg

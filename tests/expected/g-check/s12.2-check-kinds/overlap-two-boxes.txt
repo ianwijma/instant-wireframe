@@ -1,5 +1,12 @@
 exit: 4
 --- stderr
 --- stdout
-line 3 overlap: btn "Save" overlaps b "Card" (line 2)
+overlap: btn "Save" overlaps b "Card"
+ --> s12.2-check-kinds/overlap-two-boxes.wf:3:1
+  |
+3 | btn 100 150 300 190 Save
+  | ^^^^^^^^^^^^^^^^^^^^^^^^ overlaps `b` at line 2
+  |
+  = help: move or resize one of them
+
 check: 1 findings (1 overlap, 0 outside, 0 text-overflow, 0 hidden), 0 warnings, 2 items, width: glyphs

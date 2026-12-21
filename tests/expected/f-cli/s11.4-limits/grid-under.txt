@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "g 0.009 1": grid GX: you entered 0.009, using 0.01
+warning: grid GX: you entered 0.009, using 0.01
+ --> s11.4-limits/grid-under.wf:2:3
+  |
+2 | g 0.009 1
+  |   ^^^^^ clamped to 0.01
+  |
+  = help: the allowed size is 0.01..10000 (0 turns the grid off)
 --- stdout
 <TMP>/out.svg

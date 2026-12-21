@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 50 Go .20": flag ".20" has no effect on btn
+warning: flag ".20" has no effect on btn
+ --> s6.7-typed-amounts/text-size-on-button-no-effect.wf:2:21
+  |
+2 | btn 10 10 190 50 Go .20
+  |                     ^^^ no effect here
 --- stdout
 <TMP>/out.svg

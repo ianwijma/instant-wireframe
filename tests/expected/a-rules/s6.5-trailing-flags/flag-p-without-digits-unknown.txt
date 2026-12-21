@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "prog 10 10 190 30 Load .p": unknown flag ".p" on prog, kept as label text (write \.p to make it plain text)
+warning: unknown flag ".p" on prog, kept as label text (write \.p to make it plain text)
+ --> s6.5-trailing-flags/flag-p-without-digits-unknown.wf:2:24
+  |
+2 | prog 10 10 190 30 Load .p
+  |                        ^^ unknown flag
+  |
+  = help: did you mean `.b`?
 --- stdout
 <TMP>/out.svg

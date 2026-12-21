@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "g 39": needs GX GY
+warning: needs GX GY
+ --> s9-g/one-number-warns.wf:2:1
+  |
+2 | g 39
+  | ^^^^ needs two numbers
+  |
+  = help: the form is `g GX GY`, for example `g 8 8`
 --- stdout
 <TMP>/out.svg

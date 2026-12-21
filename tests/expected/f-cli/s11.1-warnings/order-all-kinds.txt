@@ -1,11 +1,43 @@
 exit: 0
 --- stderr
 warning: --seed: you entered nan, using default
+  = help: use a finite number
+
 warning: -x scale: you entered 0, using 0.05
+  = help: the allowed range is 0.05..16
+
 warning: unknown style "bogus"; valid: clean, sketch, drawn, blueprint, dark, whiteboard, notebook, terminal, blocks, spec, bold
-warning: line 2: "t "open": unterminated quote, closed at end of line
-warning: line 2: "t "open": needs x y
-warning: line 4: "dim 150": dim: you entered 150, using 100
-warning: line 3: "btn Go": needs x1 y1 x2 y2
+
+warning: unterminated quote, closed at end of line
+ --> s11.1-warnings/order-all-kinds.wf:2:1
+  |
+2 | t "open
+  | ^^^^^^^ quote never closed
+  |
+  = help: add a closing " at the end of the text
+
+warning: needs x y
+ --> s11.1-warnings/order-all-kinds.wf:2:1
+  |
+2 | t "open
+  | ^ needs x and y
+  |
+  = help: the form is `t x y text`
+
+warning: dim: you entered 150, using 100
+ --> s11.1-warnings/order-all-kinds.wf:4:5
+  |
+4 | dim 150
+  |     ^^^ clamped to 100
+  |
+  = help: the allowed range is 0..100
+
+warning: needs x1 y1 x2 y2
+ --> s11.1-warnings/order-all-kinds.wf:3:1
+  |
+3 | btn Go
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/o.png

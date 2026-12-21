@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "n 10 10 Note .d": flag ".d" has no effect on n
+warning: flag ".d" has no effect on n
+ --> s9-n/arrow-flag-warns.wf:2:14
+  |
+2 | n 10 10 Note .d
+  |              ^^ no effect here
 --- stdout
 <TMP>/out.svg

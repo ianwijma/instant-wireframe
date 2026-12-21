@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "btn 10 10 190 50 Go .p30": flag ".p30" has no effect on btn
+warning: flag ".p30" has no effect on btn
+ --> s6.7-typed-amounts/percent-on-button-no-effect.wf:2:21
+  |
+2 | btn 10 10 190 50 Go .p30
+  |                     ^^^^ no effect here
 --- stdout
 <TMP>/out.svg

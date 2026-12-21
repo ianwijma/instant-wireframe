@@ -1,5 +1,6 @@
 exit: 0
 --- stderr
 warning: -x scale: you entered -3, using 0.05
+  = help: the allowed range is 0.05..16
 --- stdout
 <TMP>/out.png

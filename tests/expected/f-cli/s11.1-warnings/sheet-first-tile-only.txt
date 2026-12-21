@@ -1,6 +1,17 @@
 exit: 0
 --- stderr
-warning: line 3: "btn 10 10 110 50 Fine .d": flag ".d" has no effect on btn
-warning: line 2: "btn Go": needs x1 y1 x2 y2
+warning: flag ".d" has no effect on btn
+ --> s11.1-warnings/sheet-first-tile-only.wf:3:23
+  |
+3 | btn 10 10 110 50 Fine .d
+  |                       ^^ no effect here
+
+warning: needs x1 y1 x2 y2
+ --> s11.1-warnings/sheet-first-tile-only.wf:2:1
+  |
+2 | btn Go
+  | ^^^ needs 4 numbers
+  |
+  = help: the form is `btn x1 y1 x2 y2`
 --- stdout
 <TMP>/out.svg

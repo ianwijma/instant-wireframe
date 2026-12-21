@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 2: "a 10 10 190 80 .f": flag ".f" has no effect on a
+warning: flag ".f" has no effect on a
+ --> s9-a/fill-flag-no-effect.wf:2:16
+  |
+2 | a 10 10 190 80 .f
+  |                ^^ no effect here
 --- stdout
 <TMP>/out.svg

@@ -1,5 +1,9 @@
 exit: 0
 --- stderr
-warning: line 1: "--frobnicate 5": unknown command "--frobnicate"
+warning: unknown command "--frobnicate"
+ --> <input>:1:1
+  |
+1 | --frobnicate 5
+  | ^^^^^^^^^^^^ not a known element
 --- stdout
 <TMP>/out.svg

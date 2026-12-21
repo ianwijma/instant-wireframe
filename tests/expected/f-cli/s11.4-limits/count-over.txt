@@ -1,5 +1,11 @@
 exit: 0
 --- stderr
-warning: line 2: "list 0 0 50 30 .n1001": count: you entered 1001, using 1000
+warning: count: you entered 1001, using 1000
+ --> s11.4-limits/count-over.wf:2:16
+  |
+2 | list 0 0 50 30 .n1001
+  |                ^^^^^^ clamped to 1000
+  |
+  = help: the allowed range is 0..1000
 --- stdout
 <TMP>/out.svg
