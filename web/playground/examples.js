@@ -1,6 +1,6 @@
 // Examples for the strip and the gallery. Written in the language of docs/wf-language.md
 // (recipes 10.1 to 10.7). Each one starts with a comment line that says what it shows and must
-// render with no warning in all 11 styles and pass `wf --check --no-config`
+// render with no warning in all 11 styles and pass `wf validate --no-config`
 // (scripts/check-playground-examples.mjs runs both).
 
 export const EXAMPLES = [

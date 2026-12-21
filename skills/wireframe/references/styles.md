@@ -11,7 +11,7 @@ wf -f screen.wf -s clean,sketch,dark -o cmp.png   # a chosen few, in the order g
 wf -f screen.wf -s blocks -o screen.png           # one style
 ```
 
-Look at a comparison sheet once, then render the chosen style alone. An unknown name warns `unknown style "x"; valid: ...` and is skipped (the file's `style` line, else `clean`, is used when no valid name is left). Precedence: `-s`, then the file's last `style` line, then the config file default (skipped by `--no-config`), then `clean`. `style` takes the raw rest of the line: `style dark`, never `style "dark"`. `--check` uses one style: the first valid name of `-s`.
+Look at a comparison sheet once, then render the chosen style alone. An unknown name warns `unknown style "x"; valid: ...` and is skipped (the file's `style` line, else `clean`, is used when no valid name is left). Precedence: `-s`, then the file's last `style` line, then the config file default (skipped by `--no-config`), then `clean`. `style` takes the raw rest of the line: `style dark`, never `style "dark"`. `wf validate` uses one style: the first valid name of `-s`.
 
 | # | Style | Look | Use it for |
 |---|---|---|---|

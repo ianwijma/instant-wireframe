@@ -1,13 +1,15 @@
 //! rustc-style diagnostics (decision 41): a warning with its place in the source,
 //! the source line, a caret label and an optional help. Warnings stay warnings.
 
-use crate::check::json_str;
+use crate::check::{json_str, Finding, Kind};
 use crate::parser::Warning;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     /// Always "warning".
     pub severity: &'static str,
+    /// "warning" | "overlap" | "outside" | "text-overflow" | "hidden"; the header's first word.
+    pub kind: &'static str,
     pub message: String,
     pub file: Option<String>,
     /// 1-based, 0 = no position.
@@ -52,7 +54,7 @@ impl Diagnostic {
         const YELLOW: &str = "1;33";
         const BLUE: &str = "1;34";
         const BOLD: &str = "1";
-        let mut o = format!("{}: {}\n", paint(YELLOW, self.severity), self.message);
+        let mut o = format!("{}: {}\n", paint(YELLOW, self.kind), self.message);
         if self.line == 0 {
             if let Some(h) = &self.help {
                 o += &format!("  = {}: {}\n", paint(BOLD, "help"), h);
@@ -95,8 +97,9 @@ impl Diagnostic {
     pub fn json(&self) -> String {
         let opt = |v: &Option<String>| v.as_deref().map(json_str).unwrap_or_else(|| "null".to_string());
         format!(
-            "{{\"severity\":{},\"message\":{},\"file\":{},\"line\":{},\"column\":{},\"end_column\":{},\"source_line\":{},\"label\":{},\"help\":{}}}",
+            "{{\"severity\":{},\"kind\":{},\"message\":{},\"file\":{},\"line\":{},\"column\":{},\"end_column\":{},\"source_line\":{},\"label\":{},\"help\":{}}}",
             json_str(self.severity),
+            json_str(self.kind),
             json_str(&self.message),
             opt(&self.file),
             self.line,
@@ -161,10 +164,54 @@ fn statement_end(chars: &[char], from: usize) -> usize {
     end
 }
 
-fn one(w: &Warning, lines: Option<&Vec<&str>>) -> Diagnostic {
+/// The `n`th statement (0-based) of a line: split on `;` outside double quotes, the segment
+/// without surrounding whitespace, as `(start, end)` (end exclusive).
+fn nth_statement(chars: &[char], n: usize) -> Option<(usize, usize)> {
+    let (mut q, mut seg, mut start, mut i) = (false, 0, 0, 0);
+    while i <= chars.len() {
+        let end = i == chars.len() || (chars[i] == ';' && !q);
+        if end {
+            // an empty segment is no statement (the lexer drops it): it is not counted
+            if let Some(a) = (start..i).find(|&k| !chars[k].is_whitespace()) {
+                if seg == n {
+                    let b = (start..i).rev().find(|&k| !chars[k].is_whitespace())? + 1;
+                    return Some((a, b));
+                }
+                seg += 1;
+            }
+            start = i + 1;
+        } else {
+            match chars[i] {
+                '\\' => i += 1,
+                '"' => q = !q,
+                _ => {}
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Which statement of its line a statement is (0-based), from its place `seq` in `order`.
+fn index_in_line(order: &[(Option<String>, usize)], seq: usize) -> Option<usize> {
+    if seq == 0 || seq > order.len() {
+        return None;
+    }
+    let at = &order[seq - 1];
+    let before = order[..seq - 1].iter().rev();
+    // in the top file the statements of a `use`d file between two statements of one line are stepped over
+    Some(if at.0.is_none() {
+        before.filter(|k| k.0.is_none()).take_while(|k| *k == at).count()
+    } else {
+        before.take_while(|k| *k == at).count()
+    })
+}
+
+fn one(w: &Warning, kind: &'static str, lines: Option<&Vec<&str>>, nth: Option<usize>) -> Diagnostic {
     let label = if w.label.is_empty() { "here".to_string() } else { w.label.clone() };
     let mut d = Diagnostic {
         severity: "warning",
+        kind,
         message: w.msg.clone(),
         file: w.file.clone(),
         line: w.line,
@@ -192,7 +239,11 @@ fn one(w: &Warning, lines: Option<&Vec<&str>>) -> Diagnostic {
     let chars: Vec<char> = line.chars().filter(|c| !c.is_control() || *c == '\t').collect();
     d.source_line = chars.iter().collect();
     let first = chars.iter().position(|c| !c.is_whitespace()).unwrap_or(0);
-    let (s, stmt_len) = if let Some(i) = find(&chars, &full, 0) {
+    // the statement's own place in its line, when the text there is the statement
+    let seg = nth.and_then(|n| nth_statement(&chars, n)).filter(|&(a, b)| chars[a..b] == full[..] || (cut && chars[a..b].starts_with(head)));
+    let (s, stmt_len) = if let Some((a, b)) = seg {
+        (a, b - a)
+    } else if let Some(i) = find(&chars, &full, 0) {
         (i, full.len())
     } else if let Some(i) = cut.then(|| find(&chars, head, 0)).flatten() {
         // cut statement: it runs on to the next `;` outside quotes, or the line end
@@ -215,21 +266,59 @@ fn one(w: &Warning, lines: Option<&Vec<&str>>) -> Diagnostic {
     d
 }
 
-/// One diagnostic per warning, in order. `sources` are the texts by file id (`None` = the top file).
-pub fn diagnostics(warnings: &[Warning], sources: &[(Option<String>, String)]) -> Vec<Diagnostic> {
+type Sources = [(Option<String>, String)];
+type Order = [(Option<String>, usize)];
+
+fn build<'a>(items: impl Iterator<Item = (&'a Warning, &'static str)>, sources: &Sources, order: &Order) -> Vec<Diagnostic> {
     let mut cache: Vec<Option<Vec<&str>>> = vec![None; sources.len()];
-    warnings
-        .iter()
-        .map(|w| {
+    items
+        .map(|(w, kind)| {
             let idx = if w.line == 0 { None } else { sources.iter().position(|(f, _)| *f == w.file) };
             if let Some(i) = idx {
                 if cache[i].is_none() {
                     cache[i] = Some(split_lines(&sources[i].1));
                 }
             }
-            one(w, idx.and_then(|i| cache[i].as_ref()))
+            one(w, kind, idx.and_then(|i| cache[i].as_ref()), index_in_line(order, w.seq))
         })
         .collect()
+}
+
+/// One diagnostic per warning, in order. `sources` are the texts by file id (`None` = the top file);
+/// `order` is `Doc::order`, which tells which statement of a line a warning is about.
+pub fn diagnostics(warnings: &[Warning], sources: &Sources, order: &Order) -> Vec<Diagnostic> {
+    build(warnings.iter().map(|w| (w, "warning")), sources, order)
+}
+
+/// One diagnostic per finding, in order: the caret is on the item's statement.
+/// `canvas` is the size shown in the help of `outside`.
+pub fn finding_diagnostics(findings: &[Finding], sources: &Sources, order: &Order, canvas: (f64, f64)) -> Vec<Diagnostic> {
+    let ws: Vec<Warning> = findings
+        .iter()
+        .map(|f| {
+            let other = || {
+                let op = f.other_op.as_deref().unwrap_or("item");
+                let at = f.other_line.map(|l| format!(" at line {}", l)).unwrap_or_default();
+                let file = if f.other_file == f.file {
+                    String::new()
+                } else {
+                    format!(" in {}", f.other_file.as_deref().unwrap_or("the top file"))
+                };
+                format!("`{}`{}{}", op, at, file)
+            };
+            let (label, help) = match f.kind {
+                Kind::Overlap => (format!("overlaps {}", other()), Some("move or resize one of them".to_string())),
+                Kind::Hidden => (format!("hidden behind {}", other()), Some("move it clear of the bar, or make the bar smaller".to_string())),
+                Kind::Outside => ("outside the canvas".to_string(), Some(format!("keep it inside the {}x{} canvas", canvas.0.round(), canvas.1.round()))),
+                Kind::TextOverflow => ("text does not fit".to_string(), Some("make it wider or the text shorter".to_string())),
+            };
+            let mut w = Warning::new(f.line, &f.stmt, f.msg.clone()).in_file(f.file.clone()).label(label);
+            w.help = help;
+            w.seq = f.seq;
+            w
+        })
+        .collect();
+    build(ws.iter().zip(findings).map(|(w, f)| (w, f.kind.name())), sources, order)
 }
 
 /// The diagnostics as text, one blank line between them.

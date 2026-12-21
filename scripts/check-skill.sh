@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the agent skill in skills/wireframe:
-#  1. every examples/*.wf renders with no warning on stderr AND `wf --check` finds nothing
+#  1. every examples/*.wf renders with no warning on stderr AND `wf validate` finds nothing
 #     (no overlap, outside, hidden, text-overflow, no warnings), so the examples model good layouts;
 #  2. every example has an image in assets/ and is listed in references/examples.md;
 #  3. every fenced ```wf block in the skill markdown renders with no warning.
@@ -31,13 +31,13 @@ render() { # name file: no warnings on stderr
   fi
 }
 
-findings() { # name file: --check must exit 0
+findings() { # name file: validate must exit 0
   local out code
-  out=$("$WF" --no-config -f "$2" --check 2>&1)
+  out=$("$WF" validate --no-config -f "$2" 2>&1)
   code=$?
   checked=$((checked + 1))
   if [ "$code" -ne 0 ]; then
-    echo "FAIL $1: --check exit $code"; echo "$out" | sed 's/^/     /'
+    echo "FAIL $1: validate exit $code"; echo "$out" | sed 's/^/     /'
     fail=1
   fi
 }
@@ -66,7 +66,7 @@ for md in skills/wireframe/SKILL.md skills/wireframe/references/*.md; do
 done
 
 if [ "$fail" -eq 0 ]; then
-  echo "ok: $count inputs rendered with no warnings, $checked examples pass --check with no findings"
+  echo "ok: $count inputs rendered with no warnings, $checked examples pass validate with no findings"
 else
   exit 1
 fi

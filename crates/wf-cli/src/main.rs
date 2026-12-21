@@ -15,15 +15,15 @@ fn help() -> String {
   wf -f screen.wf -s sketch -o screen.png
   cat screen.wf | wf -s blueprint -o -  > screen.png
   wf -f screen.wf -s all -o styles.png        every style in one image
+  wf validate screen.wf                       report problems, write no image
 
   -f <file>    read the description from a file (default: argument, then stdin)
   -s <style>   {}, all
   -o <file>    .png or .svg; \"-\" writes to stdout (default: wf.png)
   -x <scale>   pixel scale, e.g. 2 for sharp, 0.5 for a small fast image
   --seed <n>   change the hand-drawn wobble
-  --check      report problems instead of writing an image (no image unless -o is given)
-  --json       with --check: the report as JSON
-  --items      with --check: also list every item with its rectangle
+  --json       with validate: the report as JSON
+  --items      with validate: also list every item with its rectangle
   --no-config  ignore the config file (for scripts, reproducible output)
   --time       print timings to stderr
   -V, --version  print the version
@@ -32,9 +32,11 @@ fn help() -> String {
     ) + &format!(
         "
 
---check exits 0 when clean, 3 with only warnings, 4 with findings (overlap, outside,
-text-overflow, hidden), 1 on a usage or file error. It checks the style the image
-uses (the first valid name of a list; for `all` the file's own).
+wf validate [file.wf] [options] writes no image (no -o). It takes the file as its one
+argument (or -f; no file reads stdin) and exits 0 when clean, 3 with only warnings,
+4 with findings (overlap, outside, text-overflow, hidden), 1 on a usage or file error.
+It checks the style the image uses (the first valid name of a list; for `all` the
+file's own). A normal render prints the warnings on stderr in the same form.
 
 Config: {} (YAML, one key: \"style: <name>\")
 sets the default style. Order: -s, style statement in the source, config, clean.",
@@ -87,8 +89,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut style: Option<String> = None;
     let mut out = "wf.png".to_string();
-    let mut out_given = false;
-    let mut check = false;
+    // `validate` must be the first argument
+    let validate = args.first().map(String::as_str) == Some("validate");
+    let mut positional: Vec<String> = Vec::new();
     let mut json = false;
     let mut items = false;
     let mut scale = 1.0;
@@ -99,7 +102,7 @@ fn main() {
     let mut time = false;
     let mut no_config = false;
     let mut text: Option<String> = None;
-    let mut i = 0;
+    let mut i = usize::from(validate);
     while i < args.len() {
         match args[i].as_str() {
             "-h" | "--help" => {
@@ -112,11 +115,9 @@ fn main() {
             }
             "-f" => file = Some(value(&args, &mut i, "-f")),
             "-s" => style = Some(value(&args, &mut i, "-s")),
-            "-o" => {
-                out = value(&args, &mut i, "-o");
-                out_given = true;
-            }
-            "--check" => check = true,
+            "-o" if validate => fail("wf validate writes no image; -o is not allowed"),
+            "-o" => out = value(&args, &mut i, "-o"),
+            "--check" => fail("--check was removed; use `wf validate`"),
             "--json" => json = true,
             "--items" => items = true,
             "-x" => {
@@ -129,6 +130,7 @@ fn main() {
             }
             "--time" => time = true,
             "--no-config" => no_config = true,
+            k if validate => positional.push(k.to_string()),
             k => {
                 text = Some(match text {
                     None => k.to_string(),
@@ -139,8 +141,19 @@ fn main() {
         i += 1;
     }
 
-    if (json || items) && !check {
-        fail("--json and --items need --check");
+    if (json || items) && !validate {
+        fail("--json and --items need `wf validate`");
+    }
+    if validate {
+        if positional.len() > 1 {
+            fail(&format!("wf validate takes one file, got {}", positional.len()));
+        }
+        if let Some(p) = positional.pop() {
+            if file.is_some() {
+                fail("wf validate: give the file once, as an argument or with -f");
+            }
+            file = Some(p);
+        }
     }
     let t0 = Instant::now();
     let src = match (&file, text) {
@@ -176,22 +189,27 @@ fn main() {
         }
         s => s,
     };
-    // --check without -o writes no image
-    if check && !out_given {
-        run_check(&src, file.as_deref(), &files, style.as_deref(), opt_warnings, json, items, false);
+    // validate writes no image
+    if validate {
+        run_check(&src, file.as_deref(), &files, style.as_deref(), opt_warnings, json, items);
     }
-    let res = wf_core::render_auto_with(&src, file.as_deref(), &files, style.as_deref(), seed, None);
+    let doc = wf_core::parse_with(&src, file.as_deref(), &files);
+    let res = wf_core::render_auto_doc(&doc, style.as_deref(), seed, None);
     let t1 = Instant::now();
     let svg_out = out.ends_with(".svg");
     if !svg_out {
         scale = wf_core::limits::clamp_scale(scale, &scale_text, &at, &mut opt_warnings);
         scale = wf_core::limits::fit_pixels(res.width, res.height, scale, &at, &mut opt_warnings);
     }
-    // in check mode the report carries the warnings
-    if !check {
-        for w in opt_warnings.iter().chain(&res.warnings) {
-            eprintln!("warning: {}", w);
+    // the warnings as rustc-style blocks on stderr (a plain line for the ones without a place)
+    opt_warnings.extend(res.warnings.iter().cloned());
+    if !opt_warnings.is_empty() {
+        let mut d = wf_core::diagnostics(&opt_warnings, &doc.sources, &doc.order);
+        for x in d.iter_mut().filter(|x| x.file.is_none() && x.line > 0) {
+            x.file = file.clone();
         }
+        let color = std::io::IsTerminal::is_terminal(&std::io::stderr()) && std::env::var_os("NO_COLOR").is_none();
+        eprint!("{}", wf_core::format_all(&d, color));
     }
 
     let data: Vec<u8> = if svg_out {
@@ -218,14 +236,9 @@ fn main() {
             res.height
         );
     }
-    if check {
-        // the image went to stdout: keep the report apart on stderr
-        run_check(&src, file.as_deref(), &files, style.as_deref(), opt_warnings, json, items, out == "-");
-    }
 }
 
-/// Prints the check report and exits with its code (0 clean, 3 warnings, 4 findings).
-#[allow(clippy::too_many_arguments)]
+/// Prints the validate report and exits with its code (0 clean, 3 warnings, 4 findings).
 fn run_check(
     src: &str,
     name: Option<&str>,
@@ -234,7 +247,6 @@ fn run_check(
     mut opt_warnings: Vec<wf_core::Warning>,
     json: bool,
     items: bool,
-    to_stderr: bool,
 ) -> ! {
     let doc = wf_core::parse_with(src, name, files);
     // one style is checked: the first valid name of a list (the image's first
@@ -266,9 +278,8 @@ fn run_check(
     report.add_warnings(opt_warnings);
     report.name = name.map(String::from);
     // the summary line stays last
-    // colour only on a terminal, and never with NO_COLOR (the stream the report goes to)
-    let color = if to_stderr { std::io::IsTerminal::is_terminal(&std::io::stderr()) } else { std::io::IsTerminal::is_terminal(&std::io::stdout()) }
-        && std::env::var_os("NO_COLOR").is_none();
+    // colour only on a terminal, and never with NO_COLOR
+    let color = std::io::IsTerminal::is_terminal(&std::io::stdout()) && std::env::var_os("NO_COLOR").is_none();
     let text = if json {
         report.json() + "\n"
     } else if items {
@@ -276,10 +287,6 @@ fn run_check(
     } else {
         report.text_color(color)
     };
-    if to_stderr {
-        eprint!("{}", text);
-    } else {
-        print!("{}", text);
-    }
+    print!("{}", text);
     exit(report.exit_code());
 }

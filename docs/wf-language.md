@@ -560,7 +560,7 @@ b 20 300 200 360 Orange outline .orange .d
 - **Rule:** Includes nest, to at most 16 files deep (the top file is not counted). The same file may be included several times. An include that would enter a file that is already being read (a cycle) is skipped with `use cycle: a.wf -> b.wf -> a.wf`. Over the depth it is skipped with `use: too deep (more than 16 nested files)`. One run includes at most 256 files in total (every inclusion counts, also of the same file); from the 257th on the `use` lines are skipped, with one warning `use: more than 256 included files, the rest are skipped` at the first one. A file that cannot be read is skipped with `use: cannot read "PATH": REASON`. Every skipped `use` warns at its own line, in the file that contains it.
 - **Rule:** Included statements count toward the limits ([11.4](#114-limits)): the statement cap counts all statements of all files, and each file has the source size cap.
 - **Rule:** Where files cannot be read (the playground, the library without a file resolver) `use` is skipped with `use needs files; not available here`.
-- **Rule:** A warning or a `--check` finding in an included file names the file: `warning: parts/header.wf line 3: "bogus 1": unknown command "bogus"`. See [11.1](#111-warnings) and [Check mode](#check-mode).
+- **Rule:** A warning or a `wf validate` finding in an included file names the file: its `-->` line reads `parts/header.wf:3:1`. See [11.1](#111-warnings) and [Check mode](#check-mode).
 
 The wf blocks of this document are rendered without files, so the example is plain text:
 
@@ -687,7 +687,7 @@ t 20 120 Labels are upper-case here
 - `z N` takes one number (decimals and negatives allowed: `z -1`, `z 1.5`). `z` without a valid number warns `needs a layer number; using 0` and resets to 0 (`z 5px` also).
 - `.zN` takes digits only, so layers from flags are integers `>= 0`.
 - **Rule:** A layer is clamped to -1,000,000 .. 1,000,000 with a warning (`layer: you entered 2000000, using 1000000`).
-- `--check` does not report an `overlap` between two items on different layers: the higher one is drawn over the lower on purpose ([Check mode](#check-mode)).
+- `wf validate` does not report an `overlap` between two items on different layers: the higher one is drawn over the lower on purpose ([Check mode](#check-mode)).
 - [`dim`](#dim) and [`blur`](#blur) are items. They have a layer like any other item and affect only items painted before them.
 - **Rule:** The docking cursors ([5.3](#53-docking)) follow this sorted order: layer first, then source order. A docked bar written first on a higher layer is docked after a bar written later on a lower layer.
 
@@ -879,7 +879,7 @@ i 10 10 200 120 Photo
 
 - **Rule:** The name is matched case-insensitively against exactly these 24: `gear home user plus search bell menu close check more chevron arrow folder file trash edit star heart mail calendar lock download link info`. `chevron` and `arrow` point right, `more` is three dots in a row, `menu` is three lines, `close` is a cross.
 - **Rule:** The glyph is scaled evenly to 92% of the short side of the box and centred, so a box that is not square leaves room on the long side. Strokes have the style's normal stroke width (2.5 px in `blocks`, which has none) and use the ink colour, or the colour flag. Only the dots of `more` and `info` are filled. Wobble and double strokes of the hand-drawn styles apply.
-- **Rule:** An unknown name keeps the placeholder and warns `unknown icon "foo"; known: gear, home, ...` (the name is cut to 24 characters, all 24 names are listed). The name is not drawn as text, so `--check` does not look for its glyphs.
+- **Rule:** An unknown name keeps the placeholder and warns `unknown icon "foo"; known: gear, home, ...` (the name is cut to 24 characters, all 24 names are listed). The name is not drawn as text, so `wf validate` does not look for its glyphs.
 
 Parts: no. Flags: none. Docks: no. Opaque: no.
 
@@ -1505,17 +1505,21 @@ The grey bars in the body cells of a `table` are random filler ([`table`](#table
 
 ### 11.1 Warnings
 
-A warning never stops rendering and never changes the exit code. The `Then` column says what happens to the statement. Warnings go to stderr, one per line:
+A warning never stops rendering and never changes the exit code. The `Then` column says what happens to the statement. Warnings go to stderr as rustc-style blocks (see [Check mode](#check-mode)):
 
 ```text
 warning: -x scale: you entered 99, using 16
-warning: line 4: "t 10": needs x y
-warning: line 3: "btn Go": needs x1 y1 x2 y2
+
+warning: needs x y
+ --> <input>:4:1
+  |
+4 | t 10
+  | ^^^^ here
 ```
 
-- A warning with a source position is `warning: line N: "STATEMENT": MESSAGE`. `N` is the 1-based line where the statement starts. `STATEMENT` is the trimmed statement as written (case, flags and escapes kept), cut to 77 characters plus `...` when longer than 80. An alias is not resolved: `text 5` warns with `text`.
-- A warning in an included file ([6.10](#610-includes-use)) names the file: `warning: parts/header.wf line 3: "STATEMENT": MESSAGE`. The `use` warnings above point at the `use` line of the including file.
-- A warning without a position (source size, statement count, CLI options, output size, unknown `-s` names) is `warning: MESSAGE`.
+- A warning with a source position is a block: `warning: MESSAGE`, then `--> FILE:LINE:COLUMN`, the source line and carets under the statement (or the offending part). `LINE` is the 1-based line where the statement starts. An alias is not resolved: `text 5` warns with `text`.
+- A warning in an included file ([6.10](#610-includes-use)) names the file in the `-->` line: `--> parts/header.wf:3:1`, and shows that file's line. The `use` warnings above point at the `use` line of the including file.
+- A warning without a position (source size, statement count, CLI options, output size, unknown `-s` names) is the plain line `warning: MESSAGE`.
 - Order: CLI option warnings, then source size, lexer warnings, parser warnings (source order), then render warnings (paint order). In a style sheet (`-s all`, `-s a,b`) the style-list warnings come first, then the warnings of the first tile only.
 - In the messages below, `{what}` is the name of the clamped value, `X` is the value as entered (cut to 24 characters, `...` marks the cut) and `Y` the value used.
 
@@ -1535,7 +1539,7 @@ warning: line 3: "btn Go": needs x1 y1 x2 y2
 | `flag ".d" has no effect on btn` | known flag the command does not use, also a colour flag on `dim` or `blur` | flag removed |
 | `".65" is a text size; use .p65` | plain `.N` on `slider` or `prog` | flag removed, default used |
 | `".5" is a text size; use .n5` | plain `.N` on `list`, `table`, `chart` or `menu` | flag removed, default used |
-| `no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` | `--check` only ([Check mode](#check-mode)): a character in an item's text that neither the style's font nor any other embedded font has. One warning per distinct character per item. `U+` is the code point, the font is the one the text resolves to | nothing is dropped from the source; the rasteriser draws nothing for it |
+| `no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` | `wf validate` only ([Check mode](#check-mode)): a character in an item's text that neither the style's font nor any other embedded font has. One warning per distinct character per item. `U+` is the code point, the font is the one the text resolves to | nothing is dropped from the source; the rasteriser draws nothing for it |
 | `use needs a file path` | `use` with no path ([6.10](#610-includes-use)) | skipped |
 | `use only takes .wf files; "PATH" skipped` | `use` of a path that does not end in `.wf` (any case); the file is not read | skipped |
 | `use needs files; not available here` | `use` where files cannot be read (playground, library) | skipped |
@@ -1580,12 +1584,12 @@ frobnicate 1 2
 
 | Code | When |
 |---|---|
-| 0 | Success, with or without warnings (with `--check`: nothing found, no warnings) |
-| 1 | `wf: MESSAGE` on stderr, for: a missing option value; `-x` or `--seed` not a number; `--json` or `--items` without `--check`; an unreadable `-f` file or stdin (including invalid UTF-8); an unwritable output path; a PNG that cannot be made |
-| 3 | `--check` only: no findings, but warnings |
-| 4 | `--check` only: findings (overlap, outside, text-overflow, hidden), with or without warnings |
+| 0 | Success, with or without warnings (with `wf validate`: nothing found, no warnings) |
+| 1 | `wf: MESSAGE` on stderr, for: a missing option value; `-x` or `--seed` not a number; `--json` or `--items` without `validate`; `--check` (removed, use `wf validate`); `-o` or more than one file with `validate`; an unreadable `-f` file or stdin (including invalid UTF-8); an unwritable output path; a PNG that cannot be made |
+| 3 | `wf validate` only: no findings, but warnings |
+| 4 | `wf validate` only: findings (overlap, outside, text-overflow, hidden), with or without warnings |
 
-Plain rendering (no `--check`) always exits 0 on warnings. `--check` exits 0 only when it finds nothing and there are no warnings.
+Plain rendering always exits 0 on warnings. `wf validate` exits 0 only when it finds nothing and there are no warnings.
 
 The `.wf` language itself has no errors, only warnings. The SVG is always valid: control characters are removed, sizes are never negative and there is no `NaN` or `inf` in it.
 
@@ -1673,7 +1677,8 @@ Decision order for a statement:
 ### 12.2 CLI
 
 ```text
-wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--no-config] [--time] [--check [--json] [--items]] [-V] [-h]
+wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--no-config] [--time] [-V] [-h]
+wf validate [FILE] [-f FILE] [-s STYLE] [--no-config] [--json] [--items]
 ```
 
 | Option | Behaviour |
@@ -1685,9 +1690,9 @@ wf [TEXT...] [-f FILE] [-s STYLE] [-o OUT] [-x SCALE] [--seed N] [--no-config] [
 | `--seed N` | seed, see [12.3](#123-determinism-and-seed). `nan` and `inf` warn and use the default |
 | `--no-config` | ignore the config file (`config.yaml`); the default style is then the file's `style`, else `clean` |
 | `--time` | timings on stderr |
-| `--check` | report problems instead of writing an image, see [Check mode](#check-mode). Without `-o` no image is written; with `-o` it is written too |
-| `--json` | with `--check`: the report as one JSON object. Without `--check`: usage error, exit 1 |
-| `--items` | with `--check`: also one line per item before the summary. Without `--check`: usage error, exit 1 |
+| `validate` | must be the first argument: report problems and write no image, see [Check mode](#check-mode). The one positional argument is the file (like `-f`); without a file the input is stdin. `-o`, or more than one positional, is a usage error (exit 1). `--check` is no longer an option: it is a usage error that points to `wf validate` |
+| `--json` | with `validate`: the report as one JSON object. Without `validate`: usage error, exit 1 |
+| `--items` | with `validate`: also one line per item before the summary. Without `validate`: usage error, exit 1 |
 | `-V`, `--version` | print the version, exit 0 |
 | `-h`, `--help` | help, exit 0 |
 
@@ -1695,7 +1700,7 @@ An argument that is not a known option is text, even if it starts with `-`: `wf 
 
 #### Check mode
 
-`wf --check` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first valid name of a list, unknown names are warnings; for `all` the file's own). Without `-s` it is the file's `style`, else the config default, else `clean`. `--no-config` skips the config file. Text widths are measured with the embedded fonts (`width: glyphs`). With the embedded fonts, `--check` also warns once per distinct character per item that the style's font and every other embedded font lack: `line 3 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` (see [11.1](#111-warnings)). No symbol or emoji font is bundled, so such characters are never drawn; nothing is dropped silently. The check is skipped with `width: estimate` (the library without a rasteriser) and in `blocks`, where text is drawn as bars. Whitespace, control characters and characters that are never drawn (variation selectors, zero-width and format characters, soft hyphen) are not checked. Without fonts (the library without a rasteriser) text widths are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
+`wf validate` parses and lays out the document and prints a report, so nobody has to look at the image. It uses one style: `-s` (the first valid name of a list, unknown names are warnings; for `all` the file's own). Without `-s` it is the file's `style`, else the config default, else `clean`. `--no-config` skips the config file. Text widths are measured with the embedded fonts (`width: glyphs`). With the embedded fonts, `wf validate` also warns once per distinct character per item that the style's font and every other embedded font lack: `line 3 warning: no glyph for "☃" (U+2603) in font "Liberation Sans"; it is not drawn` (see [11.1](#111-warnings)). No symbol or emoji font is bundled, so such characters are never drawn; nothing is dropped silently. The check is skipped with `width: estimate` (the library without a rasteriser) and in `blocks`, where text is drawn as bars. Whitespace, control characters and characters that are never drawn (variation selectors, zero-width and format characters, soft hyphen) are not checked. Without fonts (the library without a rasteriser) text widths are estimated (`width: estimate`): characters x size x font factor x 0.577 (7.5 px at 13 px), or x 0.5 in `blocks` where text is drawn as bars.
 
 Findings, in source order:
 
@@ -1706,7 +1711,7 @@ Findings, in source order:
 | `overlap` | two box items intersect with positive area and neither holds the other (touching edges and containment are fine). Not reported: `l`, `a`, `t`, `n`, `h`; two items on different layers (`z`, `.zN`): the higher one is drawn over the lower on purpose; overlays (`dim`, `blur`, `modal`, `sheet`, `toast`, `menu`, `tip`, and everything painted after a `dim` or `blur`); two docked bars |
 | `text-overflow` | a label is wider than its shape minus the padding `render` uses, each part against its cell for `seg tabs list side table nav modal menu`; a point command that runs past the right edge. More than 1 px counts |
 
-Every warning is listed as a rustc-style diagnostic (message, `--> file:line:column`, the source line, carets with a label, and a `help` when the fix is obvious), followed by a blank line:
+Every warning and every finding is listed as a rustc-style diagnostic (kind and message, `--> file:line:column`, the source line, carets with a label, and a `help` when the fix is obvious), followed by a blank line. Warnings come first, then findings. A normal render prints its warnings the same way on stderr:
 
 ```text
 warning: unknown command "buton"
@@ -1718,21 +1723,21 @@ warning: unknown command "buton"
   = help: did you mean `button`?
 ```
 
-The file is `<input>` for text that is not a file. Columns count characters; the carets are padded by display width (tabs are kept, wide characters count 2). Colour is used only when stdout (stderr with `-o -`) is a terminal and `NO_COLOR` is not set. Findings are one line each: `line 12 overlap: btn "Save" overlaps b "Card" (line 9)`, and last `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout (stderr when `-o -` sends the image to stdout).
+The file is `<input>` for text that is not a file. Columns count characters; the carets are padded by display width (tabs are kept, wide characters count 2). Colour is used only when the stream (stdout for `validate`, stderr for a render) is a terminal and `NO_COLOR` is not set. A finding's header starts with its kind (`overlap`, `outside`, `text-overflow`, `hidden`), the carets cover the item's statement, and the label is short (`overlaps `b` at line 9`, `hidden behind `nav` at line 2`, `outside the canvas`, `text does not fit`; for an item in another file ` in parts/header.wf`). Last comes `check: 3 findings (1 overlap, 1 outside, 1 text-overflow, 0 hidden), 2 warnings, 14 items, width: glyphs`. `--items` adds `line 3 btn [16,700,374,748] z0 docked=no` per item (`overlay=yes` is appended for overlays). At most 2,000 findings are listed. The report goes to stdout.
 
-For statements in an included file ([6.10](#610-includes-use)) every line, warning, finding and `--items` entry starts with the file: `parts/header.wf line 3 overlap: btn "Save" overlaps b "Card" (line 9)`. The other statement names its file too when it is in a different one (`(top line 9)` is the top file). In JSON the objects get `"file"` (and `"other_file"` on a finding) only for an included file; for the top file the keys are absent, so output without includes is unchanged.
+For statements in an included file ([6.10](#610-includes-use)) the `-->` line, every `--items` entry and the JSON name the file (`parts/header.wf line 3 btn [...]`). The label of a finding names the other statement's file when it is a different one. In JSON the objects get `"file"` (and `"other_file"` on a finding) only for an included file; for the top file the keys are absent, so output without includes is unchanged.
 
-JSON (`--check --json`):
+JSON (`wf validate --json`):
 
 ```text
 {"version":1,"style":"clean","canvas":{"w":390,"h":844},"width_method":"glyphs",
- "warnings":[{"line":4,"stmt":"foo","msg":"unknown command \"foo\"","severity":"warning","column":1,"end_column":4,"source_line":"foo","label":"not a known element","help":null}],
+ "warnings":[{"line":4,"stmt":"foo","msg":"unknown command \"foo\"","kind":"warning","severity":"warning","column":1,"end_column":4,"source_line":"foo","label":"not a known element","help":null}],
  "items":[{"line":3,"op":"btn","label":"Save","rect":[16,700,374,748],"z":0,"docked":false,"overlay":false}],
- "findings":[{"kind":"overlap","line":12,"stmt":"btn ...","msg":"btn \"Save\" overlaps b \"Card\"","other_line":9}],
+ "findings":[{"kind":"overlap","line":12,"stmt":"btn ...","msg":"btn \"Save\" overlaps b \"Card\"","other_line":9,"column":1,"end_column":24,"source_line":"btn 16 700 374 748 Save","label":"overlaps `b` at line 9","help":"move or resize one of them","severity":"warning"}],
  "summary":{"findings":1,"overlap":1,"outside":0,"text-overflow":0,"hidden":0,"warnings":1,"items":14}}
 ```
 
-`rect` is `[x1,y1,x2,y2]` in canvas pixels inside the frame (before the padding), rounded to 0.1. `other_line` is `null` when there is none. `kind` is `overlap`, `outside`, `text-overflow` or `hidden`. Items are in paint order (layer, then source order); items that could not be placed (missing numbers) are not listed. Exit codes: [11.3](#113-exit-codes).
+`rect` is `[x1,y1,x2,y2]` in canvas pixels inside the frame (before the padding), rounded to 0.1. `other_line` is `null` when there is none. `kind` is `warning` on a warning and `overlap`, `outside`, `text-overflow` or `hidden` on a finding; `severity` is always `warning`. Items are in paint order (layer, then source order); items that could not be placed (missing numbers) are not listed. Exit codes: [11.3](#113-exit-codes).
 
 ### 12.3 Determinism and seed
 

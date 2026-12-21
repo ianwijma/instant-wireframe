@@ -19,7 +19,8 @@ fn overlap_is_reported_at_the_later_statement() {
     let r = run("b 10 10 100 100 A\nb 50 50 150 150 B");
     assert_eq!(kinds(&r, Kind::Overlap), vec![(2, Some(1))]);
     assert_eq!(r.findings[0].msg, "b \"B\" overlaps b \"A\"");
-    assert!(r.human().contains("line 2 overlap: b \"B\" overlaps b \"A\" (line 1)"));
+    assert!(r.human().contains("overlap: b \"B\" overlaps b \"A\"\n --> <input>:2:1\n"), "{}", r.human());
+    assert!(r.human().contains("^ overlaps `b` at line 1\n"), "{}", r.human());
     assert_eq!(r.exit_code(), 4);
 }
 
@@ -104,7 +105,8 @@ fn docked_bars_do_not_overlap_each_other() {
 fn bar_painted_later_hides_an_item_under_it() {
     let r = run("b 10 10 100 40 X\nnav Title");
     assert_eq!(kinds(&r, Kind::Hidden), vec![(1, Some(2))]);
-    assert!(r.human().contains("line 1 hidden: b \"X\" is 100% hidden under nav (line 2)"));
+    assert!(r.human().contains("hidden: b \"X\" is 100% hidden under nav\n --> <input>:1:1\n"), "{}", r.human());
+    assert!(r.human().contains("^ hidden behind `nav` at line 2\n"), "{}", r.human());
 }
 
 #[test]

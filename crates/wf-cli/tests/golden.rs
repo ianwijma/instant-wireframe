@@ -95,7 +95,12 @@ fn has(args: &[String], flag: &str) -> bool {
 
 fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Run {
     let subst = |s: &str| s.replace("{tmp}", &tmp.to_string_lossy());
-    let mut a: Vec<String> = if c.config.is_some() { vec![] } else { vec!["--no-config".into()] };
+    // `validate` must be the first argument of the command line
+    let validate = c.args.first().map(String::as_str) == Some("validate");
+    let mut a: Vec<String> = if validate { vec!["validate".into()] } else { vec![] };
+    if c.config.is_none() {
+        a.push("--no-config".into());
+    }
     let mut cfg_home = home.to_path_buf();
     if let Some(text) = &c.config {
         cfg_home = tmp.join("cfg");
@@ -121,12 +126,12 @@ fn exec(c: &Case, style: &str, ext: Option<&str>, tmp: &Path, home: &Path) -> Ru
                 }
             }
         }
-        None if !has(&c.args, "--check") && !has(&c.args, "-o") => {
+        None if !validate && !has(&c.args, "-o") => {
             a.extend(["-o".into(), tmp.join("out.svg").to_string_lossy().into_owned()]);
         }
         _ => {}
     }
-    a.extend(c.args.iter().map(|s| subst(s)));
+    a.extend(c.args.iter().skip(usize::from(validate)).map(|s| subst(s)));
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_wf"));
     cmd.args(&a)
         .current_dir(cases_dir().join(&c.layer))

@@ -13,7 +13,7 @@ Full language reference (source of truth): [docs/wf-language.md](../../docs/wf-l
 Images and SVG text cost many tokens. A report line costs almost none.
 
 1. Write the layout to a `.wf` file and edit that file with your edit tools. Do not paste long sources again.
-2. Run `wf -f x.wf --check --no-config`. It prints findings and warnings as text. Fix them. Add `--json` when a script parses the report.
+2. Run `wf validate x.wf --no-config`. It prints findings and warnings as text. Fix them. Add `--json` when a script parses the report.
 3. Render to a file: `wf -f x.wf -o x.png --no-config`. It prints one line: the absolute path.
 4. Look at a PNG only when a visual check is really needed (first full render, big change, style choice). Use `-x 0.5`. If the user only wants the file, give the path and do not view it.
 5. Never print image data (`-o -`) into the conversation. Never read an `.svg` back into context.
@@ -21,15 +21,15 @@ Images and SVG text cost many tokens. A report line costs almost none.
 ## The loop
 
 ```sh
-wf -f x.wf --check --no-config            # findings + warnings, no image
-wf -f x.wf --check --json --no-config     # same as one JSON object (for parsing)
-wf -f x.wf --check --items --no-config    # also one line per item with its rectangle
+wf validate x.wf --no-config              # findings + warnings, no image
+wf validate x.wf --json --no-config       # same as one JSON object (for parsing)
+wf validate x.wf --items --no-config      # also one line per item with its rectangle
 wf -f x.wf -o x.png -x 0.5 --no-config    # small PNG, only when needed
 wf -f x.wf -s sketch,dark -o cmp.png      # compare styles on one sheet
 wf -f x.wf -o x.svg                       # vector file
 ```
 
-`--check` reports four kinds of finding, each with its line number:
+`wf validate` reports four kinds of finding, each as a block that points at the line:
 
 | Finding | Meaning | Usual fix |
 |---|---|---|
@@ -38,13 +38,13 @@ wf -f x.wf -o x.svg                       # vector file
 | `hidden` | a docked bar (`nav`, `tabs`, ...) covers part of an item | start content below `nav` (y 96), end above `tabs` (y 772) |
 | `text-overflow` | a label is wider than its shape | shorten, widen the shape, or lower the size |
 
-Exit codes (verified): plain render `0` always (warnings only go to stderr). With `--check`: `0` nothing found and no warnings, `3` warnings only, `4` findings. `1` for a usage or file error (missing file, `--json` without `--check`, bad `-x` value, unwritable output). Scripts and CI: pass `--no-config`.
+Exit codes (verified): plain render `0` always (warnings only go to stderr). With `wf validate`: `0` nothing found and no warnings, `3` warnings only, `4` findings. `1` for a usage or file error (missing file, `--json` without `validate`, `-o` with `validate`, bad `-x` value, unwritable output). Scripts and CI: pass `--no-config`.
 
 Config: an optional `~/.config/instant-wireframe/config.yaml` can set a default `style:`. It changes output, so scripts and reproducible runs pass `--no-config`. A `style NAME` line in the file, or `-s`, wins over it.
 
-Options: `-f FILE` (else text arguments, else stdin), `-s STYLE|a,b,c|all`, `-o OUT` (`.svg` = SVG, anything else PNG; default `wf.png`), `-x SCALE`, `--seed N`, `--no-config`, `--check [--json] [--items]`.
+Options: `-f FILE` (else text arguments, else stdin), `-s STYLE|a,b,c|all`, `-o OUT` (`.svg` = SVG, anything else PNG; default `wf.png`), `-x SCALE`, `--seed N`, `--no-config`, `wf validate [FILE] [--json] [--items]` (`validate` first, no `-o`).
 
-No style adds colour by itself: only `.red .green .blue .orange` do. Styles whose base colours are not neutral: `terminal` (green ink), `blueprint` (blue paper), `whiteboard` (navy ink). `--check` also warns (exit 3) about characters the font cannot draw: no symbol or emoji font is bundled, so use plain text or shapes.
+No style adds colour by itself: only `.red .green .blue .orange` do. Styles whose base colours are not neutral: `terminal` (green ink), `blueprint` (blue paper), `whiteboard` (navy ink). `wf validate` also warns (exit 3) about characters the font cannot draw: no symbol or emoji font is bundled, so use plain text or shapes.
 
 ## Language in 12 lines
 
@@ -80,7 +80,7 @@ Per command flags and arguments: [references/commands.md](references/commands.md
 
 ## Fit text without measuring
 
-Text is never measured, wrapped or clipped. `--check` finds `text-overflow` for you, but plan first:
+Text is never measured, wrapped or clipped. `wf validate` finds `text-overflow` for you, but plan first:
 
 - Text width is about **characters x 0.6 x size**, in every style. ALL CAPS and digits: 0.7. Keep 10 percent slack.
 - Shape width = text width + 2 x padding. Padding 12 for `btn in sel list chip`, 6 for `badge`, 14 for a chat bubble.
@@ -150,7 +150,7 @@ Default `clean`. `sketch` or `whiteboard` for early ideas, `blueprint` or `spec`
 
 ## Start from an example
 
-Thirteen working files in [examples/](examples/) with images in [assets/](assets/), indexed in [references/examples.md](references/examples.md): login (with an error state), list, detail, settings, dashboard, modal over blur, sheet, onboarding, empty state, table, tablet split, a gallery of every widget and a style demo. Copy the closest one and change it. They all pass `--check` with no findings.
+Thirteen working files in [examples/](examples/) with images in [assets/](assets/), indexed in [references/examples.md](references/examples.md): login (with an error state), list, detail, settings, dashboard, modal over blur, sheet, onboarding, empty state, table, tablet split, a gallery of every widget and a style demo. Copy the closest one and change it. They all pass `wf validate` with no findings.
 
 ## Common mistakes
 
@@ -158,7 +158,7 @@ Thirteen working files in [examples/](examples/) with images in [assets/](assets
 |---|---|
 | `btn 16 700 358 48` (width and height) | `btn 16 700 374 748`: `x2 y2` are absolute |
 | `slider ... .60`, `chart ... .12`, `table ... .5` | `.p60`, `.n12`, `.n5` |
-| Looking at the PNG after every edit | `--check` first, view only for a visual question |
+| Looking at the PNG after every edit | `wf validate` first, view only for a visual question |
 | Printing the SVG or `-o -` into the chat | write `-o file.png`, give the path |
 | Coordinates on `nav` or `tabs` while also docking | write `nav Title`, `tabs *A \| B` without numbers |
 | `dim` or `blur` after the modal | they only affect earlier lines |

@@ -2,7 +2,7 @@
 //! or JSON, so nobody has to look at the image to find out.
 
 use crate::layout::{layout_with, resolve, text_width, Entry, Measure};
-use crate::diagnostic::{diagnostics, Diagnostic};
+use crate::diagnostic::{diagnostics, finding_diagnostics, Diagnostic};
 use crate::parser::{Doc, Warning};
 use crate::render::{parts_of, render_doc, unescape, Opts};
 
@@ -51,6 +51,10 @@ pub struct Finding {
     pub other_line: Option<usize>,
     /// The included file of the other statement; `None` = the top file.
     pub other_file: Option<String>,
+    /// The command word of the other statement (`overlap`, `hidden`).
+    pub other_op: Option<String>,
+    /// Place of the statement in the expanded document (0 = unknown), see `Doc::order`.
+    pub seq: usize,
 }
 
 /// One placed item, as listed by `--items` and in the JSON.
@@ -95,6 +99,8 @@ pub struct Report {
     pub summary: Summary,
     /// The source texts of the document (see `Doc::sources`), for diagnostics.
     pub sources: Vec<(Option<String>, String)>,
+    /// `(file, line)` of every statement in expanded order (see `Doc::order`), for diagnostics.
+    pub order: Vec<(Option<String>, usize)>,
     /// The name of the top file shown in diagnostics (`None` = `<input>`).
     pub name: Option<String>,
 }
@@ -217,7 +223,7 @@ fn json_file(key: &str, file: &Option<String>) -> String {
     file.as_deref().map(|f| format!("\"{}\":{},", key, json_str(f))).unwrap_or_default()
 }
 
-fn push(out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Option<&Entry>) {
+fn push(doc: &Doc, out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Option<&Entry>) {
     out.push(Finding {
         kind,
         file: e.file.clone(),
@@ -226,6 +232,8 @@ fn push(out: &mut Vec<Finding>, kind: Kind, e: &Entry, msg: String, other: Optio
         msg,
         other_line: other.map(|o| o.line),
         other_file: other.and_then(|o| o.file.clone()),
+        other_op: other.map(|o| o.op.clone()),
+        seq: doc.items[e.index].seq,
     });
 }
 
@@ -301,9 +309,9 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
         };
         let partly = r[0] < -EPS || r[1] < -EPS || r[2] > cw + EPS || r[3] > ch + EPS;
         if fully {
-            push(&mut findings, Kind::Outside, e, format!("{} is fully outside the canvas ({}x{})", desc(e), px(cw), px(ch)), None);
+            push(doc, &mut findings, Kind::Outside, e, format!("{} is fully outside the canvas ({}x{})", desc(e), px(cw), px(ch)), None);
         } else if partly {
-            push(&mut findings, Kind::Outside, e, format!("{} is partly outside the canvas ({}x{})", desc(e), px(cw), px(ch)), None);
+            push(doc, &mut findings, Kind::Outside, e, format!("{} is partly outside the canvas ({}x{})", desc(e), px(cw), px(ch)), None);
         }
     }
 
@@ -342,7 +350,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
             if late.docked && !early.docked && !contains(&early.rect, &late.rect) {
                 let share = inter(&early.rect, &late.rect) / area(&early.rect).max(EPS);
                 let pct = ((share * 100.0).round() as i64).clamp(1, 100);
-                push(&mut findings, Kind::Hidden, early, format!("{} is {}% hidden under {}", desc(early), pct, late.op), Some(late));
+                push(doc, &mut findings, Kind::Hidden, early, format!("{} is {}% hidden under {}", desc(early), pct, late.op), Some(late));
                 continue;
             }
             if contains(&a.rect, &b.rect) || contains(&b.rect, &a.rect) {
@@ -354,7 +362,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
             }
             // reported at the statement that comes later in the source
             let (first, second) = if a.index < b.index { (a, b) } else { (b, a) };
-            push(&mut findings, Kind::Overlap, second, format!("{} overlaps {}", desc(second), desc(first)), Some(first));
+            push(doc, &mut findings, Kind::Overlap, second, format!("{} overlaps {}", desc(second), desc(first)), Some(first));
         }
     }
 
@@ -366,6 +374,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
         if e.is_point() {
             if e.rect[2] > cw + SLACK {
                 push(
+                    doc,
                     &mut findings,
                     Kind::TextOverflow,
                     e,
@@ -386,6 +395,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
             if tw > 0.0 && tw > space + SLACK {
                 let what = if text == e.label { desc(e) } else { format!("{} part \"{}\"", e.op, cut(&text, 24)) };
                 push(
+                    doc,
                     &mut findings,
                     Kind::TextOverflow,
                     e,
@@ -427,6 +437,7 @@ pub fn check_with(doc: &Doc, style: &str, measure: Option<Measure>, glyphs: Opti
         findings,
         summary: Summary::default(),
         sources: doc.sources.clone(),
+        order: doc.order.clone(),
         name: None,
     };
     report.recount();
@@ -500,9 +511,10 @@ impl Report {
         }
     }
 
-    /// The warnings as diagnostics, with their place in the source.
+    /// The warnings, then the findings, as diagnostics with their place in the source.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        let mut d = diagnostics(&self.warnings, &self.sources);
+        let mut d = diagnostics(&self.warnings, &self.sources, &self.order);
+        d.extend(finding_diagnostics(&self.findings, &self.sources, &self.order, (self.w, self.h)));
         for x in d.iter_mut().filter(|x| x.file.is_none() && x.line > 0) {
             x.file = self.name.clone();
         }
@@ -514,22 +526,13 @@ impl Report {
         self.text_color(false)
     }
 
-    /// Each warning as a rustc-style diagnostic and a blank line, one line per finding,
+    /// Each warning, then each finding, as a rustc-style diagnostic and a blank line,
     /// then the summary line. ANSI colours in the diagnostics only when `color`.
     pub fn text_color(&self, color: bool) -> String {
         let mut o = String::new();
         for d in self.diagnostics() {
             o += &d.format(color);
             o.push('\n');
-        }
-        for f in &self.findings {
-            // the other statement names its file when it is not in the same file
-            let other = match f.other_line {
-                Some(l) if f.other_file == f.file => format!(" (line {})", l),
-                Some(l) => format!(" ({}line {})", f.other_file.as_deref().map(|x| format!("{} ", x)).unwrap_or_else(|| "top ".to_string()), l),
-                None => String::new(),
-            };
-            o += &format!("{}line {} {}: {}{}\n", file_prefix(&f.file), f.line, f.kind.name(), f.msg, other);
         }
         let s = &self.summary;
         o += &format!(
@@ -572,17 +575,19 @@ impl Report {
         let mut o = String::new();
         o += &format!("{{\"version\":1,\"style\":{},\"canvas\":{{\"w\":{},\"h\":{}}},", json_str(&self.style), num(self.w), num(self.h));
         o += &format!("\"width_method\":{},\"warnings\":[", json_str(self.width_method));
+        let diags = self.diagnostics();
         let ws: Vec<String> = self
             .warnings
             .iter()
-            .zip(self.diagnostics())
+            .zip(&diags)
             .map(|(w, d)| {
                 format!(
-                    "{{{}\"line\":{},\"stmt\":{},\"msg\":{},\"severity\":{},\"column\":{},\"end_column\":{},\"source_line\":{},\"label\":{},\"help\":{}}}",
+                    "{{{}\"line\":{},\"stmt\":{},\"msg\":{},\"kind\":{},\"severity\":{},\"column\":{},\"end_column\":{},\"source_line\":{},\"label\":{},\"help\":{}}}",
                     json_file("file", &w.file),
                     w.line,
                     json_str(&w.stmt),
                     json_str(&w.msg),
+                    json_str(d.kind),
                     json_str(d.severity),
                     d.column,
                     d.end_column,
@@ -619,16 +624,23 @@ impl Report {
         let fs: Vec<String> = self
             .findings
             .iter()
-            .map(|f| {
+            .zip(diags.iter().skip(self.warnings.len()))
+            .map(|(f, d)| {
                 format!(
-                    "{{\"kind\":{},{}\"line\":{},\"stmt\":{},\"msg\":{},{}\"other_line\":{}}}",
+                    "{{\"kind\":{},{}\"line\":{},\"stmt\":{},\"msg\":{},{}\"other_line\":{},\"column\":{},\"end_column\":{},\"source_line\":{},\"label\":{},\"help\":{},\"severity\":{}}}",
                     json_str(f.kind.name()),
                     json_file("file", &f.file),
                     f.line,
                     json_str(&f.stmt),
                     json_str(&f.msg),
                     json_file("other_file", &f.other_file),
-                    f.other_line.map(|l| l.to_string()).unwrap_or_else(|| "null".to_string())
+                    f.other_line.map(|l| l.to_string()).unwrap_or_else(|| "null".to_string()),
+                    d.column,
+                    d.end_column,
+                    json_str(&d.source_line),
+                    json_str(&d.label),
+                    d.help.as_deref().map(json_str).unwrap_or_else(|| "null".to_string()),
+                    json_str(d.severity)
                 )
             })
             .collect();

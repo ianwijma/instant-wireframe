@@ -236,7 +236,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
         e.svg = false;
         e.text = true;
         e.exit = 4;
-        e.args = &["--check"];
+        e.args = &["validate"];
         e.text_filter = Some("check:");
         g.push(e);
 
@@ -250,7 +250,7 @@ pub fn generate() -> BTreeMap<String, Vec<u8>> {
         e.svg = false;
         e.text = true;
         e.exit = 3;
-        e.args = &["--check"];
+        e.args = &["validate"];
         g.push(e);
     }
 

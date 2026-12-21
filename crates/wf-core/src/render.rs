@@ -1555,7 +1555,8 @@ pub fn render_auto_with(
     render_auto_doc(&parse_with(src, name, res), style_arg, seed, scale)
 }
 
-fn render_auto_doc(doc: &Doc, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
+/// Like [`render_auto_with`] for a document that is already parsed.
+pub fn render_auto_doc(doc: &Doc, style_arg: Option<&str>, seed: Option<f64>, scale: Option<f64>) -> Rendered {
     match style_arg {
         Some("all") => sheet_doc(doc, &SheetOpts { seed, scale, ..SheetOpts::default() }),
         Some(s) if s.contains(',') => sheet_doc(
