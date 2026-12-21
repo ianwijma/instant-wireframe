@@ -68,6 +68,12 @@ test("set-version changes Cargo.toml and every wf-* entry of Cargo.lock, nothing
   assert.match(out.lock, /name = "wf-core"\nversion = "0.1.0"/);
   assert.match(out.lock, /name = "semver"\nversion = "0.0.1"/);
   assert.throws(() => setVersion("nope", TOML, LOCK), /not a valid/);
+  // wf-testgen pins its own version, so its lock entry is left alone
+  const withTestgen = LOCK + `\n[[package]]\nname = "wf-testgen"\nversion = "0.0.1"\n`;
+  assert.match(setVersion("0.1.0", TOML, withTestgen).lock, /name = "wf-testgen"\nversion = "0.0.1"/);
+  // package.json follows the version too
+  const PKG = `{\n  "name": "x",\n  "version": "0.0.1",\n  "private": true\n}\n`;
+  assert.equal(setVersion("0.1.0", TOML, LOCK, PKG).pkg, PKG.replace("0.0.1", "0.1.0"));
   assert.throws(() => setVersion("1.0.0", TOML, "version = 4\n"), /Cargo.lock/);
 });
 
