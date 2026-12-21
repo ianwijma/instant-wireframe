@@ -29,7 +29,8 @@ fn run_validate(cwd: &PathBuf, cfg_home: Option<&PathBuf>, args: &[&str], src: O
     c.args(args).current_dir(cwd).stdout(Stdio::piped()).stderr(Stdio::piped()).stdin(if src.is_some() { Stdio::piped() } else { Stdio::null() });
     let mut child = c.spawn().unwrap();
     if let Some(s) = src {
-        child.stdin.take().unwrap().write_all(s.as_bytes()).unwrap();
+        // wf may exit early (usage error) and close the pipe; ignore BrokenPipe.
+        let _ = child.stdin.take().unwrap().write_all(s.as_bytes());
     }
     child.wait_with_output().unwrap()
 }
